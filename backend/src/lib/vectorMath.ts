@@ -6,7 +6,7 @@
  * @param raw
  * @returns
  */
-export function toFloatVector(raw) {
+export function toFloatVector(raw: any) {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter((x) => x !== null && x !== undefined && x !== '')
@@ -18,7 +18,7 @@ export function toFloatVector(raw) {
  * @param a
  * @param b
  */
-export function cosineSimilarity(a, b) {
+export function cosineSimilarity(a: any, b: any) {
   if (!a.length || !b.length || a.length !== b.length) return 0;
   let dot = 0;
   let na = 0;
@@ -37,7 +37,7 @@ export function cosineSimilarity(a, b) {
  * @param text
  * @param dimensions
  */
-export function pseudoEmbedding(text, dimensions = 64) {
+export function pseudoEmbedding(text: any, dimensions = 64) {
   const out = new Array(dimensions).fill(0);
   const s = String(text || '').toLowerCase();
   for (let i = 0; i < s.length; i += 1) {

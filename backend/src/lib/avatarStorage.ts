@@ -43,7 +43,7 @@ export function validateAvatarInput({ mimeType, contentBase64 }: any) {
   };
 }
 
-export async function saveAvatarFile(buffer, ext) {
+export async function saveAvatarFile(buffer: Buffer, ext: any) {
   const id = randomUUID();
   const dir = path.join(UPLOAD_ROOT, id.slice(0, 2));
   await fs.mkdir(dir, { recursive: true });
@@ -53,12 +53,12 @@ export async function saveAvatarFile(buffer, ext) {
   return storageKey;
 }
 
-export async function readAvatarFile(storageKey) {
+export async function readAvatarFile(storageKey: any) {
   const fullPath = resolveUploadPath(UPLOAD_ROOT, storageKey);
   return fs.readFile(fullPath);
 }
 
-export async function deleteAvatarFile(storageKey) {
+export async function deleteAvatarFile(storageKey: any) {
   if (!storageKey) return;
   const fullPath = resolveUploadPath(UPLOAD_ROOT, storageKey);
   try {
@@ -68,7 +68,7 @@ export async function deleteAvatarFile(storageKey) {
   }
 }
 
-export function avatarMimeFromKey(storageKey) {
+export function avatarMimeFromKey(storageKey: any) {
   if (storageKey?.endsWith('.png')) return 'image/png';
   if (storageKey?.endsWith('.webp')) return 'image/webp';
   return 'image/jpeg';

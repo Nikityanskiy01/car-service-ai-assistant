@@ -3,7 +3,7 @@ import { AppError, isAppError } from '../../../lib/errors.js';
 import { pickWebhookSignatureHeader, verifyWebhookHmac } from '../../../lib/webhookHmac.js';
 import { getConnectionOrThrow, withDecryptedSecrets } from './helpers.js';
 
-export async function handleIncomingWebhook(connectionId, payload, headers: any = {}, rawBody = null) {
+export async function handleIncomingWebhook(connectionId: any, payload: any, headers: any = {}, rawBody: any = null) {
   const id = String(connectionId || '').trim();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
     throw new AppError(404, 'Webhook-эндпоинт не найден.', 'NOT_FOUND');

@@ -10,7 +10,7 @@ import {
   QUEUE_STATUS_HINTS,
 } from './managerGuide';
 
-const NAV_WITH_GUIDE = ['desk', 'requests', 'calendar', 'clients', 'contacts', 'ai-quality'];
+const NAV_WITH_GUIDE = ['desk', 'requests', 'calendar', 'clients', 'contacts', 'ai-quality', 'help'];
 
 describe('managerGuide', () => {
   it('covers every working manager nav section', () => {
@@ -42,9 +42,16 @@ describe('managerGuide', () => {
     expect(guideSectionForPath('/dashboard/admin/operations/requests').id).toBe('queue');
   });
 
-  it('has a four-step first-visit tour', () => {
-    expect(MANAGER_ONBOARDING_STEPS).toHaveLength(4);
-    expect(MANAGER_ONBOARDING_STEPS.map((step) => step.id)).toEqual(['desk', 'queue', 'request', 'calendar']);
+  it('has a six-step first-visit tour', () => {
+    expect(MANAGER_ONBOARDING_STEPS).toHaveLength(6);
+    expect(MANAGER_ONBOARDING_STEPS.map((step) => step.id)).toEqual([
+      'desk',
+      'queue',
+      'request',
+      'calendar',
+      'contacts',
+      'ai',
+    ]);
   });
 
   it('explains every request card tab', () => {

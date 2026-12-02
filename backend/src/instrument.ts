@@ -5,7 +5,7 @@ import { resourceFromAttributes } from '@opentelemetry/resources';
 import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from '@opentelemetry/semantic-conventions';
 
 /** @type */
-let sdk = null;
+let sdk: any = null;
 
 function shouldStartTelemetry() {
   if (process.env.NODE_ENV === 'test') return false;

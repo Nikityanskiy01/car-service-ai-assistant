@@ -1,7 +1,12 @@
 import prisma from '../../lib/prisma.js';
 import { AppError } from '../../lib/errors.js';
 import { assertPreferredAtInBookingWindow } from '../../lib/bookingHours.js';
+import { assertSlotAvailable } from '../../lib/slotCapacity.js';
+import { publishManagerEvent } from '../../lib/liveEvents.js';
 import { notifyBookingCreated } from '../notifications/clientNotify.service.js';
+import { notifyRequestAudience } from '../notifications/staffNotify.service.js';
+import { assertStatusTransition } from '../../lib/requestStatus.js';
+import { logStatusChange } from '../serviceRequests/service/helpers.js';
 
 const BOOKING_INCLUDE = {
   client: { select: { id: true, fullName: true, phone: true, email: true } },
@@ -22,7 +27,7 @@ const BOOKING_INCLUDE = {
  * Менеджер назначает слот по заявке. Статус PENDING: клиент видит запись,
  * но она не окончательная, пока её не согласуют и не подтвердят.
  */
-export async function createStaffBooking(user, { preferredAt, serviceRequestId, notes, vehicleId }: any) {
+export async function createStaffBooking(user: any, { preferredAt, serviceRequestId, notes, vehicleId, promoteRequestToScheduled }: any) {
   if (user.role !== 'MANAGER' && user.role !== 'ADMINISTRATOR') {
     throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');
   }
@@ -33,7 +38,7 @@ export async function createStaffBooking(user, { preferredAt, serviceRequestId, 
   const at = new Date(preferredAt);
   if (Number.isNaN(at.getTime())) throw new AppError(400, 'Укажите корректную дату и время.', 'BAD_REQUEST');
   const slot = assertPreferredAtInBookingWindow(at);
-  if (!slot.ok) throw new AppError(400, slot.message, 'BAD_REQUEST');
+  if (!slot.ok) throw new AppError(400, slot.message || 'Слот недоступен', 'BAD_REQUEST');
   if (at.getTime() <= Date.now()) {
     throw new AppError(400, 'Выберите дату и время в будущем', 'BAD_REQUEST');
   }
@@ -58,6 +63,7 @@ export async function createStaffBooking(user, { preferredAt, serviceRequestId, 
   const guestEmail = request.clientId ? null : request.guestEmail;
 
   const booking = await prisma.$transaction(async (tx) => {
+    await assertSlotAvailable(tx, at);
     const created = await tx.serviceBooking.create({
       data: {
         clientId: request.clientId,
@@ -87,5 +93,37 @@ export async function createStaffBooking(user, { preferredAt, serviceRequestId, 
   });
 
   await notifyBookingCreated(booking, { proposedByStaff: true });
+  publishManagerEvent({ type: 'booking.created', requestId: request.id });
+  if (promoteRequestToScheduled && request.status !== 'SCHEDULED') {
+    try {
+      assertStatusTransition(request.status, 'SCHEDULED');
+      const written = await prisma.serviceRequest.updateMany({
+        where: { id: request.id, version: request.version },
+        data: {
+          status: 'SCHEDULED',
+          version: { increment: 1 },
+          firstResponseAt: request.firstResponseAt || new Date(),
+          assignedManagerId: request.assignedManagerId || user.id,
+        },
+      });
+      if (written.count) {
+        await logStatusChange({
+          requestId: request.id,
+          actorId: user.id,
+          fromStatus: request.status,
+          toStatus: 'SCHEDULED',
+        });
+        publishManagerEvent({ type: 'request.updated', requestId: request.id });
+      }
+    } catch {
+      /* запись уже создана; статус заявки остаётся прежним, если переход недоступен */
+    }
+  }
+  await notifyRequestAudience(request, {
+    kind: 'BOOKING_STAFF',
+    title: 'Назначен визит',
+    body: 'По заявке поставлена запись.',
+    dedupeKey: `staff-booking:${booking.id}`,
+  });
   return booking;
 }

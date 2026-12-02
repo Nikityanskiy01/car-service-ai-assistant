@@ -151,6 +151,8 @@ const siteSettingsPatchSchema = z
     mapUrl: z.union([z.literal(''), z.string().url().max(2000)]).optional().nullable(),
     assistantName: z.string().min(1).max(120).optional(),
     footerCaption: z.string().max(300).optional(),
+    slaMinutes: z.coerce.number().int().min(5).max(120).optional(),
+    serviceBays: z.coerce.number().int().min(1).max(12).optional(),
     theme: z
       .object({
         primary: z.string().max(20).optional(),

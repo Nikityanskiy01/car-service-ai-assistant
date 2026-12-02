@@ -29,9 +29,9 @@ function csrfTokensMatch(cookie: unknown, header: unknown) {
 }
 
 export function requestPath(req: Pick<Request, 'baseUrl' | 'path' | 'originalUrl'>) {
-  const fromParts = `${req.baseUrl || ''}${req.path || ''}`.split('?')[0];
+  const fromParts = `${req.baseUrl || ''}${req.path || ''}`.split('?')[0] ?? '';
   if (fromParts) return fromParts;
-  return String(req.originalUrl || '').split('?')[0];
+  return String(req.originalUrl || '').split('?')[0] ?? '';
 }
 
 function withApiPrefix(path: string) {
@@ -42,7 +42,7 @@ function withApiPrefix(path: string) {
 }
 
 function isCsrfExemptPost(req: Request) {
-  const candidates = [requestPath(req), String(req.originalUrl || '').split('?')[0]];
+  const candidates = [requestPath(req), String(req.originalUrl || '').split('?')[0] ?? ''];
   return candidates.some((path) => CSRF_EXEMPT_POST_PATHS.has(path) || CSRF_EXEMPT_POST_PATHS.has(withApiPrefix(path)));
 }
 

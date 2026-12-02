@@ -3,6 +3,7 @@ import { createApp } from '../src/app.js';
 import { extractVerificationCodeFromEmail, getLastTestEmail } from '../src/lib/mail/mail.service.js';
 import prisma from '../src/lib/prisma.js';
 import { assertTestDatabaseConnection } from '../scripts/assert-test-database.mjs';
+import { resetFeatureFlagsCache } from '../src/modules/featureFlags/featureFlags.service.js';
 
 export const app = createApp();
 
@@ -10,6 +11,8 @@ export const app = createApp();
 export async function truncateAll() {
   await assertTestDatabaseConnection(prisma);
   await prisma.$transaction([
+    prisma.productEvent.deleteMany(),
+    prisma.featureFlag.deleteMany(),
     prisma.integrationOutboxEvent.deleteMany(),
     prisma.integrationSyncCursor.deleteMany(),
     prisma.integrationAuditEvent.deleteMany(),
@@ -56,6 +59,7 @@ export async function truncateAll() {
     prisma.serviceCategory.deleteMany(),
     prisma.user.deleteMany(),
   ]);
+  resetFeatureFlagsCache();
 }
 
 async function verifyRegisteredEmail(email) {

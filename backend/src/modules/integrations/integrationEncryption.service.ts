@@ -13,7 +13,7 @@ function resolveEncryptionKey() {
   return crypto.createHash('sha256').update(raw).digest();
 }
 
-export function encryptSecret(value) {
+export function encryptSecret(value: any) {
   const plain = String(value || '');
   const key = resolveEncryptionKey();
   const iv = crypto.randomBytes(12);
@@ -23,7 +23,7 @@ export function encryptSecret(value) {
   return Buffer.concat([iv, tag, encrypted]).toString('base64');
 }
 
-export function decryptSecret(payload) {
+export function decryptSecret(payload: any) {
   const buf = Buffer.from(String(payload || ''), 'base64');
   const iv = buf.subarray(0, 12);
   const tag = buf.subarray(12, 28);
@@ -34,7 +34,7 @@ export function decryptSecret(payload) {
   return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
 }
 
-export function maskSecret(secret) {
+export function maskSecret(secret: any) {
   const value = String(secret || '').trim();
   if (!value) return '***';
   if (value.length <= 6) return `${value[0]}***${value[value.length - 1]}`;

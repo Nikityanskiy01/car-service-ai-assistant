@@ -11,7 +11,7 @@ import { EMPTY_CONSULTATION_STATE, isFieldFilled } from './state.js';
  * @param state
  * @returns
  */
-export function getNextQuestion(state) {
+export function getNextQuestion(state: any) {
   const data = { ...EMPTY_CONSULTATION_STATE, ...state };
   if (!isFieldFilled('car_make', data.car_make)) {
     return { field: 'car_make', question: FLOW_QUESTIONS.car_make };
@@ -37,7 +37,7 @@ export function getNextQuestion(state) {
 /**
  * @param messages
  */
-export function getLastAssistantContent(messages) {
+export function getLastAssistantContent(messages: any) {
   if (!messages?.length) return null;
   for (let i = messages.length - 2; i >= 0; i--) {
     if (messages[i].sender === 'ASSISTANT') return String(messages[i].content || '');
@@ -53,13 +53,13 @@ export function getLastAssistantContent(messages) {
  * @param questionMeta
  * @param askedQuestions
  */
-export function shouldAskQuestion(session, questionMeta, askedQuestions = []) {
+export function shouldAskQuestion(session: any, questionMeta: any, askedQuestions: any = []) {
   const lastAssistant = getLastAssistantContent(session?.messages || []);
   if (lastAssistant && questionMeta?.question && lastAssistant.trim() === questionMeta.question.trim()) {
     return false;
   }
   if (
-    askedQuestions.some((x) => x.question && questionMeta?.question && x.question.trim() === questionMeta.question.trim())
+    askedQuestions.some((x: any) => x.question && questionMeta?.question && x.question.trim() === questionMeta.question.trim())
   ) {
     return false;
   }
@@ -69,12 +69,12 @@ export function shouldAskQuestion(session, questionMeta, askedQuestions = []) {
 /**
  * @param category
  */
-export function getCategoryConditionsQuestion(category) {
-  return CATEGORY_CONDITIONS_QUESTIONS[category] || CATEGORY_CONDITIONS_QUESTIONS.unknown;
+export function getCategoryConditionsQuestion(category: any) {
+  return (CATEGORY_CONDITIONS_QUESTIONS as any)[category] || CATEGORY_CONDITIONS_QUESTIONS.unknown;
 }
 
 /** Совместимость со старым symptomClassifier */
-export function generateCategoryFollowupQuestion(category) {
+export function generateCategoryFollowupQuestion(category: any) {
   return getCategoryConditionsQuestion(category);
 }
 
@@ -82,7 +82,7 @@ export function generateCategoryFollowupQuestion(category) {
  * Отсекает мусор в марке после LLM.
  * @param value
  */
-export function isValidVehicleText(value) {
+export function isValidVehicleText(value: any) {
   if (!value || typeof value !== 'string') return false;
   const v = value.trim();
 
@@ -108,7 +108,7 @@ export function isValidVehicleText(value) {
  * (Mazda 3, Mazda 6, Peugeot 208, BMW 320, Fiat 500, Porsche 911).
  * @param value
  */
-export function isValidModelText(value) {
+export function isValidModelText(value: any) {
   if (!value || typeof value !== 'string') return false;
   const v = value.trim();
   if (!v.length || v.length > 25) return false;
@@ -117,14 +117,14 @@ export function isValidModelText(value) {
   return isValidVehicleText(value);
 }
 
-function pickAlternateQuestion(meta) {
+function pickAlternateQuestion(meta: any) {
   if (meta.field === 'conditions') {
     return { field: meta.field, question: ALT_FLOW_QUESTIONS.conditions };
   }
-  return { field: meta.field, question: ALT_FLOW_QUESTIONS[meta.field] || meta.question };
+  return { field: meta.field, question: (ALT_FLOW_QUESTIONS as any)[meta.field] || meta.question };
 }
 
-export function resolveQuestionAvoidingRepeat(meta, session, askedQuestions, _mergedState) {
+export function resolveQuestionAvoidingRepeat(meta: any, session: any, askedQuestions: any, _mergedState: any) {
   if (!meta) return null;
   if (shouldAskQuestion(session, meta, askedQuestions)) return meta;
   const alt = pickAlternateQuestion(meta);

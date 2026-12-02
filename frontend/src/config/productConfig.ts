@@ -29,6 +29,8 @@ export interface ProductConfig {
   mapUrl: string | null;
   assistantName: string;
   footerCaption: string;
+  slaMinutes: number;
+  serviceBays: number;
   theme: ProductThemeConfig;
   /** Реквизиты оператора для документов по 152-ФЗ (шаблон — заменить перед продакшеном). */
   legal: LegalOperatorConfig;
@@ -47,6 +49,8 @@ export const productConfig: ProductConfig = {
   mapUrl: 'https://yandex.ru/maps/?text=Москва',
   assistantName: 'ИИ-ассистент',
   footerCaption: 'Онлайн-запись, консультации и личный кабинет.',
+  slaMinutes: 15,
+  serviceBays: 2,
   theme: {
     primary: '#EA580C',
     secondary: '#0B0D12',

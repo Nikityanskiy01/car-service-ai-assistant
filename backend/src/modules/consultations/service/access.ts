@@ -15,7 +15,7 @@ export const sessionDetailInclude: any = {
  */
 
 /** @param session @param actor */
-export function assertActorCanReadSession(session, actor) {
+export function assertActorCanReadSession(session: any, actor: any) {
   if (actor.kind === 'staff') return;
   if (actor.kind === 'owner') {
     if (session.clientId !== actor.user.id) throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');
@@ -29,7 +29,7 @@ export function assertActorCanReadSession(session, actor) {
 }
 
 /** @param session @param actor */
-export function assertActorCanPost(session, actor) {
+export function assertActorCanPost(session: any, actor: any) {
   if (actor.kind === 'staff') throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');
   if (actor.kind === 'owner') {
     if (session.clientId !== actor.user.id) throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');

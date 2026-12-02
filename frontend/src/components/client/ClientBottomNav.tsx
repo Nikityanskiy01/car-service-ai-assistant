@@ -2,21 +2,23 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { CalendarDays, ClipboardList, LayoutDashboard, MoreHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
+import { useI18n } from '../../i18n/I18nProvider';
 
 type Props = {
   unreadCases?: number;
 };
 
 const MAIN_ITEMS = [
-  { id: 'home', label: 'Главная', to: '/dashboard/client', icon: LayoutDashboard, end: true },
-  { id: 'cases', label: 'Обращения', to: '/dashboard/client/cases', icon: ClipboardList },
-  { id: 'bookings', label: 'Записи', to: '/dashboard/client/bookings', icon: CalendarDays },
+  { id: 'home', label: 'dashClientHome', to: '/dashboard/client', icon: LayoutDashboard, end: true },
+  { id: 'cases', label: 'dashClientCases', to: '/dashboard/client/cases', icon: ClipboardList },
+  { id: 'bookings', label: 'dashClientBookings', to: '/dashboard/client/bookings', icon: CalendarDays },
 ] as const;
 
 export function ClientBottomNav({ unreadCases = 0 }: Props) {
   const location = useLocation();
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const { t } = useI18n();
   const [moreOpen, setMoreOpen] = useState(false);
 
   function isActive(path: string, end = false) {
@@ -30,11 +32,11 @@ export function ClientBottomNav({ unreadCases = 0 }: Props) {
         <button
           type="button"
           className="client-bottom-nav-backdrop"
-          aria-label="Закрыть меню"
+          aria-label={t('closeMenu')}
           onClick={() => setMoreOpen(false)}
         />
       ) : null}
-      <nav className="client-bottom-nav" aria-label="Мобильная навигация">
+      <nav className="client-bottom-nav" aria-label={t('navMobile')}>
         {MAIN_ITEMS.map((item) => {
           const Icon = item.icon;
           const badge = item.id === 'cases' ? unreadCases : 0;
@@ -50,7 +52,7 @@ export function ClientBottomNav({ unreadCases = 0 }: Props) {
                 <Icon size={20} />
                 {badge > 0 ? <span className="client-bottom-nav-dot">{badge > 9 ? '9+' : badge}</span> : null}
               </span>
-              <span>{item.label}</span>
+              <span>{t(item.label)}</span>
             </Link>
           );
         })}
@@ -63,26 +65,26 @@ export function ClientBottomNav({ unreadCases = 0 }: Props) {
           <span className="client-bottom-nav-icon" aria-hidden>
             <MoreHorizontal size={20} />
           </span>
-          <span>Ещё</span>
+          <span>{t('more')}</span>
         </button>
       </nav>
 
       {moreOpen ? (
         <div className="client-bottom-more" role="menu">
           <Link to="/dashboard/client/vehicles" role="menuitem" onClick={() => setMoreOpen(false)}>
-            Гараж
+            {t('dashClientVehicles')}
           </Link>
           <Link to="/dashboard/client/profile" role="menuitem" onClick={() => setMoreOpen(false)}>
-            Профиль
+            {t('profile')}
           </Link>
           <Link to="/consult" role="menuitem" onClick={() => setMoreOpen(false)}>
-            ИИ-диагностика
+            {t('dashClientConsult')}
           </Link>
           <Link to="/services" role="menuitem" onClick={() => setMoreOpen(false)}>
             Каталог услуг
           </Link>
           <Link to="/" role="menuitem" onClick={() => setMoreOpen(false)}>
-            На сайт
+            {t('toSite')}
           </Link>
           <button
             type="button"
@@ -94,7 +96,7 @@ export function ClientBottomNav({ unreadCases = 0 }: Props) {
               navigate('/login');
             }}
           >
-            Выйти
+            {t('logout')}
           </button>
         </div>
       ) : null}

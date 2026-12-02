@@ -7,7 +7,7 @@ const store = new Map();
 /**
  * @param payload
  */
-export function buildDiagnosisCacheKey(payload) {
+export function buildDiagnosisCacheKey(payload: any) {
   const normalized = {
     car_make: payload.car_make ?? null,
     car_model: payload.car_model ?? null,
@@ -21,7 +21,7 @@ export function buildDiagnosisCacheKey(payload) {
   return createHash('sha256').update(JSON.stringify(normalized)).digest('hex');
 }
 
-export function getDiagnosisCache(key) {
+export function getDiagnosisCache(key: any) {
   const env = getEnv();
   if (!env.DIAGNOSIS_CACHE_ENABLED) return null;
 
@@ -34,7 +34,7 @@ export function getDiagnosisCache(key) {
   return row.value;
 }
 
-export function setDiagnosisCache(key, value) {
+export function setDiagnosisCache(key: any, value: any) {
   const env = getEnv();
   if (!env.DIAGNOSIS_CACHE_ENABLED) return;
 

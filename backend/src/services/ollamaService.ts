@@ -18,14 +18,14 @@ const LLM_PROVIDERS = ['ollama', 'openai'];
 /**
  * For Ollama native API we normalize base URL and strip trailing `/v1`/`/`.
  */
-function resolveOllamaBaseUrl(raw) {
+function resolveOllamaBaseUrl(raw: any) {
   return raw.replace(/\/v1\/?$/, '').replace(/\/$/, '');
 }
 
 /**
  * For OpenAI-compatible APIs use plain `/v1`.
  */
-function resolveOpenAiBaseUrl(raw) {
+function resolveOpenAiBaseUrl(raw: any) {
   return raw.replace(/\/$/, '');
 }
 
@@ -33,7 +33,7 @@ function resolveOpenAiBaseUrl(raw) {
  * @param content
  * @returns
  */
-function normalizeOpenAiContent(content) {
+function normalizeOpenAiContent(content: any) {
   if (typeof content === 'string') return content;
   if (Array.isArray(content)) {
     return content
@@ -52,7 +52,7 @@ function normalizeOpenAiContent(content) {
  * @param provider
  * @param env
  */
-function canUseProvider(provider, env) {
+function canUseProvider(provider: any, env: any) {
   if (provider === 'openai') {
     return String(env.LLM_API_KEY || '').trim().length > 0;
   }
@@ -64,7 +64,7 @@ function canUseProvider(provider, env) {
  * @param env
  * @returns
  */
-function resolveFallbackProvider(primary, env) {
+function resolveFallbackProvider(primary: any, env: any) {
   if (!env.LLM_FALLBACK_ENABLED) return null;
   const configured = env.LLM_FALLBACK_PROVIDER;
   if (configured && configured !== primary) return configured;
@@ -83,7 +83,7 @@ function resolveFallbackProvider(primary, env) {
  *   keepAlive?: string,
  * }} params
  */
-function buildProviderRequest(provider, { env, targetModel, messages, temperature, format, options, keepAlive }: any) {
+function buildProviderRequest(provider: any, { env, targetModel, messages, temperature, format, options, keepAlive }: any) {
   /** @type */
   let headers: Record<string, string> = { 'Content-Type': 'application/json' };
   let url = '';
@@ -147,8 +147,8 @@ function buildProviderRequest(provider, { env, targetModel, messages, temperatur
  * }} params
  */
 async function requestProviderCompletion(
-  provider,
-  { env, targetModel, messages, temperature, format, options, timeoutMs, keepAlive },
+  provider: any,
+  { env, targetModel, messages, temperature, format, options, timeoutMs, keepAlive }: any,
 ) {
   const safeMessages =
     provider === 'openai' && !env.LLM_CLOUD_PII_ALLOWED ? redactPiiDeep(messages) : messages;
@@ -162,7 +162,7 @@ async function requestProviderCompletion(
     keepAlive,
   });
 
-  const runRequest = async (requestBody) => {
+  const runRequest = async (requestBody: any) => {
     return fetch(url, {
       method: 'POST',
       headers,
@@ -214,12 +214,12 @@ async function requestProviderCompletion(
   const data = await res.json();
   const content =
     provider === 'openai'
-      ? normalizeOpenAiContent(data?.choices?.[0]?.message?.content)
-      : data?.message?.content;
+      ? normalizeOpenAiContent((data as any)?.choices?.[0]?.message?.content)
+      : (data as any)?.message?.content;
   if (!content) throw new Error('empty content');
   const usage = {
-    promptTokens: Number(data?.usage?.prompt_tokens || data?.prompt_eval_count || 0) || 0,
-    completionTokens: Number(data?.usage?.completion_tokens || data?.eval_count || 0) || 0,
+    promptTokens: Number((data as any)?.usage?.prompt_tokens || (data as any)?.prompt_eval_count || 0) || 0,
+    completionTokens: Number((data as any)?.usage?.completion_tokens || (data as any)?.eval_count || 0) || 0,
   };
   return {
     content: String(content),

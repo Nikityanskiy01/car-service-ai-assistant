@@ -127,9 +127,10 @@ export function ClientOverviewPage() {
   const topOilAlert = oilAlerts[0] || null;
   const unreadInFocus =
     focus?.primary.kind === 'unread' || focus?.secondary.some((item) => item.kind === 'unread');
-  const unreadStatTo =
-    summary.unreadThreads?.length === 1
-      ? `/dashboard/client/cases/${summary.unreadThreads[0].requestId}?tab=messages`
+  const unreadThreads = summary.unreadThreads;
+  const onlyUnread = unreadThreads?.length === 1 ? unreadThreads[0] : undefined;
+  const unreadStatTo = onlyUnread
+      ? `/dashboard/client/cases/${onlyUnread.requestId}?tab=messages`
       : '/dashboard/client/cases';
 
   function bookFromOilAlert(alert: MaintenanceAlert) {

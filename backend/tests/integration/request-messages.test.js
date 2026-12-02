@@ -67,4 +67,49 @@ describe('request follow-up messages', () => {
       .send({ body: 'ещё' });
     expect(p2.status).toBe(409);
   });
+
+  it('does not mark staff messages read unless markRead=1', async () => {
+    const hash = await bcrypt.hash('Password123!ab', 8);
+    await prisma.user.create({
+      data: {
+        email: 'mgr-unread@test.local',
+        passwordHash: hash,
+        fullName: 'M',
+        phone: '+31',
+        role: 'MANAGER',
+      },
+    });
+    const { token: ct } = await registerClient({ email: 'cl-unread@t.test' });
+    const rid = await fullServiceRequestForClient(ct);
+    const ml = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'mgr-unread@test.local', password: 'Password123!ab' });
+    const mt = ml.body.accessToken;
+
+    await request(app)
+      .post(`/api/service-requests/${rid}/messages`)
+      .set('Authorization', `Bearer ${ct}`)
+      .send({ body: 'Когда можно приехать?' });
+
+    const peek = await request(app)
+      .get(`/api/service-requests/${rid}/messages`)
+      .set('Authorization', `Bearer ${mt}`);
+    expect(peek.status).toBe(200);
+
+    const detail = await request(app)
+      .get(`/api/service-requests/${rid}`)
+      .set('Authorization', `Bearer ${mt}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.unreadFromClient).toBeGreaterThanOrEqual(1);
+
+    const mark = await request(app)
+      .get(`/api/service-requests/${rid}/messages?markRead=1`)
+      .set('Authorization', `Bearer ${mt}`);
+    expect(mark.status).toBe(200);
+
+    const after = await request(app)
+      .get(`/api/service-requests/${rid}`)
+      .set('Authorization', `Bearer ${mt}`);
+    expect(after.body.unreadFromClient).toBe(0);
+  });
 });

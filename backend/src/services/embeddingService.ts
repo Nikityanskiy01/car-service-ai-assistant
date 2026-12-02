@@ -1,12 +1,13 @@
 import { getEnv } from '../config/env.js';
 import { logger } from '../lib/logger.js';
 import { pseudoEmbedding, toFloatVector } from '../lib/vectorMath.js';
+import { isFeatureEnabledSync } from '../modules/featureFlags/featureFlags.service.js';
 
-function resolveOllamaBaseUrl(raw) {
+function resolveOllamaBaseUrl(raw: any) {
   return raw.replace(/\/v1\/?$/, '').replace(/\/$/, '');
 }
 
-function resolveOpenAiBaseUrl(raw) {
+function resolveOpenAiBaseUrl(raw: any) {
   return raw.replace(/\/$/, '');
 }
 
@@ -14,7 +15,7 @@ function resolveOpenAiBaseUrl(raw) {
  * @param provider
  * @param env
  */
-function canUseProvider(provider, env) {
+function canUseProvider(provider: any, env: any) {
   if (provider === 'openai') {
     return String(env.LLM_API_KEY || '').trim().length > 0;
   }
@@ -25,7 +26,7 @@ function canUseProvider(provider, env) {
  * @param data
  * @returns
  */
-function parseEmbeddingResponse(provider, data) {
+function parseEmbeddingResponse(provider: any, data: any) {
   if (provider === 'openai') {
     const vec = data?.data?.[0]?.embedding;
     return toFloatVector(vec);
@@ -39,7 +40,7 @@ function parseEmbeddingResponse(provider, data) {
  * @param text
  * @param timeoutMs
  */
-async function requestEmbedding(provider, env, text, timeoutMs) {
+async function requestEmbedding(provider: any, env: any, text: any, timeoutMs: any) {
   const model = String(env.LLM_EMBEDDING_MODEL || 'nomic-embed-text').trim();
   const input = String(text || '').slice(0, 8000);
   if (!input.trim()) return [];
@@ -83,7 +84,7 @@ async function requestEmbedding(provider, env, text, timeoutMs) {
  * @param [options]
  * @returns
  */
-export async function createEmbedding(text, options: any = {}) {
+export async function createEmbedding(text: any, options: any = {}) {
   const env = getEnv();
   const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 30_000;
 
@@ -91,7 +92,7 @@ export async function createEmbedding(text, options: any = {}) {
     return pseudoEmbedding(text, 64);
   }
 
-  if (!env.LLM_ENABLED || !env.CASE_MEMORY_SEMANTIC_ENABLED) {
+  if (!env.LLM_ENABLED || !isFeatureEnabledSync('case_memory_semantic')) {
     return pseudoEmbedding(text, 64);
   }
 

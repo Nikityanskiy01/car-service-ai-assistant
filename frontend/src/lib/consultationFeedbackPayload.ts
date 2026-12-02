@@ -24,7 +24,6 @@ export function toFeedbackPayload(
   patch: FeedbackPatch,
 ): ConsultationFeedbackInput | null {
   const verdict = patch.verdict ?? initial?.verdict ?? null;
-  if (!verdict) return null;
 
   const actualCause =
     patch.actualCause !== undefined ? patch.actualCause.trim() : (initial?.actualCause ?? '');
@@ -52,8 +51,11 @@ export function toFeedbackPayload(
   const workCategory =
     patch.workCategory !== undefined ? patch.workCategory || 'other' : initial?.workCategory || 'other';
 
+  const hasRepair = Boolean(worksDone || repairAmountMinor != null || workOrderNumber || repairCompletedAt);
+  if (!verdict && !hasRepair) return null;
+
   return {
-    verdict,
+    verdict: verdict ?? undefined,
     actualCause: actualCause || undefined,
     worksDone: worksDone || undefined,
     repairAmountMinor,

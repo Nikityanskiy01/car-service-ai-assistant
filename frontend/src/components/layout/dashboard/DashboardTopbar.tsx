@@ -2,9 +2,11 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, Menu, Search } from 'lucide-react';
 import { AdminStatusStrip } from '../../admin/AdminStatusStrip';
 import { useAdminSystemStatus } from '../../../hooks/useAdminSystemStatus';
+import { LocaleSwitcher } from '../LocaleSwitcher';
 import { ThemeToggle } from '../ThemeToggle';
 import { InboxBell } from '../../notifications/InboxBell';
 import { UserMenu } from './UserMenu';
+import { useI18n } from '../../../i18n/I18nProvider';
 
 export function DashboardTopbar({
   title,
@@ -24,11 +26,12 @@ export function DashboardTopbar({
   onCommandPalette?: () => void;
 }) {
   const systemStatus = useAdminSystemStatus(!!adminZone);
+  const { t } = useI18n();
 
   return (
     <header className="dashboard-topbar">
       <div className="dashboard-topbar-left">
-        <button type="button" className="dashboard-topbar-menu" onClick={onMenuClick} aria-label="Открыть меню">
+        <button type="button" className="dashboard-topbar-menu" onClick={onMenuClick} aria-label={t('openMenu')}>
           <Menu size={18} />
         </button>
         <div className="dashboard-topbar-heading">
@@ -51,20 +54,21 @@ export function DashboardTopbar({
             type="button"
             className="dashboard-command-trigger"
             onClick={onCommandPalette}
-            aria-label="Командная палитра"
-            title="Командная палитра (Ctrl+K)"
+            aria-label={t('commandPalette')}
+            title={`${t('commandPalette')} (Ctrl+K)`}
           >
             <Search size={16} />
-            <span>Поиск</span>
+            <span>{t('search')}</span>
             <kbd>Ctrl+K</kbd>
           </button>
         ) : null}
         {!adminZone && integrationIssues ? (
-          <Link to="/dashboard/admin/integrations" className="dashboard-integration-alert" title="Проблемы интеграций">
+          <Link to="/dashboard/admin/integrations" className="dashboard-integration-alert" title={t('integrationIssues')}>
             <AlertTriangle size={16} />
             <span>{integrationIssues}</span>
           </Link>
         ) : null}
+        <LocaleSwitcher />
         <ThemeToggle />
         <InboxBell />
         <UserMenu profilePath={profilePath} />

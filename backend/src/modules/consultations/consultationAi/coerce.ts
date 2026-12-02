@@ -4,7 +4,7 @@
  * @param x
  * @returns
  */
-export function coerceDiagnosisLine(x) {
+export function coerceDiagnosisLine(x: any) {
   if (x == null) return '';
   if (typeof x === 'string') {
     const t = x.trim();

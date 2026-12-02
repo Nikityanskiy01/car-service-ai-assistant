@@ -12,21 +12,21 @@ import {
   ensureVerticalSpace,
 } from './pdfLayout.js';
 
-function truncate(s, max) {
+function truncate(s: any, max: any) {
   const t = String(s ?? '');
   return t.length <= max ? t : `${t.slice(0, max - 1)}…`;
 }
 
-function senderRu(s) {
+function senderRu(s: any) {
   const m = { USER: 'Клиент', ASSISTANT: 'Ассистент', SYSTEM: 'Система' };
-  return m[s] || s;
+  return (m as any)[s] || s;
 }
 
 /**
  * @param session
  * @returns
  */
-export function buildConsultationPdfBuffer(session) {
+export function buildConsultationPdfBuffer(session: any) {
   const fontPath = resolvePdfBodyFontPath();
   if (!fontPath) {
     throw new AppError(
@@ -42,7 +42,7 @@ export function buildConsultationPdfBuffer(session) {
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ margin: 50, size: 'A4' });
-    const chunks = [];
+    const chunks: any[] = [];
     doc.on('data', (c) => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);

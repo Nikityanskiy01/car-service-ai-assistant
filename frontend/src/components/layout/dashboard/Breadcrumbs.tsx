@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
+import { useI18n } from '../../../i18n/I18nProvider';
 
 export type BreadcrumbItem = {
   label: string;
@@ -7,9 +8,10 @@ export type BreadcrumbItem = {
 };
 
 export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
+  const { t } = useI18n();
   if (!items.length) return null;
   return (
-    <nav className="breadcrumbs" aria-label="Навигационная цепочка">
+    <nav className="breadcrumbs" aria-label={t('breadcrumbsNav')}>
       <ol>
         {items.map((item, index) => {
           const isLast = index === items.length - 1;

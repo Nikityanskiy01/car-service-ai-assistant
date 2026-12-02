@@ -97,7 +97,7 @@
 
 @media (max-width: 920px) {
   [data-console='manager'].has-manager-bottom-nav .dashboard-shell-content {
-    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   [data-console='manager'].has-manager-bottom-nav .dashboard-topbar-menu {

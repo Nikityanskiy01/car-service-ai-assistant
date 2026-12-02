@@ -12,8 +12,10 @@ flowchart TB
     API[backend Express :3000]
     Worker[worker BullMQ/jobs]
     PG[(PostgreSQL 16)]
+    Pgb[PgBouncer :6432]
     Redis[(Redis 7)]
     Mail[Mailpit]
+    Otel[OTel collector]
   end
   LLM[OpenAI-compatible LLM]
   TG[Telegram Bot API]
@@ -21,14 +23,17 @@ flowchart TB
   Browser --> Nginx
   Nginx --> FE
   FE -->|/api| API
-  API --> PG
+  API --> Pgb
+  Pgb --> PG
+  Worker --> Pgb
   API --> Redis
   API --> LLM
   API --> TG
   API --> Mail
-  Worker --> PG
+  API --> Otel
   Worker --> Redis
   Worker --> LLM
+  Worker --> Otel
 ```
 
 В development Vite (`:5173`) проксирует `/api` на backend `:3000`. В production frontend-контейнер сам проксирует `/api` на `backend:3000`.
@@ -39,9 +44,9 @@ flowchart TB
 |------|------------|
 | UI | React 19, Vite 7, TypeScript, React Router 7 |
 | API | Node.js 22, Express 4, TypeScript (tsx), Prisma 6 |
-| Данные | PostgreSQL 16 + pgvector (HNSW cosine на case memory) |
+| Данные | PostgreSQL 16 + pgvector (HNSW); Prisma через PgBouncer, `DIRECT_URL` для migrate |
 | Очередь диагноза | BullMQ + Redis 7 (AOF); worker-контейнер (`src/worker.ts` через tsx), API с `RUN_BACKGROUND_JOBS=false` |
-| Наблюдаемость | Pino + `trace_id`, Prometheus `/api/metrics`, OpenTelemetry SDK (OTLP если задан `OTEL_EXPORTER_OTLP_ENDPOINT`) |
+| Наблюдаемость | Pino + `trace_id`, Prometheus `/api/metrics`, OpenTelemetry SDK + collector в Compose (OTLP `http://otel-collector:4318`) |
 | Auth | JWT в httpOnly-cookie + CSRF double-submit |
 | ИИ | `ollamaService.ts` → Ollama native или OpenAI-compatible |
 
@@ -77,6 +82,8 @@ flowchart TB
 
 ## Поток ИИ-консультации
 
+Подробно: [ai-consultation-flow.md](./ai-consultation-flow.md).
+
 1. `POST /api/consultations` — сессия клиента или гостя (`guestToken`).
 2. Сообщения → `POST /api/consultations/:id/messages`.
 3. Сценарий собирает поля: марка, модель, год, пробег, симптомы, условия (плюс OBD и фото, если есть).
@@ -94,7 +101,8 @@ flowchart TB
 |---------|-----------------|
 | `/live`, `/ready`, `/health` | liveness / readiness (БД+Redis) |
 | `/metrics` | Prometheus text |
-| `/product-events` | События воронки (consult_started, diagnosis_shown, …) |
+| `/product-events` | События воронки; пишутся в схему `analytics`, не в OLTP |
+| `/content/feature-flags` | Публичные продуктовые флаги |
 | `/auth` | Регистрация, логин, OTP, refresh, сброс пароля, верификация email |
 | `/consultations` | Сессии, стрим, отчёты, claim, PDF |
 | `/service-requests` | Заявки, статусы, PDF |
@@ -118,6 +126,7 @@ flowchart TB
 ## Связанные документы
 
 - [ONBOARDING.md](./ONBOARDING.md) — запуск
+- [ai-consultation-flow.md](./ai-consultation-flow.md) — как работает нейросеть
 - [product.md](./product.md) — экраны ролей
 - [testing.md](./testing.md) — тесты
 - [deploy.md](./deploy.md) — прод и демо-хост

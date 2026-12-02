@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 
-function hasAny(text, needles) {
+function hasAny(text: any, needles: any) {
   const s = String(text || '').toLowerCase();
-  return needles.some((n) => s.includes(n));
+  return needles.some((n: any) => s.includes(n));
 }
 
-let catalogCache;
+let catalogCache: any;
 
 function getCatalog() {
   if (catalogCache !== undefined) return catalogCache;
@@ -19,7 +19,7 @@ function getCatalog() {
   return catalogCache;
 }
 
-function tokenizeRu(s) {
+function tokenizeRu(s: any) {
   return String(s || '')
     .toLowerCase()
     .replace(/[^a-zа-я0-9]+/gi, ' ')
@@ -29,7 +29,7 @@ function tokenizeRu(s) {
     .filter((t) => t.length >= 3);
 }
 
-function tokenOverlapScore(a, b) {
+function tokenOverlapScore(a: any, b: any) {
   const ta = new Set(tokenizeRu(a));
   const tb = new Set(tokenizeRu(b));
   if (ta.size === 0 || tb.size === 0) return 0;
@@ -45,19 +45,19 @@ function tokenOverlapScore(a, b) {
  * @param ext
  * @param {{ recommendations?: Array<{ title?: string, probabilityPercent?: number }> }} ai
  */
-export function estimateCostFromMinor(ext, ai: any = {}) {
+export function estimateCostFromMinor(ext: any, ai: any = {}) {
   const symptoms = String(ext?.symptoms || '');
   const conditions = String(ext?.problemConditions || '');
-  const recTitles = (ai.recommendations || []).map((r) => String(r?.title || '')).join(' | ');
+  const recTitles = (ai.recommendations || []).map((r: any) => String(r?.title || '')).join(' | ');
   const text = `${symptoms} ${conditions} ${recTitles}`;
 
   // If we have a generated catalog, try to map recommendations to real work names.
   const catalog = getCatalog();
   if (catalog?.items?.length) {
-    const targets = []
-      .concat((ai.recommendations || []).map((r) => r?.title).filter(Boolean))
+    const targets: any[] = ([] as any[])
+      .concat((ai.recommendations || []).map((r: any) => r?.title).filter(Boolean))
       .concat([symptoms]);
-    let best = null;
+    let best: any = null;
     for (const t of targets) {
       for (const item of catalog.items) {
         const score = tokenOverlapScore(t, item.workName);

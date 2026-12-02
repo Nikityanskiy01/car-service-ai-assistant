@@ -3,9 +3,9 @@
  * Марка, модель и год желательны, но не блокируют результат.
  * @param ext
  */
-export function isExtractedComplete(ext) {
+export function isExtractedComplete(ext: any) {
   if (!ext) return false;
-  const t = (s) => typeof s === 'string' && s.trim().length > 0;
+  const t = (s: any) => typeof s === 'string' && s.trim().length > 0;
   return t(ext.symptoms) && (
     (ext.mileage != null && Number.isFinite(ext.mileage)) ||
     t(ext.make)
@@ -15,9 +15,9 @@ export function isExtractedComplete(ext) {
 /**
  * @param ext
  */
-export function progressFromExtracted(ext) {
+export function progressFromExtracted(ext: any) {
   if (!ext) return 0;
-  const t = (s) => typeof s === 'string' && s.trim().length > 0;
+  const t = (s: any) => typeof s === 'string' && s.trim().length > 0;
   let mandatory = 0;
   if (ext.mileage != null && Number.isFinite(ext.mileage)) mandatory++;
   if (t(ext.symptoms)) mandatory++;
@@ -35,7 +35,7 @@ export function progressFromExtracted(ext) {
  * Merge AI partial extraction into existing row (non-empty wins).
  * @param partial
  */
-export function mergeExtracted(existing, partial) {
+export function mergeExtracted(existing: any, partial: any) {
   const out = { ...existing };
   const fields = ['make', 'model', 'year', 'mileage', 'symptoms', 'problemConditions', 'obdCodes'];
   for (const f of fields) {

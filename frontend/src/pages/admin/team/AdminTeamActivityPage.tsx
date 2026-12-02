@@ -56,7 +56,7 @@ export function AdminTeamActivityPage() {
     const buckets = Array.from({ length: 24 }, () => 0);
     for (const item of items) {
       const hour = new Date(item.at).getHours();
-      buckets[hour] += 1;
+      buckets[hour] = (buckets[hour] ?? 0) + 1;
     }
     const max = Math.max(...buckets, 1);
     return buckets.map((count, hour) => ({ hour, count, pct: Math.round((count / max) * 100) }));

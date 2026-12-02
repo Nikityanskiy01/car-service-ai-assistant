@@ -9,7 +9,7 @@ import { writeEmbeddingVec } from '../lib/pgvector.js';
  * @param data
  * @param topRecommendations
  */
-export function buildCaseMemoryDocument(data, topRecommendations = []) {
+export function buildCaseMemoryDocument(data: any, topRecommendations: any = []) {
   const symptoms = String(data?.symptoms || '').trim();
   const conditions = String(data?.conditions || data?.problemConditions || '').trim();
   const make = String(data?.car_make || data?.make || '').trim();
@@ -30,7 +30,7 @@ export function buildCaseMemoryDocument(data, topRecommendations = []) {
 /**
  * @param sessionId
  */
-export async function indexConsultationCase(sessionId) {
+export async function indexConsultationCase(sessionId: any) {
   const session = await prisma.consultationSession.findUnique({
     where: { id: sessionId },
     include: {

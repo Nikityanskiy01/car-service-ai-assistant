@@ -2,7 +2,7 @@ import prisma from '../../../lib/prisma.js';
 import { AppError } from '../../../lib/errors.js';
 import { processPendingJobs } from './outbox.js';
 
-export async function listJobs(connectionId, { status, page = 1, pageSize = 20 }: any = {}) {
+export async function listJobs(connectionId: any, { status, page = 1, pageSize = 20 }: any = {}) {
   const where = {
     connectionId,
     ...(status ? { status } : {}),
@@ -22,7 +22,7 @@ export async function listJobs(connectionId, { status, page = 1, pageSize = 20 }
   return { items, total, page: Math.max(1, Number(page) || 1), pageSize: take };
 }
 
-export async function retryJob(jobId) {
+export async function retryJob(jobId: any) {
   const row = await prisma.integrationJob.findUnique({ where: { id: jobId } });
   if (!row) throw new AppError(404, 'Задача синхронизации не найдена', 'NOT_FOUND');
   await prisma.integrationJob.update({
@@ -37,7 +37,7 @@ export async function retryJob(jobId) {
   return processPendingJobs();
 }
 
-export async function cancelJob(jobId) {
+export async function cancelJob(jobId: any) {
   await prisma.integrationJob.update({
     where: { id: jobId },
     data: { status: 'CANCELLED' },

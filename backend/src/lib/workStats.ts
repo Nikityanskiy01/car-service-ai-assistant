@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 
-let cache;
+let cache: any;
 
 export function getWorkStats() {
   if (cache !== undefined) return cache;
@@ -13,14 +13,14 @@ export function getWorkStats() {
   return cache;
 }
 
-export function topWorksForCategory(categoryId, limit = 8) {
+export function topWorksForCategory(categoryId: any, limit = 8) {
   const st = getWorkStats();
   const arr = st?.topWorksByCategory?.[categoryId];
   if (!Array.isArray(arr)) return [];
   return arr.slice(0, limit).map((x) => x.workName).filter(Boolean);
 }
 
-export function topWorksForCategoryAndMake(categoryId, make, limit = 8) {
+export function topWorksForCategoryAndMake(categoryId: any, make: any, limit = 8) {
   const st = getWorkStats();
   const byMake = st?.topWorksByCategoryAndMake?.[categoryId];
   const arr = byMake?.[String(make || '').trim()];

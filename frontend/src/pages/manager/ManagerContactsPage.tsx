@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { toast } from '../../lib/toast';
@@ -74,16 +74,25 @@ export function ManagerContactsPage({ adminZone = false }: ManagerContactsPagePr
 
   const paths = managerZonePaths(adminZone);
   const navigate = useNavigate();
-  const [statusTab, setStatusTab] = useState<StatusTab>('NEW');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusTab = (searchParams.get('status') as StatusTab | null) || 'NEW';
+  const page = Math.max(1, Number(searchParams.get('page') || '1') || 1);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   const contactsQuery = useQuery({
-    queryKey: ['manager-contacts'],
-    queryFn: () => listContacts(),
+    queryKey: ['manager-contacts', statusTab, page],
+    queryFn: () =>
+      listContacts({
+        status: statusTab === 'all' ? undefined : statusTab,
+        page,
+        pageSize: 20,
+      }),
     refetchInterval: 60_000,
     refetchIntervalInBackground: false,
   });
-  const contacts = useMemo(() => contactsQuery.data ?? [], [contactsQuery.data]);
+  const contacts = contactsQuery.data?.items ?? [];
+  const counts = contactsQuery.data?.counts || { NEW: 0, IN_PROGRESS: 0, CONVERTED: 0, CLOSED: 0, all: 0 };
+  const total = contactsQuery.data?.total ?? 0;
   const firstLoad = contactsQuery.isPending && !contactsQuery.data;
   const refreshing = contactsQuery.isFetching && !contactsQuery.isPending;
   const error = contactsQuery.error instanceof Error ? contactsQuery.error.message : null;
@@ -92,19 +101,21 @@ export function ManagerContactsPage({ adminZone = false }: ManagerContactsPagePr
     await contactsQuery.refetch();
   }, [contactsQuery.refetch]);
 
-  const counts = useMemo(() => {
-    const next = { NEW: 0, IN_PROGRESS: 0, CONVERTED: 0, CLOSED: 0, all: contacts.length };
-    for (const item of contacts) {
-      const status = item.status || 'NEW';
-      if (status in next) next[status as Exclude<StatusTab, 'all'>] += 1;
-    }
-    return next;
-  }, [contacts]);
+  function setStatusTab(next: StatusTab) {
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current);
+        if (next === 'NEW') params.delete('status');
+        else params.set('status', next);
+        params.delete('page');
+        return params;
+      },
+      { replace: true },
+    );
+  }
 
-  const visible = useMemo(
-    () => (statusTab === 'all' ? contacts : contacts.filter((item) => (item.status || 'NEW') === statusTab)),
-    [contacts, statusTab],
-  );
+  const visible = contacts;
+  const pageCount = Math.max(1, Math.ceil(total / 20));
 
   async function handleStatus(contact: ContactSubmission, status: 'IN_PROGRESS' | 'CLOSED') {
     setActionLoading(contact.id);
@@ -221,6 +232,43 @@ export function ManagerContactsPage({ adminZone = false }: ManagerContactsPagePr
                 }}
               />
             ))}
+            {pageCount > 1 ? (
+              <div className="queue-pager">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() =>
+                    setSearchParams((current) => {
+                      const params = new URLSearchParams(current);
+                      params.set('page', String(page - 1));
+                      return params;
+                    }, { replace: true })
+                  }
+                >
+                  Назад
+                </Button>
+                <span className="tabular-nums">
+                  {page} / {pageCount}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page >= pageCount}
+                  onClick={() =>
+                    setSearchParams((current) => {
+                      const params = new URLSearchParams(current);
+                      params.set('page', String(page + 1));
+                      return params;
+                    }, { replace: true })
+                  }
+                >
+                  Дальше
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>

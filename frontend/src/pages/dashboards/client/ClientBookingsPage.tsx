@@ -112,7 +112,8 @@ export function ClientBookingsPage() {
   if (loading) return <Loader label="Загружаем записи..." />;
   if (error) return <ErrorState message={error} />;
 
-  const featuredId = tab === 'upcoming' && shown.length > 0 ? shown[0].id : null;
+  const featured = tab === 'upcoming' ? shown[0] : undefined;
+  const featuredId = featured?.id ?? null;
 
   return (
     <div className="stack dashboard-page client-bookings-page">

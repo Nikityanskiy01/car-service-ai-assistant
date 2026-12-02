@@ -9,12 +9,14 @@ const BLOCKED_HOSTNAMES = new Set([
   'metadata',
 ]);
 
-function isPrivateIpv4(ip) {
-  const parts = ip.split('.').map((x) => Number(x));
-  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+function isPrivateIpv4(ip: string) {
+  const parts = ip.split('.').map((x: any) => Number(x));
+  if (parts.length !== 4 || parts.some((n: number) => !Number.isInteger(n) || n < 0 || n > 255)) {
     return true;
   }
-  const [a, b] = parts;
+  const a = parts.at(0);
+  const b = parts.at(1);
+  if (a == null || b == null) return true;
   if (a === 10) return true;
   if (a === 127) return true;
   if (a === 0) return true;
@@ -25,7 +27,7 @@ function isPrivateIpv4(ip) {
   return false;
 }
 
-function isPrivateIpv6(ip) {
+function isPrivateIpv6(ip: string) {
   const normalized = ip.toLowerCase();
   if (normalized === '::1') return true;
   if (normalized.startsWith('::ffff:')) {
@@ -37,7 +39,7 @@ function isPrivateIpv6(ip) {
   return false;
 }
 
-function assertHostSafe(host) {
+function assertHostSafe(host: any) {
   if (!host || BLOCKED_HOSTNAMES.has(host)) {
     throw new AppError(400, 'Запрещённый хост внешней системы', 'BAD_REQUEST');
   }
@@ -57,7 +59,7 @@ function assertHostSafe(host) {
  * @param urlString
  * @param [opts]
  */
-export function assertSafeOutboundUrl(urlString, opts: any = {}) {
+export function assertSafeOutboundUrl(urlString: any, opts: any = {}) {
   let url;
   try {
     url = new URL(String(urlString || ''));
@@ -79,7 +81,7 @@ export function assertSafeOutboundUrl(urlString, opts: any = {}) {
   return url;
 }
 
-export async function assertSafeOutboundUrlResolved(urlString, opts: any = {}) {
+export async function assertSafeOutboundUrlResolved(urlString: any, opts: any = {}) {
   const url = assertSafeOutboundUrl(urlString, opts);
   const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
   if (net.isIP(host)) return url;
@@ -102,7 +104,7 @@ export async function assertSafeOutboundUrlResolved(urlString, opts: any = {}) {
   return url;
 }
 
-export function joinSafeUrl(baseUrl, path = '/') {
+export function joinSafeUrl(baseUrl: any, path = '/') {
   const base = assertSafeOutboundUrl(baseUrl, { allowHttp: true });
   const suffix = String(path || '/');
   if (/^https?:\/\//i.test(suffix) || suffix.startsWith('//')) {
@@ -114,11 +116,11 @@ export function joinSafeUrl(baseUrl, path = '/') {
   return joined;
 }
 
-function pickPublicAddress(records) {
-  const rows = (records || []).map((row) => String(row.address || '').replace(/^\[|\]$/g, '').toLowerCase());
-  const v4 = rows.find((ip) => net.isIP(ip) === 4 && !isPrivateIpv4(ip));
+function pickPublicAddress(records: any) {
+  const rows = (records || []).map((row: any) => String(row.address || '').replace(/^\[|\]$/g, '').toLowerCase());
+  const v4 = rows.find((ip: string) => net.isIP(ip) === 4 && !isPrivateIpv4(ip));
   if (v4) return { address: v4, family: 4 };
-  const v6 = rows.find((ip) => net.isIP(ip) === 6 && !isPrivateIpv6(ip));
+  const v6 = rows.find((ip: string) => net.isIP(ip) === 6 && !isPrivateIpv6(ip));
   if (v6) return { address: v6, family: 6 };
   return null;
 }
@@ -126,7 +128,7 @@ function pickPublicAddress(records) {
 /**
  * Resolve, pin IP, then fetch with original Host / TLS SNI to close DNS TOCTOU.
  */
-export async function fetchSafeOutbound(urlString, init: any = {}, opts: any = {}) {
+export async function fetchSafeOutbound(urlString: any, init: any = {}, opts: any = {}) {
   const url = assertSafeOutboundUrl(urlString, opts);
   const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
   let target = url;

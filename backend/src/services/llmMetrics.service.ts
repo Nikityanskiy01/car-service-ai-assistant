@@ -19,7 +19,7 @@ const metrics: any = {
 };
 
 /** @type */
-let otelInstruments = null;
+let otelInstruments: any = null;
 
 function otel() {
   if (!otelInstruments) {
@@ -32,7 +32,7 @@ function otel() {
   return otelInstruments;
 }
 
-function recordOtel(result, durationMs, extra: any = {}) {
+function recordOtel(result: any, durationMs: any, extra: any = {}) {
   try {
     const inst = otel();
     inst.calls.add(1, { result, ...extra });
@@ -42,7 +42,7 @@ function recordOtel(result, durationMs, extra: any = {}) {
   }
 }
 
-function pushLatency(ms) {
+function pushLatency(ms: number) {
   if (!Number.isFinite(ms)) return;
   metrics.latenciesMs.push(Math.round(ms));
   if (metrics.latenciesMs.length > MAX_LATENCY_SAMPLES) {
@@ -87,7 +87,7 @@ export function recordCircuitOpenRejection() {
   metrics.lastError = 'circuit_breaker_open';
 }
 
-function percentile(values, p) {
+function percentile(values: any, p: any) {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
   const idx = Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1);

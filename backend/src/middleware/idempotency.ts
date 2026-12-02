@@ -6,18 +6,18 @@ const TTL_SEC = 24 * 60 * 60;
 const PENDING_MAX_MS = 60_000;
 const memory = new Map();
 
-function fingerprintOf(req) {
+function fingerprintOf(req: any) {
   const raw = req.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(req.body || {});
   return crypto.createHash('sha256').update(raw).digest('hex');
 }
 
-function cacheKey(req, key) {
+function cacheKey(req: any, key: any) {
   const actor = req.user?.id || req.ip || 'anon';
   const path = `${req.method}:${req.baseUrl || ''}${req.path || ''}`;
   return `idem:${path}:${actor}:${key}`;
 }
 
-function memoryGet(key) {
+function memoryGet(key: any) {
   const row = memory.get(key);
   if (!row) return null;
   if (row.expiresAt < Date.now()) {
@@ -27,11 +27,11 @@ function memoryGet(key) {
   return row.value;
 }
 
-function memorySet(key, value, ttlSec = TTL_SEC) {
+function memorySet(key: any, value: any, ttlSec = TTL_SEC) {
   memory.set(key, { value, expiresAt: Date.now() + ttlSec * 1000 });
 }
 
-async function loadRecord(key) {
+async function loadRecord(key: any) {
   const redis = getRedis();
   if (redis) {
     try {
@@ -44,7 +44,7 @@ async function loadRecord(key) {
   return memoryGet(key);
 }
 
-async function saveRecord(key, value, ttlSec = TTL_SEC) {
+async function saveRecord(key: any, value: any, ttlSec = TTL_SEC) {
   const redis = getRedis();
   if (redis) {
     try {
@@ -57,7 +57,7 @@ async function saveRecord(key, value, ttlSec = TTL_SEC) {
   memorySet(key, value, ttlSec);
 }
 
-async function deleteRecord(key) {
+async function deleteRecord(key: any) {
   const redis = getRedis();
   if (redis) {
     try {
@@ -73,7 +73,7 @@ async function deleteRecord(key) {
  * Optional Idempotency-Key for public POST. Replay returns the stored JSON body.
  */
 export function idempotency() {
-  return async function idempotencyMiddleware(req, res, next) {
+  return async function idempotencyMiddleware(req: any, res: any, next: any) {
     const key = String(req.get('Idempotency-Key') || req.get('idempotency-key') || '').trim();
     if (!key) return next();
     if (key.length > 128 || !/^[\x21-\x7E]+$/.test(key)) {
@@ -117,7 +117,7 @@ export function idempotency() {
     await saveRecord(storeKey, { status: 'pending', fingerprint, startedAt: Date.now() }, 120);
 
     const originalJson = res.json.bind(res);
-    res.json = (body) => {
+    res.json = (body: any) => {
       const statusCode = res.statusCode || 200;
       if (statusCode >= 500) {
         void deleteRecord(storeKey);

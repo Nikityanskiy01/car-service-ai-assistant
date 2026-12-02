@@ -4,7 +4,7 @@ import { logger } from '../logger.js';
 import { assertSafeOutboundUrl, fetchSafeOutbound } from '../safeOutboundUrl.js';
 
 /** @type */
-let lastTestSms = null;
+let lastTestSms: any = null;
 
 export function getLastTestSms() {
   return lastTestSms;
@@ -14,7 +14,7 @@ export function clearLastTestSms() {
   lastTestSms = null;
 }
 
-export function extractOtpFromSms(payload) {
+export function extractOtpFromSms(payload: any) {
   const source = String(payload?.text || '');
   const match = source.match(/\b(\d{6})\b/);
   return match?.[1] ?? null;
@@ -36,7 +36,7 @@ export function isSmsDeliveryReady() {
   return isSmsConfigured();
 }
 
-async function deliverViaSmsRu(to, text) {
+async function deliverViaSmsRu(to: any, text: any) {
   const env = getEnv();
   const endpoint = String(env.SMS_API_URL || 'https://sms.ru/sms/send').trim();
   assertSafeOutboundUrl(endpoint, { allowHttp: false });
@@ -53,7 +53,7 @@ async function deliverViaSmsRu(to, text) {
   }
 }
 
-async function deliverViaHttp(to, text) {
+async function deliverViaHttp(to: any, text: any) {
   const env = getEnv();
   const endpoint = String(env.SMS_API_URL || '').trim();
   if (!endpoint) {
@@ -78,7 +78,7 @@ async function deliverViaHttp(to, text) {
   }
 }
 
-export async function sendSms(payload) {
+export async function sendSms(payload: any) {
   const env = getEnv();
   const to = String(payload?.to || '').replace(/\D/g, '');
   const text = String(payload?.text || '').trim();
@@ -124,7 +124,7 @@ export async function sendSms(payload) {
   }
 }
 
-export async function trySendNotificationSms(payload) {
+export async function trySendNotificationSms(payload: any) {
   if (!isSmsDeliveryReady()) {
     return { status: 'SKIPPED', error: 'SMS_NOT_CONFIGURED' };
   }

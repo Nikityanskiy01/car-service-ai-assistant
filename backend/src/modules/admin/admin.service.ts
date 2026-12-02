@@ -6,7 +6,7 @@ import { writeAdminAudit } from './admin.audit.js';
 
 const LAST_ADMIN_MESSAGE = 'Нельзя лишить доступа последнего администратора';
 
-async function assertKeepsActiveAdmin(userId, { nextRole, nextBlocked }: any = {}) {
+async function assertKeepsActiveAdmin(userId: string, { nextRole, nextBlocked }: any = {}) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new AppError(404, 'Пользователь не найден', 'NOT_FOUND');
   const isActiveAdmin = user.role === 'ADMINISTRATOR' && !user.blocked;
@@ -49,7 +49,7 @@ export async function listUsers({ limit = 100, offset = 0, q, role, blocked }: a
   });
 }
 
-export async function patchUserRole(userId, role, actorId) {
+export async function patchUserRole(userId: string, role: any, actorId: any) {
   const prev = await assertKeepsActiveAdmin(userId, { nextRole: role });
   const updated = await prisma.user.update({
     where: { id: userId },
@@ -65,7 +65,7 @@ export async function patchUserRole(userId, role, actorId) {
   return updated;
 }
 
-export async function blockUser(userId, actorId) {
+export async function blockUser(userId: string, actorId: any) {
   const prev = await assertKeepsActiveAdmin(userId, { nextBlocked: true });
   await prisma.user.update({
     where: { id: userId },
@@ -76,7 +76,7 @@ export async function blockUser(userId, actorId) {
   await writeAdminAudit(actorId, 'USER_BLOCKED', 'user', userId, { email: prev.email, role: prev.role });
 }
 
-export async function unblockUser(userId, actorId) {
+export async function unblockUser(userId: string, actorId: any) {
   const prev = await prisma.user.findUnique({ where: { id: userId } });
   if (!prev) throw new AppError(404, 'Пользователь не найден', 'NOT_FOUND');
   await prisma.user.update({
@@ -87,17 +87,17 @@ export async function unblockUser(userId, actorId) {
   await writeAdminAudit(actorId, 'USER_UNBLOCKED', 'user', userId, { email: prev.email, role: prev.role });
 }
 
-export async function listAdminSessions(context) {
+export async function listAdminSessions(context: any) {
   return securityService.listAllActiveSessions(context);
 }
 
-export async function revokeAdminSession(sessionId, actorId) {
+export async function revokeAdminSession(sessionId: any, actorId: any) {
   const out = await securityService.revokeAnySession(sessionId);
   await writeAdminAudit(actorId, 'SESSION_REVOKE', 'user', out.userId, { sessionId });
   return out;
 }
 
-export async function revokeAdminUserSessions(userId, actorId) {
+export async function revokeAdminUserSessions(userId: string, actorId: any) {
   const out = await securityService.revokeAllUserSessions(userId);
   await writeAdminAudit(actorId, 'SESSION_REVOKE_ALL', 'user', userId, { revoked: out.revoked });
   return out;
@@ -117,7 +117,7 @@ export async function listContentBlocks({ section }: any = {}) {
   });
 }
 
-export async function createContentBlock(actorId, { key, title, section, content }: any) {
+export async function createContentBlock(actorId: any, { key, title, section, content }: any) {
   const cleanKey = String(key || '')
     .trim()
     .toLowerCase();
@@ -148,7 +148,7 @@ export async function createContentBlock(actorId, { key, title, section, content
   return row;
 }
 
-export async function patchContentBlock(blockId, actorId, data) {
+export async function patchContentBlock(blockId: any, actorId: any, data: any) {
   const prev = await prisma.siteContentBlock.findUnique({ where: { id: blockId } });
   if (!prev) throw new AppError(404, 'Блок контента не найден', 'NOT_FOUND');
   const payload: any = {};
@@ -199,7 +199,7 @@ export async function patchContentBlock(blockId, actorId, data) {
   });
 }
 
-export async function rollbackContentBlock(blockId, versionId, actorId) {
+export async function rollbackContentBlock(blockId: any, versionId: any, actorId: any) {
   const v = await prisma.siteContentVersion.findFirst({
     where: { id: versionId, blockId },
   });

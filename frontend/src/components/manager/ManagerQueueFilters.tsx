@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bookmark, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { SERVICE_REQUEST_STATUS_LABELS, URGENCY_LABELS } from '../../lib/labels';
-import { SLA_OVERDUE_LABEL } from '../../lib/requestSla';
+import { slaOverdueLabel } from '../../lib/requestSla';
+import { useProductConfig } from '../../config/ProductConfigProvider';
 import { QUEUE_STATUSES } from '../../lib/queueStatuses';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import type { SavedQueueFilter } from '../../lib/savedQueueFilters';
@@ -41,6 +42,7 @@ export type QueueFilterState = {
   urgency: string;
   feedback: string;
   sla: string;
+  stale: string;
   source: string;
   period: string;
   hasDiagnosis: string;
@@ -77,6 +79,8 @@ export function ManagerQueueFilters({
   onSavePreset,
   onRemovePreset,
 }: Props) {
+  const { slaMinutes } = useProductConfig();
+  const slaLabel = slaOverdueLabel(slaMinutes);
   const [searchInput, setSearchInput] = useState(state.q);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [presetName, setPresetName] = useState('');
@@ -113,7 +117,7 @@ export function ManagerQueueFilters({
 
   const advancedCount = useMemo(
     () =>
-      [state.urgency, state.feedback, state.sla, state.source, state.period, state.hasDiagnosis].filter(Boolean)
+      [state.urgency, state.feedback, state.sla, state.stale, state.source, state.period, state.hasDiagnosis].filter(Boolean)
         .length,
     [state],
   );
@@ -147,8 +151,15 @@ export function ManagerQueueFilters({
     if (state.sla) {
       list.push({
         key: 'sla',
-        label: SLA_OVERDUE_LABEL,
+        label: slaLabel,
         onRemove: () => onPatch({ sla: undefined, page: '1' }),
+      });
+    }
+    if (state.stale) {
+      list.push({
+        key: 'stale',
+        label: 'Застряли в работе',
+        onRemove: () => onPatch({ stale: undefined, page: '1' }),
       });
     }
     if (state.source) {
@@ -173,7 +184,7 @@ export function ManagerQueueFilters({
       });
     }
     return list;
-  }, [state, onPatch, onStatusesChange]);
+  }, [state, onPatch, onStatusesChange, slaLabel]);
 
   function toggleStatus(status: ServiceRequestStatus) {
     const next = state.statuses.includes(status)
@@ -314,7 +325,16 @@ export function ManagerQueueFilters({
             onChange={(value) => onPatch({ sla: value === 'any' ? undefined : value, page: '1' })}
             options={[
               ['any', 'Все заявки'],
-              ['breached', SLA_OVERDUE_LABEL],
+              ['breached', slaLabel],
+            ]}
+          />
+          <FilterSelect
+            label="Движение"
+            value={state.stale || 'any'}
+            onChange={(value) => onPatch({ stale: value === 'any' ? undefined : value, page: '1' })}
+            options={[
+              ['any', 'Все'],
+              ['1', 'В работе больше 4 ч'],
             ]}
           />
           <FilterSelect

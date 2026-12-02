@@ -19,21 +19,22 @@ export function getCookieNames(env = getEnv()) {
   return { access: COOKIE_ACCESS, refresh: COOKIE_REFRESH, csrf: COOKIE_CSRF };
 }
 
-export function readCookieValue(req, kind) {
+export function readCookieValue(req: any, kind: any) {
   const names = getCookieNames();
   const legacy = { access: COOKIE_ACCESS, refresh: COOKIE_REFRESH, csrf: COOKIE_CSRF };
-  return req?.cookies?.[names[kind]] || req?.cookies?.[legacy[kind]] || null;
+  return req?.cookies?.[(names as any)[kind]] || req?.cookies?.[(legacy as any)[kind]] || null;
 }
 
-function parseJwtExpiresToMs(exp) {
+function parseJwtExpiresToMs(exp: any) {
   const m = String(exp).match(/^(\d+)([smhd])$/i);
   if (!m) return 8 * 60 * 60 * 1000;
-  const n = Number(m[1]);
-  const mult = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
-  return n * (mult[m[2].toLowerCase()] || 60_000);
+  const n = Number(m.at(1));
+  const unit = m.at(2)?.toLowerCase();
+  const mult = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 } as const;
+  return n * (unit && unit in mult ? mult[unit as keyof typeof mult] : 60_000);
 }
 
-function baseCookieOptions(env) {
+function baseCookieOptions(env: any) {
   const host = usesHostCookies(env);
   return {
     httpOnly: true,
@@ -47,7 +48,7 @@ function baseCookieOptions(env) {
  * @param res
  * @param tokens
  */
-export function setAuthCookies(res, { accessToken, refreshToken }: any) {
+export function setAuthCookies(res: any, { accessToken, refreshToken }: any) {
   const env = getEnv();
   const names = getCookieNames(env);
   const base = baseCookieOptions(env);
@@ -68,7 +69,7 @@ export function setAuthCookies(res, { accessToken, refreshToken }: any) {
 }
 
 /** @param res */
-export function clearAuthCookies(res) {
+export function clearAuthCookies(res: any) {
   const env = getEnv();
   const p = '/';
   const secure = usesHostCookies(env);

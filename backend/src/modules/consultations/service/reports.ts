@@ -2,7 +2,7 @@ import prisma from '../../../lib/prisma.js';
 import { AppError } from '../../../lib/errors.js';
 import { isExtractedComplete } from '../../../lib/consultationProgress.js';
 
-export async function saveReport(sessionId, userId, { label }: any = {}) {
+export async function saveReport(sessionId: any, userId: string, { label }: any = {}) {
   const session = await prisma.consultationSession.findUnique({
     where: { id: sessionId },
     include: {
@@ -46,7 +46,7 @@ export async function saveReport(sessionId, userId, { label }: any = {}) {
   });
 }
 
-export async function listMyReports(userId, { limit = 50, offset = 0 }: any = {}) {
+export async function listMyReports(userId: string, { limit = 50, offset = 0 }: any = {}) {
   return prisma.consultationReport.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' },

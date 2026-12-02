@@ -7,7 +7,7 @@ import crypto from 'crypto';
  * @param signatureHeader
  * @param secret
  */
-export function verifyWebhookHmac(rawBody, signatureHeader, secret) {
+export function verifyWebhookHmac(rawBody: any, signatureHeader: any, secret: any) {
   const key = String(secret || '').trim();
   const header = String(signatureHeader || '').trim();
   if (!key || !header) return false;

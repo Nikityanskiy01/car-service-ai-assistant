@@ -3,13 +3,14 @@ import { useState } from 'react';
 import { CalendarDays, Menu, Wrench, X } from 'lucide-react';
 import { useAuth } from '../../auth/AuthProvider';
 import { useProductConfig } from '../../config/ProductConfigProvider';
+import { LocaleSwitcher } from './LocaleSwitcher';
 import { ThemeToggle } from './ThemeToggle';
 import { useI18n } from '../../i18n/I18nProvider';
 
 export function Header() {
   const productConfig = useProductConfig();
   const { user, logout } = useAuth();
-  const { t, locale, setLocale } = useI18n();
+  const { t } = useI18n();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const publicLinks = [
@@ -71,24 +72,7 @@ export function Header() {
             )}
           </div>
           <div className="fm-header-tools">
-            <div className="fm-header-lang" role="group" aria-label={t('langSwitcher')}>
-              <button
-                type="button"
-                className={`fm-btn fm-btn-ghost${locale === 'ru' ? ' is-active' : ''}`}
-                aria-pressed={locale === 'ru'}
-                onClick={() => setLocale('ru')}
-              >
-                {t('langRu')}
-              </button>
-              <button
-                type="button"
-                className={`fm-btn fm-btn-ghost${locale === 'en' ? ' is-active' : ''}`}
-                aria-pressed={locale === 'en'}
-                onClick={() => setLocale('en')}
-              >
-                {t('langEn')}
-              </button>
-            </div>
+            <LocaleSwitcher variant="site" />
             <ThemeToggle />
             <button
               type="button"

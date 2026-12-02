@@ -1,106 +1,128 @@
-import type { BreadcrumbItem } from '../components/layout/dashboard/Breadcrumbs';
+import type { MessageKey } from '../i18n/messages';
+
+export type AdminBreadcrumbItem = {
+  label: MessageKey;
+  to?: string;
+};
 
 /** Заголовки страниц админ-зоны для topbar */
-export const adminRouteTitles: Record<string, string> = {
-  '/dashboard/admin': 'Пульт',
-  '/dashboard/admin/analytics': 'Аналитика',
-  '/dashboard/admin/operations/requests': 'Заявки',
-  '/dashboard/admin/operations/bookings': 'Записи',
-  '/dashboard/admin/operations/clients': 'Клиенты',
-  '/dashboard/admin/operations/contacts': 'Сообщения с сайта',
-  '/dashboard/admin/team/users': 'Пользователи',
-  '/dashboard/admin/team/activity': 'Активность',
-  '/dashboard/admin/ai/status': 'Статус и модели',
-  '/dashboard/admin/ai/scenarios': 'Сценарии',
-  '/dashboard/admin/ai/reference': 'Справочники',
-  '/dashboard/admin/ai/memory': 'Память кейсов',
-  '/dashboard/admin/ai/feedback': 'Обратная связь',
-  '/dashboard/admin/site/items': 'Услуги и галерея',
-  '/dashboard/admin/site/blocks': 'Текстовые блоки',
-  '/dashboard/admin/site/appearance': 'Оформление',
-  '/dashboard/admin/site/legal': 'Юридические данные',
-  '/dashboard/admin/integrations': 'Подключения',
-  '/dashboard/admin/integrations/jobs': 'Очередь',
-  '/dashboard/admin/integrations/conflicts': 'Конфликты',
-  '/dashboard/admin/security/audit': 'Журнал действий',
-  '/dashboard/admin/security/sessions': 'Сессии',
-  '/dashboard/admin/profile': 'Профиль',
+export const adminRouteTitles: Record<string, MessageKey> = {
+  '/dashboard/admin': 'dashAdminCommand',
+  '/dashboard/admin/analytics': 'dashAdminAnalytics',
+  '/dashboard/admin/operations/requests': 'dashAdminRequests',
+  '/dashboard/admin/operations/messages': 'dashMgrMessages',
+  '/dashboard/admin/operations/bookings': 'dashAdminBookings',
+  '/dashboard/admin/operations/clients': 'dashAdminClients',
+  '/dashboard/admin/operations/contacts': 'dashAdminContacts',
+  '/dashboard/admin/team/users': 'dashAdminUsers',
+  '/dashboard/admin/team/activity': 'dashAdminActivity',
+  '/dashboard/admin/ai/status': 'dashAdminAiStatus',
+  '/dashboard/admin/ai/scenarios': 'dashAdminAiScenarios',
+  '/dashboard/admin/ai/reference': 'dashAdminAiReference',
+  '/dashboard/admin/ai/memory': 'dashAdminAiMemory',
+  '/dashboard/admin/ai/feedback': 'dashAdminAiFeedback',
+  '/dashboard/admin/site/items': 'dashAdminSiteItems',
+  '/dashboard/admin/site/blocks': 'dashAdminSiteBlocks',
+  '/dashboard/admin/site/appearance': 'dashAdminSiteAppearance',
+  '/dashboard/admin/site/legal': 'dashAdminSiteLegal',
+  '/dashboard/admin/site/flags': 'dashAdminFlags',
+  '/dashboard/admin/integrations': 'dashAdminConnections',
+  '/dashboard/admin/integrations/jobs': 'dashAdminJobs',
+  '/dashboard/admin/integrations/conflicts': 'dashAdminConflicts',
+  '/dashboard/admin/security/audit': 'dashAdminAudit',
+  '/dashboard/admin/security/sessions': 'dashAdminSessions',
+  '/dashboard/admin/profile': 'profile',
 };
 
-const operationsCrumbs: BreadcrumbItem[] = [
-  { label: 'Пульт', to: '/dashboard/admin' },
-  { label: 'Операции' },
+const operationsCrumbs: AdminBreadcrumbItem[] = [
+  { label: 'dashAdminCommand', to: '/dashboard/admin' },
+  { label: 'dashAdminOps' },
 ];
 
-const teamCrumbs: BreadcrumbItem[] = [
-  { label: 'Пульт', to: '/dashboard/admin' },
-  { label: 'Команда' },
+const teamCrumbs: AdminBreadcrumbItem[] = [
+  { label: 'dashAdminCommand', to: '/dashboard/admin' },
+  { label: 'dashAdminTeam' },
 ];
 
-const aiCrumbs: BreadcrumbItem[] = [
-  { label: 'Пульт', to: '/dashboard/admin' },
-  { label: 'ИИ-студия' },
+const aiCrumbs: AdminBreadcrumbItem[] = [
+  { label: 'dashAdminCommand', to: '/dashboard/admin' },
+  { label: 'dashAdminAiStudio' },
 ];
 
-const siteCrumbs: BreadcrumbItem[] = [
-  { label: 'Пульт', to: '/dashboard/admin' },
-  { label: 'Сайт и бренд' },
+const siteCrumbs: AdminBreadcrumbItem[] = [
+  { label: 'dashAdminCommand', to: '/dashboard/admin' },
+  { label: 'dashAdminSite' },
 ];
 
-const integrationsCrumbs: BreadcrumbItem[] = [
-  { label: 'Пульт', to: '/dashboard/admin' },
-  { label: 'Интеграции', to: '/dashboard/admin/integrations' },
+const integrationsCrumbs: AdminBreadcrumbItem[] = [
+  { label: 'dashAdminCommand', to: '/dashboard/admin' },
+  { label: 'dashAdminIntegrations', to: '/dashboard/admin/integrations' },
 ];
 
-const securityCrumbs: BreadcrumbItem[] = [
-  { label: 'Пульт', to: '/dashboard/admin' },
-  { label: 'Безопасность' },
+const securityCrumbs: AdminBreadcrumbItem[] = [
+  { label: 'dashAdminCommand', to: '/dashboard/admin' },
+  { label: 'dashAdminSecurity' },
 ];
 
-export const adminBreadcrumbsByPath: Record<string, BreadcrumbItem[]> = {
-  '/dashboard/admin': [{ label: 'Пульт' }],
-  '/dashboard/admin/analytics': [{ label: 'Пульт', to: '/dashboard/admin' }, { label: 'Аналитика' }],
-  '/dashboard/admin/operations/requests': [...operationsCrumbs, { label: 'Заявки' }],
-  '/dashboard/admin/operations/bookings': [...operationsCrumbs, { label: 'Записи' }],
-  '/dashboard/admin/operations/clients': [...operationsCrumbs, { label: 'Клиенты' }],
-  '/dashboard/admin/operations/contacts': [...operationsCrumbs, { label: 'Сообщения с сайта' }],
-  '/dashboard/admin/team/users': [...teamCrumbs, { label: 'Пользователи' }],
-  '/dashboard/admin/team/activity': [...teamCrumbs, { label: 'Активность' }],
-  '/dashboard/admin/ai/status': [...aiCrumbs, { label: 'Статус и модели' }],
-  '/dashboard/admin/ai/scenarios': [...aiCrumbs, { label: 'Сценарии' }],
-  '/dashboard/admin/ai/reference': [...aiCrumbs, { label: 'Справочники' }],
-  '/dashboard/admin/ai/memory': [...aiCrumbs, { label: 'Память кейсов' }],
-  '/dashboard/admin/ai/feedback': [...aiCrumbs, { label: 'Обратная связь' }],
-  '/dashboard/admin/site/items': [...siteCrumbs, { label: 'Услуги и галерея' }],
-  '/dashboard/admin/site/blocks': [...siteCrumbs, { label: 'Текстовые блоки' }],
-  '/dashboard/admin/site/appearance': [...siteCrumbs, { label: 'Оформление' }],
-  '/dashboard/admin/site/legal': [...siteCrumbs, { label: 'Юридические данные' }],
-  '/dashboard/admin/integrations': [{ label: 'Пульт', to: '/dashboard/admin' }, { label: 'Интеграции' }],
-  '/dashboard/admin/integrations/jobs': [...integrationsCrumbs, { label: 'Очередь' }],
-  '/dashboard/admin/integrations/conflicts': [...integrationsCrumbs, { label: 'Конфликты' }],
-  '/dashboard/admin/security/audit': [...securityCrumbs, { label: 'Журнал действий' }],
-  '/dashboard/admin/security/sessions': [...securityCrumbs, { label: 'Сессии' }],
-  '/dashboard/admin/profile': [{ label: 'Пульт', to: '/dashboard/admin' }, { label: 'Профиль' }],
+export const adminBreadcrumbsByPath: Record<string, AdminBreadcrumbItem[]> = {
+  '/dashboard/admin': [{ label: 'dashAdminCommand' }],
+  '/dashboard/admin/analytics': [
+    { label: 'dashAdminCommand', to: '/dashboard/admin' },
+    { label: 'dashAdminAnalytics' },
+  ],
+  '/dashboard/admin/operations/requests': [...operationsCrumbs, { label: 'dashAdminRequests' }],
+  '/dashboard/admin/operations/messages': [...operationsCrumbs, { label: 'dashMgrMessages' }],
+  '/dashboard/admin/operations/bookings': [...operationsCrumbs, { label: 'dashAdminBookings' }],
+  '/dashboard/admin/operations/clients': [...operationsCrumbs, { label: 'dashAdminClients' }],
+  '/dashboard/admin/operations/contacts': [...operationsCrumbs, { label: 'dashAdminContacts' }],
+  '/dashboard/admin/team/users': [...teamCrumbs, { label: 'dashAdminUsers' }],
+  '/dashboard/admin/team/activity': [...teamCrumbs, { label: 'dashAdminActivity' }],
+  '/dashboard/admin/ai/status': [...aiCrumbs, { label: 'dashAdminAiStatus' }],
+  '/dashboard/admin/ai/scenarios': [...aiCrumbs, { label: 'dashAdminAiScenarios' }],
+  '/dashboard/admin/ai/reference': [...aiCrumbs, { label: 'dashAdminAiReference' }],
+  '/dashboard/admin/ai/memory': [...aiCrumbs, { label: 'dashAdminAiMemory' }],
+  '/dashboard/admin/ai/feedback': [...aiCrumbs, { label: 'dashAdminAiFeedback' }],
+  '/dashboard/admin/site/items': [...siteCrumbs, { label: 'dashAdminSiteItems' }],
+  '/dashboard/admin/site/blocks': [...siteCrumbs, { label: 'dashAdminSiteBlocks' }],
+  '/dashboard/admin/site/appearance': [...siteCrumbs, { label: 'dashAdminSiteAppearance' }],
+  '/dashboard/admin/site/legal': [...siteCrumbs, { label: 'dashAdminSiteLegal' }],
+  '/dashboard/admin/site/flags': [...siteCrumbs, { label: 'dashAdminFlags' }],
+  '/dashboard/admin/integrations': [
+    { label: 'dashAdminCommand', to: '/dashboard/admin' },
+    { label: 'dashAdminIntegrations' },
+  ],
+  '/dashboard/admin/integrations/jobs': [...integrationsCrumbs, { label: 'dashAdminJobs' }],
+  '/dashboard/admin/integrations/conflicts': [...integrationsCrumbs, { label: 'dashAdminConflicts' }],
+  '/dashboard/admin/security/audit': [...securityCrumbs, { label: 'dashAdminAudit' }],
+  '/dashboard/admin/security/sessions': [...securityCrumbs, { label: 'dashAdminSessions' }],
+  '/dashboard/admin/profile': [
+    { label: 'dashAdminCommand', to: '/dashboard/admin' },
+    { label: 'profile' },
+  ],
 };
 
-export function resolveAdminRouteTitle(pathname: string): string {
+export function resolveAdminRouteTitle(pathname: string): MessageKey {
   const exact = adminRouteTitles[pathname];
   if (exact) return exact;
-  if (pathname.startsWith('/dashboard/admin/operations/requests/')) return 'Заявка';
+  if (pathname.startsWith('/dashboard/admin/operations/requests/')) return 'dashMgrRequest';
   if (pathname.includes('/integrations/') && !pathname.endsWith('/jobs') && !pathname.endsWith('/conflicts')) {
-    return 'Подключение';
+    return 'dashAdminConnection';
   }
-  return 'Администрирование';
+  return 'dashAdminTitle';
 }
 
-export function resolveAdminBreadcrumbs(pathname: string): BreadcrumbItem[] {
+export function resolveAdminBreadcrumbs(pathname: string): AdminBreadcrumbItem[] {
   const exact = adminBreadcrumbsByPath[pathname];
   if (exact) return exact;
   if (pathname.startsWith('/dashboard/admin/operations/requests/')) {
-    return [...operationsCrumbs, { label: 'Заявки', to: '/dashboard/admin/operations/requests' }, { label: 'Заявка' }];
+    return [
+      ...operationsCrumbs,
+      { label: 'dashAdminRequests', to: '/dashboard/admin/operations/requests' },
+      { label: 'dashMgrRequest' },
+    ];
   }
   if (pathname.includes('/integrations/')) {
-    return [...integrationsCrumbs, { label: 'Подключение' }];
+    return [...integrationsCrumbs, { label: 'dashAdminConnection' }];
   }
-  return [{ label: 'Пульт', to: '/dashboard/admin' }];
+  return [{ label: 'dashAdminCommand', to: '/dashboard/admin' }];
 }

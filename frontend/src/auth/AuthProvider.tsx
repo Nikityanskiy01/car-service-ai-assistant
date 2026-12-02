@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ApiError, isTotpSetupRequired } from '../api/errors';
 import { api, clearLocalAuthState, getCachedUser, getCsrfToken, setCachedUser } from '../api/client';
+import { authUserSchema } from '../api/schemas';
 import type { AuthContextValue } from './auth.types';
 import type { AuthUser, UserRole } from '../types/auth';
 
@@ -27,7 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     try {
-      const me = await api<AuthUser>('/users/me');
+      const me = await api('/users/me', { schema: authUserSchema });
       setUser(me);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {

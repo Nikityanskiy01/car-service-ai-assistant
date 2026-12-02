@@ -59,6 +59,11 @@ export function ManagerRequestDetailPage({ adminZone = false }: ManagerRequestDe
             <HintTooltip key={tab.id} hint={MANAGER_REQUEST_TAB_HINTS[tab.id]}>
               <TabsTrigger value={tab.id} className="request-tab">
                 {tab.label}
+                {tab.id === 'messages' && loaded.request.unreadFromClient ? (
+                  <span className="request-tab-unread tnum" aria-label={`${loaded.request.unreadFromClient} новых`}>
+                    {loaded.request.unreadFromClient}
+                  </span>
+                ) : null}
               </TabsTrigger>
             </HintTooltip>
           ))}

@@ -79,7 +79,7 @@ export function validateCompletionDocumentInput({ fileName, mimeType, contentBas
   };
 }
 
-export async function saveCompletionDocumentFile(buffer, documentId) {
+export async function saveCompletionDocumentFile(buffer: Buffer, documentId: any) {
   const dir = path.join(UPLOAD_ROOT, documentId.slice(0, 2));
   await fs.mkdir(dir, { recursive: true });
   const storageKey = path.join(documentId.slice(0, 2), documentId);
@@ -88,16 +88,23 @@ export async function saveCompletionDocumentFile(buffer, documentId) {
   return storageKey;
 }
 
-export async function readCompletionDocumentFile(storageKey) {
+export async function deleteCompletionDocumentFile(storageKey: any) {
+  const fullPath = resolveUploadPath(UPLOAD_ROOT, storageKey);
+  await fs.unlink(fullPath).catch((error: NodeJS.ErrnoException) => {
+    if (error?.code !== 'ENOENT') throw error;
+  });
+}
+
+export async function readCompletionDocumentFile(storageKey: any) {
   const fullPath = resolveUploadPath(UPLOAD_ROOT, storageKey);
   return fs.readFile(fullPath);
 }
 
-export function serializeCompletionDocument(row, requestId) {
+export function serializeCompletionDocument(row: any, requestId: any) {
   const kindLabel =
     row.kind === 'OTHER' && row.label
       ? row.label
-      : COMPLETION_DOCUMENT_KIND_LABELS[row.kind] || row.kind;
+      : (COMPLETION_DOCUMENT_KIND_LABELS as any)[row.kind] || row.kind;
   return {
     id: row.id,
     kind: row.kind,

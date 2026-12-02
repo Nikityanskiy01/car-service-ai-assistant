@@ -32,6 +32,7 @@ jobs:
           --health-retries=5
     env:
       DATABASE_URL: postgresql://car_service_app:change-me@localhost:5432/car_service_test
+      DIRECT_URL: postgresql://car_service_app:change-me@localhost:5432/car_service_test
       JWT_SECRET: ci-test-jwt-secret-min-32-chars-long!!
       NODE_ENV: test
       LLM_ENABLED: 'false'
@@ -42,15 +43,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: package-lock.json
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e5324b349d48da # v5.6.0
         with:
           python-version: '3.12'
-      - run: npm --prefix backend ci
-      - run: npm --prefix backend run prisma:migrate
+      - run: npm ci
+      - run: npm run prisma:migrate -w car-service-ai-assistant-api
       - name: Start API
         run: |
-          npm --prefix backend run start &
+          npm run start -w car-service-ai-assistant-api &
           for i in $(seq 1 40); do
             if curl -sf http://127.0.0.1:3000/api/live >/dev/null; then
               echo "API is live"

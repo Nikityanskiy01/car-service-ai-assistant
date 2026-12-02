@@ -1,6 +1,8 @@
 import { STORAGE_KEYS } from '../lib/storageKeys';
 import { ApiError, localizeApiError } from './errors';
 import type { AuthUser } from '../types/auth';
+import type { ZodType } from 'zod';
+import { authUserSchema, refreshResponseSchema } from './schemas';
 
 const API_BASE = '/api';
 const CSRF_COOKIE = 'car_service_csrf';
@@ -11,7 +13,8 @@ let refreshPromise: Promise<boolean> | null = null;
 function readCookie(name: string): string {
   const escaped = name.replace(/[$()*+.?[\\\]^{|}]/g, '\\$&');
   const match = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
-  return match ? decodeURIComponent(match[1]) : '';
+  const value = match?.[1];
+  return value ? decodeURIComponent(value) : '';
 }
 
 function mutatingMethod(method?: string): boolean {
@@ -89,9 +92,13 @@ async function refreshAccessToken(): Promise<boolean> {
         return false;
       }
       if (!response.ok) return false;
-      const data = (await response.json()) as { user?: AuthUser };
-      if (data.user) setCachedUser(data.user);
-      return true;
+      const data: unknown = await response.json();
+      const parsed = refreshResponseSchema.safeParse(data);
+      if (parsed.success && parsed.data.user) {
+        const user = authUserSchema.safeParse(parsed.data.user);
+        if (user.success) setCachedUser(user.data as AuthUser);
+      }
+      return parsed.success;
     } catch {
       return false;
     } finally {
@@ -101,11 +108,12 @@ async function refreshAccessToken(): Promise<boolean> {
   return refreshPromise;
 }
 
-type ApiOptions = Omit<RequestInit, 'body'> & {
+type ApiOptions<T = unknown> = Omit<RequestInit, 'body'> & {
   body?: unknown;
   guestToken?: string | null;
   skipAuthRefresh?: boolean;
   skipCsrf?: boolean;
+  schema?: ZodType<T>;
 };
 
 async function rawFetch(path: string, options: ApiOptions = {}): Promise<Response> {
@@ -141,7 +149,7 @@ async function authFetch(path: string, options: ApiOptions = {}): Promise<Respon
   return response;
 }
 
-export async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
+export async function api<T>(path: string, options: ApiOptions<T> = {}): Promise<T> {
   const response = await authFetch(path, options);
   const text = await response.text();
   let data: unknown = null;
@@ -156,6 +164,17 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
       response.status,
       data,
     );
+  }
+  if (options.schema) {
+    const parsed = options.schema.safeParse(data);
+    if (!parsed.success) {
+      throw new ApiError(
+        localizeApiError(502, { code: 'RESPONSE_SCHEMA_ERROR' }, 'Bad Gateway'),
+        502,
+        { code: 'RESPONSE_SCHEMA_ERROR', issues: parsed.error.flatten() },
+      );
+    }
+    return parsed.data;
   }
   return data as T;
 }

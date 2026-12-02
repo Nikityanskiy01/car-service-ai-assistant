@@ -3,7 +3,7 @@
  * @param vec
  * @returns
  */
-export function toVectorLiteral(vec) {
+export function toVectorLiteral(vec: any) {
   if (!Array.isArray(vec) || !vec.length) return null;
   const parts = [];
   for (const x of vec) {

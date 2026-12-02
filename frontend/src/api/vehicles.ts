@@ -1,4 +1,5 @@
 import { api } from './client';
+import { clientVehicleListSchema, clientVehicleSchema } from './schemas';
 
 export type ClientVehicle = {
   id: string;
@@ -40,19 +41,19 @@ export type UpdateVehicleInput = {
 };
 
 export function listVehicles() {
-  return api<ClientVehicle[]>('/vehicles');
+  return api('/vehicles', { schema: clientVehicleListSchema });
 }
 
 export function getVehicle(id: string) {
-  return api<ClientVehicle>(`/vehicles/${id}`);
+  return api(`/vehicles/${id}`, { schema: clientVehicleSchema });
 }
 
 export function createVehicle(data: CreateVehicleInput) {
-  return api<ClientVehicle>('/vehicles', { method: 'POST', body: data });
+  return api('/vehicles', { method: 'POST', body: data, schema: clientVehicleSchema });
 }
 
 export function updateVehicle(id: string, data: UpdateVehicleInput) {
-  return api<ClientVehicle>(`/vehicles/${id}`, { method: 'PATCH', body: data });
+  return api(`/vehicles/${id}`, { method: 'PATCH', body: data, schema: clientVehicleSchema });
 }
 
 export function deleteVehicle(id: string) {
@@ -63,11 +64,11 @@ export function uploadVehiclePhoto(
   id: string,
   body: { mimeType: string; contentBase64: string },
 ) {
-  return api<ClientVehicle>(`/vehicles/${id}/photo`, { method: 'POST', body });
+  return api(`/vehicles/${id}/photo`, { method: 'POST', body, schema: clientVehicleSchema });
 }
 
 export function removeVehiclePhoto(id: string) {
-  return api<ClientVehicle>(`/vehicles/${id}/photo`, { method: 'DELETE' });
+  return api(`/vehicles/${id}/photo`, { method: 'DELETE', schema: clientVehicleSchema });
 }
 
 export function vehiclePhotoSrc(

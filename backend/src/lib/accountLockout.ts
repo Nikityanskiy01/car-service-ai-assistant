@@ -5,18 +5,18 @@ import { INVALID_CREDENTIALS_MESSAGE } from './authSecurity.js';
 const MAX_FAILURES = 5;
 const LOCK_MS = 2 * 60 * 1000;
 
-export function isUserLocked(user) {
+export function isUserLocked(user: any) {
   if (!user?.lockedUntil) return false;
   return new Date(user.lockedUntil).getTime() > Date.now();
 }
 
-export async function assertNotLocked(user) {
+export async function assertNotLocked(user: any) {
   if (isUserLocked(user)) {
     throw new AppError(401, INVALID_CREDENTIALS_MESSAGE, 'UNAUTHORIZED');
   }
 }
 
-export async function recordFailedLogin(userId) {
+export async function recordFailedLogin(userId: string) {
   if (!userId) return;
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -31,7 +31,7 @@ export async function recordFailedLogin(userId) {
   });
 }
 
-export async function clearFailedLogins(userId) {
+export async function clearFailedLogins(userId: string) {
   if (!userId) return;
   await prisma.user.update({
     where: { id: userId },

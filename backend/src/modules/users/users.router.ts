@@ -66,17 +66,16 @@ const sensitiveActionLimiter = rateLimit({
   },
 });
 
-function requestAuthMeta(req) {
+function requestAuthMeta(req: import('express').Request) {
   const forwarded = String(req.headers['x-forwarded-for'] || '')
-    .split(',')[0]
-    .trim();
+    .split(',')[0]?.trim();
   return {
     ip: forwarded || req.ip || null,
     userAgent: req.get('user-agent') || null,
   };
 }
 
-function authJsonPayload(out) {
+function authJsonPayload(out: any) {
   if (env.NODE_ENV === 'test') {
     return { ok: true, user: out.user, accessToken: out.accessToken, refreshToken: out.refreshToken };
   }
@@ -90,15 +89,15 @@ usersRouter.use(authJwt);
 usersRouter.get(
   '/me',
   asyncHandler(async (req, res) => {
-    const u = await usersService.getMe(req.user.id);
-    res.json({ ...u, totpSetupPending: Boolean(req.user.totpSetupPending) });
+    const u = await usersService.getMe(req.user!.id);
+    res.json({ ...u, totpSetupPending: Boolean(req.user!.totpSetupPending) });
   }),
 );
 
 usersRouter.get(
   '/me/summary',
   asyncHandler(async (req, res) => {
-    const summary = await usersService.getMeSummary(req.user.id);
+    const summary = await usersService.getMeSummary(req.user!.id);
     res.json(summary);
   }),
 );
@@ -107,7 +106,7 @@ usersRouter.get(
   '/me/notifications',
   asyncHandler(async (req, res) => {
     const limit = Number.parseInt(String(req.query.limit || '30'), 10);
-    const out = await inboxService.listInbox(req.user.id, { limit });
+    const out = await inboxService.listInbox(req.user!.id, { limit });
     res.json(out);
   }),
 );
@@ -115,7 +114,7 @@ usersRouter.get(
 usersRouter.get(
   '/me/notifications/unread-count',
   asyncHandler(async (req, res) => {
-    const count = await inboxService.unreadCount(req.user.id);
+    const count = await inboxService.unreadCount(req.user!.id);
     res.json({ unreadCount: count });
   }),
 );
@@ -124,7 +123,7 @@ usersRouter.post(
   '/me/notifications/read',
   validateBody(markNotificationsReadSchema),
   asyncHandler(async (req, res) => {
-    const out = await inboxService.markRead(req.user.id, req.validatedBody.ids);
+    const out = await inboxService.markRead(req.user!.id, req.validatedBody.ids);
     res.json(out);
   }),
 );
@@ -132,7 +131,7 @@ usersRouter.post(
 usersRouter.get(
   '/me/notification-preferences',
   asyncHandler(async (req, res) => {
-    const prefs = await inboxService.getPreferences(req.user.id);
+    const prefs = await inboxService.getPreferences(req.user!.id);
     res.json(prefs);
   }),
 );
@@ -141,7 +140,7 @@ usersRouter.patch(
   '/me/notification-preferences',
   validateBody(notificationPrefsSchema),
   asyncHandler(async (req, res) => {
-    const prefs = await inboxService.patchPreferences(req.user.id, req.validatedBody);
+    const prefs = await inboxService.patchPreferences(req.user!.id, req.validatedBody);
     res.json(prefs);
   }),
 );
@@ -150,7 +149,7 @@ usersRouter.patch(
   '/me',
   validateBody(patchSchema),
   asyncHandler(async (req, res) => {
-    const u = await usersService.patchMe(req.user.id, req.validatedBody);
+    const u = await usersService.patchMe(req.user!.id, req.validatedBody);
     res.json(u);
   }),
 );
@@ -159,7 +158,7 @@ usersRouter.post(
   '/me/password',
   validateBody(changePasswordSchema),
   asyncHandler(async (req, res) => {
-    const out = await authService.changePassword(req.user.id, req.validatedBody);
+    const out = await authService.changePassword(req.user!.id, req.validatedBody);
     setAuthCookies(res, out);
     res.json(authJsonPayload(out));
   }),
@@ -170,11 +169,11 @@ usersRouter.get(
   asyncHandler(async (req, res) => {
     const meta = requestAuthMeta(req);
     const [status, history, sessions] = await Promise.all([
-      securityService.getSecurityStatus(req.user.id),
-      securityService.listLoginHistory(req.user.id, 20),
-      securityService.listActiveSessions(req.user.id, {
+      securityService.getSecurityStatus(req.user!.id),
+      securityService.listLoginHistory(req.user!.id, 20),
+      securityService.listActiveSessions(req.user!.id, {
         refreshToken: readCookieValue(req, 'refresh') || null,
-        sessionId: req.user.sessionId || null,
+        sessionId: req.user!.sessionId || null,
         requestIp: meta.ip,
         requestUserAgent: meta.userAgent,
       }),
@@ -186,7 +185,7 @@ usersRouter.get(
 usersRouter.post(
   '/me/2fa/setup',
   asyncHandler(async (req, res) => {
-    const out = await securityService.beginTotpSetup(req.user.id);
+    const out = await securityService.beginTotpSetup(req.user!.id);
     res.json(out);
   }),
 );
@@ -194,7 +193,7 @@ usersRouter.post(
 usersRouter.post(
   '/me/2fa/setup/cancel',
   asyncHandler(async (req, res) => {
-    const out = await securityService.abortTotpSetup(req.user.id);
+    const out = await securityService.abortTotpSetup(req.user!.id);
     res.json(out);
   }),
 );
@@ -203,7 +202,7 @@ usersRouter.post(
   '/me/2fa/confirm',
   validateBody(totpConfirmSchema),
   asyncHandler(async (req, res) => {
-    const confirmed = await securityService.confirmTotpSetup(req.user.id, req.validatedBody.code);
+    const confirmed = await securityService.confirmTotpSetup(req.user!.id, req.validatedBody.code);
     const session = await authService.issueSession(confirmed.user, requestAuthMeta(req));
     setAuthCookies(res, session);
     res.json({
@@ -218,7 +217,7 @@ usersRouter.post(
   '/me/2fa/backup-codes',
   validateBody(totpVerifySchema),
   asyncHandler(async (req, res) => {
-    const out = await securityService.regenerateBackupCodes(req.user.id, req.validatedBody);
+    const out = await securityService.regenerateBackupCodes(req.user!.id, req.validatedBody);
     res.json(out);
   }),
 );
@@ -228,7 +227,7 @@ usersRouter.post(
   totpDisableLimiter,
   validateBody(totpDisableSchema),
   asyncHandler(async (req, res) => {
-    const out = await securityService.disableTotp(req.user.id, req.validatedBody, requestAuthMeta(req));
+    const out = await securityService.disableTotp(req.user!.id, req.validatedBody, requestAuthMeta(req));
     res.json(out);
   }),
 );
@@ -237,7 +236,7 @@ usersRouter.post(
   '/me/phone/verify/start',
   contactVerifyLimiter,
   asyncHandler(async (req, res) => {
-    const out = await contactVerifyService.startPhoneVerification(req.user.id);
+    const out = await contactVerifyService.startPhoneVerification(req.user!.id);
     res.json(out);
   }),
 );
@@ -247,7 +246,7 @@ usersRouter.post(
   contactVerifyLimiter,
   validateBody(phoneVerifyConfirmSchema),
   asyncHandler(async (req, res) => {
-    const out = await contactVerifyService.confirmPhoneVerification(req.user.id, req.validatedBody);
+    const out = await contactVerifyService.confirmPhoneVerification(req.user!.id, req.validatedBody);
     res.json(out);
   }),
 );
@@ -256,7 +255,7 @@ usersRouter.post(
   '/me/telegram/link/start',
   contactVerifyLimiter,
   asyncHandler(async (req, res) => {
-    const out = await contactVerifyService.startTelegramLink(req.user.id);
+    const out = await contactVerifyService.startTelegramLink(req.user!.id);
     res.json(out);
   }),
 );
@@ -266,7 +265,7 @@ usersRouter.post(
   sensitiveActionLimiter,
   validateBody(sensitiveActionSchema),
   asyncHandler(async (req, res) => {
-    const out = await contactVerifyService.unlinkTelegram(req.user.id, req.validatedBody);
+    const out = await contactVerifyService.unlinkTelegram(req.user!.id, req.validatedBody);
     res.json(out);
   }),
 );
@@ -276,7 +275,7 @@ usersRouter.post(
   sensitiveActionLimiter,
   validateBody(loginMethodsSchema),
   asyncHandler(async (req, res) => {
-    const out = await contactVerifyService.updateLoginMethods(req.user.id, req.validatedBody);
+    const out = await contactVerifyService.updateLoginMethods(req.user!.id, req.validatedBody);
     res.json(out);
   }),
 );
@@ -284,7 +283,7 @@ usersRouter.post(
 usersRouter.get(
   '/me/login-history',
   asyncHandler(async (req, res) => {
-    const history = await securityService.listLoginHistory(req.user.id, 30);
+    const history = await securityService.listLoginHistory(req.user!.id, 30);
     res.json({ items: history });
   }),
 );
@@ -293,9 +292,9 @@ usersRouter.get(
   '/me/sessions',
   asyncHandler(async (req, res) => {
     const meta = requestAuthMeta(req);
-    const sessions = await securityService.listActiveSessions(req.user.id, {
+    const sessions = await securityService.listActiveSessions(req.user!.id, {
       refreshToken: readCookieValue(req, 'refresh') || null,
-      sessionId: req.user.sessionId || null,
+      sessionId: req.user!.sessionId || null,
       requestIp: meta.ip,
       requestUserAgent: meta.userAgent,
     });
@@ -308,7 +307,7 @@ usersRouter.post(
   contactVerifyLimiter,
   validateBody(sessionRevokeStartSchema),
   asyncHandler(async (req, res) => {
-    const out = await securityService.startSessionRevokeChallenge(req.user.id, req.validatedBody);
+    const out = await securityService.startSessionRevokeChallenge(req.user!.id, req.validatedBody);
     res.json(out);
   }),
 );
@@ -319,10 +318,10 @@ usersRouter.delete(
   validateBody(sessionRevokeConfirmSchema),
   asyncHandler(async (req, res) => {
     const out = await securityService.revokeSession(
-      req.user.id,
-      req.params.sessionId,
+      req.user!.id,
+      req.params.sessionId ?? '',
       readCookieValue(req, 'refresh') || null,
-      { ...req.validatedBody, currentSessionId: req.user.sessionId || null },
+      { ...req.validatedBody, currentSessionId: req.user!.sessionId || null },
     );
     res.json(out);
   }),
@@ -334,9 +333,9 @@ usersRouter.post(
   validateBody(sessionRevokeConfirmSchema),
   asyncHandler(async (req, res) => {
     const out = await securityService.revokeOtherSessions(
-      req.user.id,
+      req.user!.id,
       readCookieValue(req, 'refresh') || null,
-      { ...req.validatedBody, currentSessionId: req.user.sessionId || null },
+      { ...req.validatedBody, currentSessionId: req.user!.sessionId || null },
     );
     res.json(out);
   }),
@@ -346,7 +345,7 @@ usersRouter.post(
   '/me/avatar',
   validateBody(avatarSchema),
   asyncHandler(async (req, res) => {
-    const u = await usersService.uploadAvatar(req.user.id, req.validatedBody);
+    const u = await usersService.uploadAvatar(req.user!.id, req.validatedBody);
     res.json(u);
   }),
 );
@@ -354,7 +353,7 @@ usersRouter.post(
 usersRouter.delete(
   '/me/avatar',
   asyncHandler(async (req, res) => {
-    const u = await usersService.removeAvatar(req.user.id);
+    const u = await usersService.removeAvatar(req.user!.id);
     res.json(u);
   }),
 );
@@ -362,7 +361,7 @@ usersRouter.delete(
 usersRouter.get(
   '/me/avatar',
   asyncHandler(async (req, res) => {
-    const file = await usersService.getAvatar(req.user.id);
+    const file = await usersService.getAvatar(req.user!.id);
     res.setHeader('Content-Type', file.mimeType);
     res.setHeader('Cache-Control', 'private, max-age=3600');
     res.send(file.buffer);
@@ -372,7 +371,7 @@ usersRouter.get(
 usersRouter.get(
   '/me/consultation-reports',
   asyncHandler(async (req, res) => {
-    const rows = await consultationsService.listMyReports(req.user.id);
+    const rows = await consultationsService.listMyReports(req.user!.id);
     res.json(
       rows.map((r) => ({
         id: r.id,
@@ -388,7 +387,7 @@ usersRouter.get(
 usersRouter.get(
   '/me/privacy/export',
   asyncHandler(async (req, res) => {
-    const payload = await privacyService.exportMyData(req.user.id);
+    const payload = await privacyService.exportMyData(req.user!.id);
     res.setHeader('Content-Disposition', 'attachment; filename="my-data.json"');
     res.json(payload);
   }),
@@ -399,7 +398,7 @@ usersRouter.post(
   sensitiveActionLimiter,
   validateBody(sensitiveActionSchema),
   asyncHandler(async (req, res) => {
-    const out = await privacyService.deleteMyAccount(req.user.id, req.validatedBody);
+    const out = await privacyService.deleteMyAccount(req.user!.id, req.validatedBody);
     clearAuthCookies(res);
     res.json(out);
   }),

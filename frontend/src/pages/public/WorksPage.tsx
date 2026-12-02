@@ -11,6 +11,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
+import { cmsSiteItemListSchema } from '../../api/schemas';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Loader } from '../../components/ui/Loader';
@@ -151,7 +152,7 @@ function categoryLabel(id: string) {
 function parseVehicle(title: string) {
   const match = title.match(/^(.+?)\s*[—–-]\s*(.+)$/u);
   if (!match) return { vehicle: title, symptom: '' };
-  return { vehicle: match[1].trim(), symptom: match[2].trim() };
+  return { vehicle: (match[1] ?? title).trim(), symptom: (match[2] ?? '').trim() };
 }
 
 function WorkCaseCard({
@@ -309,7 +310,7 @@ export function WorksPage() {
   });
 
   const { data, error, loading, reload } = useAsyncState<WorkItem[]>(() =>
-    cachedPublicFetch('site-items:work', () => api('/content/site-items?kind=work')),
+    cachedPublicFetch('site-items:work', () => api('/content/site-items?kind=work', { schema: cmsSiteItemListSchema }) as Promise<WorkItem[]>),
   );
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [search, setSearch] = useState('');

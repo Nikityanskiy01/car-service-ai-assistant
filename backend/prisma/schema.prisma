@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum Role {
@@ -180,6 +181,7 @@ model User {
   emailVerificationCodes EmailVerificationCode[]
   consultationFeedbacks ConsultationFeedback[]
   assignedServiceRequests ServiceRequest[] @relation("AssignedManagerRequests")
+  assignedContacts         ContactSubmission[] @relation("ContactAssignee")
   serviceRequestStatusLogs ServiceRequestStatusLog[]
   clientVehicles           ClientVehicle[]
   clientVehicleExclusions  ClientVehicleExclusion[]
@@ -613,7 +615,8 @@ model ConsultationFeedback {
   id          String                      @id @default(uuid())
   sessionId   String                      @unique @map("session_id")
   managerId   String                      @map("manager_id")
-  verdict     ConsultationFeedbackVerdict
+  /** Пусто, если зафиксирован только итог ремонта без оценки диагноза. */
+  verdict     ConsultationFeedbackVerdict?
   actualCause String?                     @map("actual_cause")
   worksDone   String?                     @map("works_done")
   repairAmountMinor Int?                  @map("repair_amount_minor")
@@ -669,6 +672,8 @@ model ServiceRequest {
   clientMessagesReadAt  DateTime?              @map("client_messages_read_at")
   staffMessagesReadAt   DateTime?              @map("staff_messages_read_at")
   slaNotifiedAt         DateTime?              @map("sla_notified_at")
+  staffNote             String?                @map("staff_note") @db.Text
+  callLog               Json?                  @map("call_log")
   createdAt             DateTime               @default(now()) @map("created_at")
   updatedAt             DateTime               @updatedAt @map("updated_at")
 
@@ -876,10 +881,14 @@ model ContactSubmission {
   processedAt        DateTime?               @map("processed_at")
   convertedRequestId String?                 @map("converted_request_id")
   closedReason       String?                 @map("closed_reason")
+  assignedManagerId  String?                 @map("assigned_manager_id")
   createdAt          DateTime                @default(now()) @map("created_at")
+
+  assignedManager User? @relation("ContactAssignee", fields: [assignedManagerId], references: [id], onDelete: SetNull)
 
   @@index([createdAt(sort: Desc)])
   @@index([status])
+  @@index([assignedManagerId])
   @@map("contact_submissions")
 }
 
@@ -1096,4 +1105,26 @@ model IntegrationOutboxEvent {
   @@index([status, createdAt])
   @@unique([connectionId, idempotencyKey])
   @@map("integration_outbox_events")
+}
+
+model FeatureFlag {
+  key         String   @id
+  enabled     Boolean
+  description String   @default("")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("feature_flags")
+}
+
+/** Физически в схеме analytics; public.product_events — updatable view. */
+model ProductEvent {
+  id        String   @id @default(cuid())
+  name      String
+  props     Json?
+  userId    String?
+  role      String?
+  createdAt DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@map("product_events")
 }

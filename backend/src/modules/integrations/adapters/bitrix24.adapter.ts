@@ -16,19 +16,19 @@ export class Bitrix24Adapter {
     };
   }
 
-  async validateConfiguration(config) {
-    const errors = [];
+  async validateConfiguration(config: any) {
+    const errors: any[] = [];
     const webhook = this.#webhookBase(config);
     validateHttpsUrl(webhook, errors, 'URL входящего вебхука Bitrix24');
     return { ok: errors.length === 0, errors };
   }
 
-  async testConnection(config) {
+  async testConnection(config: any) {
     const base = this.#webhookBase(config);
     return timedGet(joinSafeUrl(base, 'app.info.json'), {}, 10_000);
   }
 
-  async pushServiceRequest(request, context) {
+  async pushServiceRequest(request: any, context: any) {
     const config = context?.config || {};
     const base = this.#webhookBase(config);
     const title = `Заявка ${request.number || request.internalId || ''}`.trim();
@@ -65,7 +65,7 @@ export class Bitrix24Adapter {
     };
   }
 
-  #webhookBase(config) {
+  #webhookBase(config: any) {
     const url = pickUrl(config, ['webhookUrl', 'baseUrl']);
     const token = pickToken(config);
     if (url && token && !url.includes(token)) {

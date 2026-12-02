@@ -3,7 +3,7 @@ import { getEnv } from '../config/env.js';
 import { logger } from '../lib/logger.js';
 
 const CHECK_INTERVAL_MS = 60 * 60 * 1000;
-let timer = null;
+let timer: any = null;
 
 export async function expireGuestSessions() {
   const hours = getEnv().GUEST_SESSION_TTL_HOURS;

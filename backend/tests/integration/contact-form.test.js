@@ -66,8 +66,9 @@ describe('contact form API', () => {
 
     const list = await request(app).get('/api/contact').set('Authorization', `Bearer ${mt}`);
     expect(list.status).toBe(200);
-    expect(Array.isArray(list.body)).toBe(true);
-    expect(list.body.length).toBe(1);
-    expect(list.body[0].fullName).toBe('Гость');
+    expect(Array.isArray(list.body.items)).toBe(true);
+    expect(list.body.total).toBe(1);
+    expect(list.body.items[0].fullName).toBe('Гость');
+    expect(list.body.counts.NEW).toBe(1);
   });
 });

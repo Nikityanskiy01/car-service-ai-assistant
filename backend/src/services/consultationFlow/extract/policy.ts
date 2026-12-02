@@ -4,14 +4,14 @@ import { isValidModelText, isValidVehicleText } from '../questions.js';
 import { detectSymptomCategory, isFieldFilled, normalizeConditions, normalizeSymptoms } from '../state.js';
 import { CONDITION_HINTS, EXTRACTION_FIELD_KEYS, SYMPTOM_HINTS } from './hints.js';
 
-export function normalizeExtractedFromLlm(raw) {
+export function normalizeExtractedFromLlm(raw: any) {
   const obj = raw && typeof raw === 'object' ? raw : {};
-  const text = (v) => {
+  const text = (v: any) => {
     if (v == null) return null;
     const s = String(v).trim();
     return s.length ? s : null;
   };
-  const int = (v) => {
+  const int = (v: any) => {
     if (v == null || v === '') return null;
     const n = Number(v);
     return Number.isFinite(n) ? Math.round(n) : null;
@@ -27,11 +27,11 @@ export function normalizeExtractedFromLlm(raw) {
     conditions: text(obj.conditions),
     urgency_signs: text(obj.urgency_signs),
     obd_codes: mergeObdCodesString(null, obj.obd_codes != null ? String(obj.obd_codes) : null),
-    category: null,
+    category: (null as any),
   };
 }
 
-export function postProcessMerged(merged) {
+export function postProcessMerged(merged: any) {
   const out = { ...merged };
   if (out.symptoms) out.symptoms = normalizeSymptoms(String(out.symptoms));
   if (out.conditions) out.conditions = normalizeConditions(String(out.conditions));
@@ -44,7 +44,7 @@ export function postProcessMerged(merged) {
  * @param base
  * @param pre
  */
-export function countFieldsChangedByPre(base, pre) {
+export function countFieldsChangedByPre(base: any, pre: any) {
   let n = 0;
   for (const key of EXTRACTION_FIELD_KEYS) {
     const had = isFieldFilled(key, base[key]);
@@ -59,7 +59,7 @@ export function countFieldsChangedByPre(base, pre) {
  * Короткий ответ на один вопрос бота (пробег, год, «всегда») — LLM не нужен.
  * @param message
  */
-export function isSimpleExtractionMessage(message) {
+export function isSimpleExtractionMessage(message: any) {
   const t = String(message || '').trim();
   if (!t) return true;
   if (t.length > 80) return false;
@@ -84,7 +84,7 @@ export function isSimpleExtractionMessage(message) {
  * @param base
  * @param pre
  */
-export function shouldSkipLlmExtraction(message, base, pre) {
+export function shouldSkipLlmExtraction(message: any, base: any, pre: any) {
   const msg = String(message || '').trim();
   if (!msg) return true;
   if (isSimpleExtractionMessage(msg)) return true;
@@ -99,7 +99,7 @@ export function shouldSkipLlmExtraction(message, base, pre) {
   return false;
 }
 
-export function preferPreExtractedServiceSymptoms(pre, merged) {
+export function preferPreExtractedServiceSymptoms(pre: any, merged: any) {
   const p = pre?.symptoms != null ? String(pre.symptoms).trim() : '';
   if (!p || detectConsultationIntent(p) !== 'service') return merged;
   const m = merged?.symptoms != null ? String(merged.symptoms).trim() : '';

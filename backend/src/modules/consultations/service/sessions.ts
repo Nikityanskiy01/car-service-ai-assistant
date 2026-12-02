@@ -5,7 +5,7 @@ import { BOOTSTRAP_ASSISTANT_MESSAGE } from '../../../services/consultationFlowS
 import { assertActorCanReadSession, sessionDetailInclude } from './access.js';
 import { decodeCursor, nextCursorFromPage } from '../../../lib/cursorPage.js';
 
-export async function createSessionForClient(clientId, { serviceCategoryId }: any = {}) {
+export async function createSessionForClient(clientId: any, { serviceCategoryId }: any = {}) {
   if (serviceCategoryId) {
     const cat = await prisma.serviceCategory.findUnique({ where: { id: serviceCategoryId } });
     if (!cat) throw new AppError(400, 'Неизвестная категория услуги.', 'BAD_REQUEST');
@@ -49,7 +49,7 @@ export async function createGuestSession({ serviceCategoryId }: any = {}) {
   return { session: full, guestToken };
 }
 
-export async function bootstrapOpeningTurn(sessionId) {
+export async function bootstrapOpeningTurn(sessionId: any) {
   const preliminaryNote =
     'Ответ носит информационный характер и не заменяет осмотр автомобиля в сервисе.';
   await prisma.$transaction([
@@ -66,7 +66,7 @@ export async function bootstrapOpeningTurn(sessionId) {
   ]);
 }
 
-export async function claimSession(sessionId, clientId, guestToken) {
+export async function claimSession(sessionId: any, clientId: any, guestToken: any) {
   const t = String(guestToken || '').trim();
   if (!t) throw new AppError(400, 'Требуется гостевой токен консультации.', 'BAD_REQUEST');
   const session = await prisma.consultationSession.findUnique({ where: { id: sessionId } });
@@ -93,7 +93,7 @@ export async function claimSession(sessionId, clientId, guestToken) {
   return getSessionDetail(sessionId, { kind: 'owner', user: { id: clientId } });
 }
 
-export async function listSessions(clientId, { limit = 50, offset = 0 }: any = {}) {
+export async function listSessions(clientId: any, { limit = 50, offset = 0 }: any = {}) {
   return prisma.consultationSession.findMany({
     where: { clientId },
     orderBy: { createdAt: 'desc' },
@@ -141,12 +141,12 @@ export async function listSessionsForStaff({ limit = 500, offset = 0, cursor }: 
     total,
     nextCursor: nextCursorFromPage(items, {
       limit: take,
-      getCursor: (row) => ({ id: row.id, t: row.updatedAt.toISOString() }),
+      getCursor: (row: any) => ({ id: row.id, t: row.updatedAt.toISOString() }),
     }),
   };
 }
 
-export async function getSessionDetail(sessionId, actor) {
+export async function getSessionDetail(sessionId: any, actor: any) {
   let session = await prisma.consultationSession.findUnique({
     where: { id: sessionId },
     include: sessionDetailInclude,

@@ -44,7 +44,7 @@ export function QuickFeedbackButtons({ requestId, initial, onSaved, compact = fa
         return;
       }
       const saved = await upsertConsultationFeedback(requestId, payload);
-      setVerdict(saved.verdict);
+      setVerdict(saved.verdict ?? null);
       onSaved?.(saved);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось сохранить');

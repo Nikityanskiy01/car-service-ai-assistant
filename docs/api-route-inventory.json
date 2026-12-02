@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-08-15",
-  "count": 188,
+  "generatedAt": "2026-08-16",
+  "count": 195,
   "routes": [
     {
       "method": "GET",
@@ -29,6 +29,14 @@
     {
       "method": "GET",
       "path": "/api/admin/audit-events"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/feature-flags"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/feature-flags/:key"
     },
     {
       "method": "GET",
@@ -432,6 +440,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/content/feature-flags"
+    },
+    {
+      "method": "GET",
       "path": "/api/content/site-items"
     },
     {
@@ -555,6 +567,10 @@
       "path": "/api/service-requests/activity"
     },
     {
+      "method": "GET",
+      "path": "/api/service-requests/board"
+    },
+    {
       "method": "POST",
       "path": "/api/service-requests/bulk/assign"
     },
@@ -572,7 +588,19 @@
     },
     {
       "method": "GET",
+      "path": "/api/service-requests/clients"
+    },
+    {
+      "method": "GET",
+      "path": "/api/service-requests/events/stream"
+    },
+    {
+      "method": "GET",
       "path": "/api/service-requests/guest-dossier/:phone"
+    },
+    {
+      "method": "POST",
+      "path": "/api/service-requests/guest-dossier/:phone/attach-client"
     },
     {
       "method": "GET",

@@ -27,18 +27,18 @@ import { mergeDiagnosis, normalizeDiagnosis, normalizeDiagnosisResult } from './
 import { preAnalyzeSymptoms } from './preAnalyze.js';
 import { buildPlaybookFallbackDiagnosis, validateDiagnosisQuality } from './quality.js';
 
-function cacheDiagnosisIfSuccessful(cacheKey, result) {
+function cacheDiagnosisIfSuccessful(cacheKey: any, result: any) {
   if (result?.analysis_available !== false && result?.status !== 'MANUAL_REVIEW_REQUIRED') {
     setDiagnosisCache(cacheKey, result);
   }
   return result;
 }
 
-export async function generateDiagnosis(data) {
+export async function generateDiagnosis(data: any) {
   return runDiagnosisQueued(() => generateDiagnosisCore(data));
 }
 
-export async function generateDiagnosisCore(data) {
+export async function generateDiagnosisCore(data: any) {
   const cond = data?.conditions ?? data?.problemConditions;
   const payload = {
     car_make: data.car_make ?? null,
@@ -54,7 +54,7 @@ export async function generateDiagnosisCore(data) {
   const obdCodes = parseObdCodes(`${payload.obd_codes || ''} ${payload.symptoms || ''}`);
   const obdInterpretations = formatObdForPrompt(obdCodes);
   const photoObservations = Array.isArray(data.photo_observations)
-    ? data.photo_observations.map((x) => String(x)).filter(Boolean).slice(0, 8)
+    ? data.photo_observations.map((x: any) => String(x)).filter(Boolean).slice(0, 8)
     : [];
 
   const ruleBasedRaw = preAnalyzeSymptoms(payload);
@@ -120,7 +120,7 @@ export async function generateDiagnosisCore(data) {
         },
       ],
     });
-  const structuredFallback = (reason, executionMeta) =>
+  const structuredFallback = (reason: any, executionMeta: any) =>
     buildPlaybookFallbackDiagnosis({
       reason,
       executionMeta,
@@ -128,7 +128,7 @@ export async function generateDiagnosisCore(data) {
       playbook: pb,
       payload,
       estimatedCost: estimateCostFromMinor(payload, {
-        recommendations: (ruleBased.probable_causes || []).map((title) => ({ title })),
+        recommendations: (ruleBased.probable_causes || []).map((title: any) => ({ title })),
       }),
     });
   try {
@@ -144,7 +144,7 @@ export async function generateDiagnosisCore(data) {
       attemptCount: Number.isFinite(first.attemptCount) ? first.attemptCount : 1,
       streamed: Boolean(first.streamed),
       status: first.status === 'FALLBACK' ? 'FALLBACK' : 'SUCCESS',
-      errorCode: null,
+      errorCode: (null as any),
     };
     logger.info(
       {

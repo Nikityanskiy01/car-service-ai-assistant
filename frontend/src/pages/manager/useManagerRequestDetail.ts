@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../api/errors';
 import {
   exportRequestToCrm,
@@ -13,6 +13,7 @@ import {
   getRequestStatusHistory,
   getServiceRequest,
   listRequestMessages,
+  patchServiceRequest,
   patchServiceRequestStatus,
   sendRequestMessage,
   type StatusHistoryItem,
@@ -26,6 +27,7 @@ import type { PendingAttachment } from '../../components/requests/MessageAttachm
 import { toast } from '../../lib/toast';
 import { managerZonePaths } from '../../config/managerPaths';
 import { SERVICE_REQUEST_STATUS_LABELS } from '../../lib/labels';
+import { readQueueNeighbors } from '../../lib/requestStatus';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import type { RequestIntegrationStatus } from '../../types/integration';
 import type { IntegrationConnection } from '../../types/integration';
@@ -42,9 +44,25 @@ export const MANAGER_REQUEST_TABS = [
 
 export function useManagerRequestDetail(adminZone = false) {
   const { requestId = '' } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const paths = managerZonePaths(adminZone);
   const { success, error: toastError } = { success: toast.success, error: toast.error };
   usePageMeta({ title: 'Заявка', description: 'Подробная карточка обращения.' });
+
+  const tab = MANAGER_REQUEST_TABS.some((item) => item.id === searchParams.get('tab'))
+    ? String(searchParams.get('tab'))
+    : 'summary';
+  function setTab(next: string) {
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current);
+        if (!next || next === 'summary') params.delete('tab');
+        else params.set('tab', next);
+        return params;
+      },
+      { replace: true },
+    );
+  }
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +70,6 @@ export function useManagerRequestDetail(adminZone = false) {
   const [messages, setMessages] = useState<FollowUpMessage[]>([]);
   const [integrations, setIntegrations] = useState<RequestIntegrationStatus | null>(null);
   const [connections, setConnections] = useState<IntegrationConnection[]>([]);
-  const [tab, setTab] = useState('summary');
   const [reply, setReply] = useState('');
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   const [assignManagerId, setAssignManagerId] = useState('');
@@ -64,6 +81,7 @@ export function useManagerRequestDetail(adminZone = false) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [statusHistory, setStatusHistory] = useState<StatusHistoryItem[]>([]);
   const [bookingAssignOpen, setBookingAssignOpen] = useState(false);
+  const neighbors = readQueueNeighbors(requestId);
 
   const load = useCallback(async (silent = false) => {
     if (!requestId) return;
@@ -72,10 +90,10 @@ export function useManagerRequestDetail(adminZone = false) {
     try {
       const [detail, msgs, integ] = await Promise.all([
         getServiceRequest(requestId),
-        listRequestMessages(requestId).catch(() => []),
+        listRequestMessages(requestId, { markRead: tab === 'messages' }).catch(() => []),
         getRequestIntegrations(requestId).catch(() => ({ links: [], jobs: [] })),
       ]);
-      setRequest(detail);
+      setRequest(tab === 'messages' ? { ...detail, unreadFromClient: 0 } : detail);
       setMessages(msgs);
       setIntegrations(integ);
     } catch (e) {
@@ -83,10 +101,24 @@ export function useManagerRequestDetail(adminZone = false) {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [requestId]);
+  }, [requestId, tab]);
 
   useEffect(() => {
     void load();
+  }, [load]);
+
+  useEffect(() => {
+    function onVis() {
+      if (document.visibilityState === 'visible') void load(true);
+    }
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load(true);
+    }, 45_000);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, [load]);
 
   useEffect(() => {
@@ -138,6 +170,33 @@ export function useManagerRequestDetail(adminZone = false) {
   async function handleBookingCreated() {
     setBookingAssignOpen(false);
     await load(true);
+  }
+
+  async function saveStaffNote(staffNote: string) {
+    if (!request) return;
+    try {
+      const updated = await patchServiceRequest(request.id, { expectedVersion: request.version, staffNote });
+      setRequest({ ...request, version: updated.version, staffNote: updated.staffNote ?? staffNote });
+      success('Заметка сохранена');
+    } catch (e) {
+      toastError(e instanceof Error ? e.message : 'Не удалось сохранить заметку');
+    }
+  }
+
+  async function logCall(callOutcome: 'DID_NOT_REACH' | 'AGREED' | 'RESCHEDULE') {
+    if (!request) return;
+    try {
+      const updated = await patchServiceRequest(request.id, { expectedVersion: request.version, callOutcome });
+      setRequest({
+        ...request,
+        version: updated.version,
+        callLog: (updated.callLog as ServiceRequestDetail['callLog']) || request.callLog,
+        firstResponseAt: updated.firstResponseAt ?? request.firstResponseAt,
+      });
+      success('Звонок записан');
+    } catch (e) {
+      toastError(e instanceof Error ? e.message : 'Не удалось записать звонок');
+    }
   }
 
   async function changeStatus(status: ServiceRequestStatus) {
@@ -208,19 +267,27 @@ export function useManagerRequestDetail(adminZone = false) {
     }
   }
 
-  async function handleAssignManager() {
-    if (!request || !assignManagerId) return;
+  async function handleAssignManager(nextId: string) {
+    if (!request) return;
+    if (!nextId) {
+      setAssignManagerId('');
+      return;
+    }
+    if (nextId === request.assignedManagerId) {
+      setAssignManagerId(nextId);
+      return;
+    }
     setAssigning(true);
     setActionError(null);
     try {
-      const updated = await assignRequestToManager(request.id, assignManagerId);
+      const updated = await assignRequestToManager(request.id, nextId);
       setRequest({
         ...request,
         assignedManagerId: updated.assignedManagerId,
         assignedManager: updated.assignedManager || request.assignedManager,
         version: updated.version,
       });
-      setAssignManagerId('');
+      setAssignManagerId(nextId);
       success(`Ответственный: ${updated.assignedManager?.fullName || 'обновлён'}`);
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Не удалось назначить менеджера';
@@ -312,6 +379,9 @@ export function useManagerRequestDetail(adminZone = false) {
     handleAssignManager,
     handleExport,
     handleRetry,
+    neighbors,
+    saveStaffNote,
+    logCall,
   };
 }
 

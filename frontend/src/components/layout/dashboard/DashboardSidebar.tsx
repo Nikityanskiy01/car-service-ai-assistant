@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Car, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useI18n } from '../../../i18n/I18nProvider';
+import type { MessageKey } from '../../../i18n/messages';
 import type { DashboardNavItem } from '../../../config/dashboardNav';
 import { useProductConfig } from '../../../config/ProductConfigProvider';
 import { STORAGE_KEYS } from '../../../lib/storageKeys';
 
 type SidebarProps = {
   items: DashboardNavItem[];
-  groups?: Array<{ title: string; items: DashboardNavItem[] }>;
+  groups?: Array<{ title: MessageKey | ''; items: DashboardNavItem[] }>;
   badges?: Record<string, number>;
   mobileOpen: boolean;
   onMobileClose: () => void;
@@ -23,6 +25,7 @@ export function DashboardSidebar({
   allowCollapse = true,
 }: SidebarProps) {
   const productConfig = useProductConfig();
+  const { t } = useI18n();
   const canCollapse = allowCollapse;
 
   const [collapsed, setCollapsed] = useState(() => {
@@ -50,14 +53,14 @@ export function DashboardSidebar({
         end={item.to === '/dashboard/manager' || item.to === '/dashboard/admin' || item.to === '/dashboard/client'}
         className={({ isActive }) => `dashboard-sidebar-link${isActive ? ' active' : ''}`}
         onClick={onMobileClose}
-        data-tooltip={collapsed ? item.label : undefined}
-        title={collapsed ? item.label : undefined}
+        data-tooltip={collapsed ? t(item.label) : undefined}
+        title={collapsed ? t(item.label) : undefined}
       >
         <span className="dashboard-sidebar-link-icon">
           <Icon size={18} aria-hidden />
           {badge && collapsed ? <span className="dashboard-sidebar-dot" aria-hidden /> : null}
         </span>
-        <span className="dashboard-sidebar-label">{item.label}</span>
+        <span className="dashboard-sidebar-label">{t(item.label)}</span>
         {badge && !collapsed ? (
           <span className="dashboard-sidebar-badge">{badge > 99 ? '99+' : badge}</span>
         ) : null}
@@ -70,7 +73,7 @@ export function DashboardSidebar({
     : items.some((item) => item.group)
       ? Object.entries(
           items.reduce<Record<string, DashboardNavItem[]>>((acc, item) => {
-            const key = item.group || 'Меню';
+            const key = item.group || 'cabinetSections';
             acc[key] = acc[key] || [];
             acc[key].push(item);
             return acc;
@@ -87,7 +90,7 @@ export function DashboardSidebar({
       />
       <aside
         className={`dashboard-sidebar${collapsed ? ' collapsed' : ''}${mobileOpen ? ' mobile-open' : ''}`}
-        aria-label="Боковая навигация"
+        aria-label={t('sidebarNav')}
       >
         <div className="dashboard-sidebar-brand">
           <NavLink to="/" className="dashboard-sidebar-brand-link" onClick={onMobileClose} title={productConfig.productName}>
@@ -101,22 +104,24 @@ export function DashboardSidebar({
               type="button"
               className="dashboard-sidebar-collapse"
               onClick={() => setCollapsed((v) => !v)}
-              aria-label={collapsed ? 'Развернуть меню' : 'Свернуть меню'}
+              aria-label={collapsed ? t('expandMenu') : t('collapseMenu')}
             >
               {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
             </button>
           ) : null}
         </div>
 
-        <nav className="dashboard-sidebar-nav" aria-label="Разделы кабинета">
+        <nav className="dashboard-sidebar-nav" aria-label={t('cabinetSections')}>
           {itemGroups.map((group, groupIndex) => (
             <div
               key={group.title || 'default'}
               className={`dashboard-sidebar-group${groupIndex > 0 ? ' has-divider' : ''}`}
             >
-              {!collapsed && group.title ? <p className="dashboard-sidebar-group-title">{group.title}</p> : null}
+              {!collapsed && group.title ? (
+                <p className="dashboard-sidebar-group-title">{t(group.title as MessageKey)}</p>
+              ) : null}
               {collapsed && group.title ? (
-                <span className="dashboard-sidebar-group-divider" aria-hidden title={group.title} />
+                <span className="dashboard-sidebar-group-divider" aria-hidden title={t(group.title as MessageKey)} />
               ) : null}
               {group.items.map(renderItem)}
             </div>

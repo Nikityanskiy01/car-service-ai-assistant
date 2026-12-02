@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
+import { cmsSiteItemListSchema } from '../../api/schemas';
 import { useProductConfig } from '../../config/ProductConfigProvider';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -102,8 +103,9 @@ function GalleryLightbox({
   onSelect: (nextIndex: number) => void;
 }) {
   const item = items[index];
+  if (!item) return null;
   const imageSrc = itemImage(item, index);
-  const zone = zones[index];
+  const zone = zones[index] ?? 'floor';
   const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
@@ -211,7 +213,9 @@ export function GalleryPage() {
   });
 
   const { data, error, loading, reload } = useAsyncState<GalleryItem[]>(() =>
-    cachedPublicFetch('site-items:gallery', () => api('/content/site-items?kind=gallery')),
+    cachedPublicFetch('site-items:gallery', () =>
+      api('/content/site-items?kind=gallery', { schema: cmsSiteItemListSchema }) as Promise<GalleryItem[]>,
+    ),
   );
   const [activeZone, setActiveZone] = useState<GalleryZone>('all');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);

@@ -1,8 +1,17 @@
 export const SLA_MINUTES = 15;
 export const SLA_MS = SLA_MINUTES * 60 * 1000;
 export const SLA_OVERDUE_SHORT = 'Без ответа';
-export const SLA_OVERDUE_HINT = `больше ${SLA_MINUTES} мин`;
-export const SLA_OVERDUE_LABEL = `${SLA_OVERDUE_SHORT} ${SLA_OVERDUE_HINT}`;
+
+export function slaOverdueHint(minutes = SLA_MINUTES) {
+  return `больше ${minutes} мин`;
+}
+
+export function slaOverdueLabel(minutes = SLA_MINUTES) {
+  return `${SLA_OVERDUE_SHORT} ${slaOverdueHint(minutes)}`;
+}
+
+export const SLA_OVERDUE_HINT = slaOverdueHint();
+export const SLA_OVERDUE_LABEL = slaOverdueLabel();
 
 function waitMs(createdAt: string) {
   return Date.now() - new Date(createdAt).getTime();

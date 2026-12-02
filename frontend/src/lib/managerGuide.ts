@@ -36,11 +36,11 @@ export const QUEUE_STATUS_HINTS: Record<string, string> = {
 };
 
 export const QUEUE_STATUS_FLOW: GuideLegendItem[] = [
-  { tone: 'warn', label: 'Новая', hint: QUEUE_STATUS_HINTS.NEW },
-  { tone: 'accent', label: 'В работе', hint: QUEUE_STATUS_HINTS.IN_PROGRESS },
-  { tone: 'quiet', label: 'Запланирована', hint: QUEUE_STATUS_HINTS.SCHEDULED },
-  { tone: 'ok', label: 'Завершена', hint: QUEUE_STATUS_HINTS.COMPLETED },
-  { tone: 'quiet', label: 'Отменена', hint: QUEUE_STATUS_HINTS.CANCELLED },
+  { tone: 'warn', label: 'Новая', hint: QUEUE_STATUS_HINTS.NEW ?? '' },
+  { tone: 'accent', label: 'В работе', hint: QUEUE_STATUS_HINTS.IN_PROGRESS ?? '' },
+  { tone: 'quiet', label: 'Запланирована', hint: QUEUE_STATUS_HINTS.SCHEDULED ?? '' },
+  { tone: 'ok', label: 'Завершена', hint: QUEUE_STATUS_HINTS.COMPLETED ?? '' },
+  { tone: 'quiet', label: 'Отменена', hint: QUEUE_STATUS_HINTS.CANCELLED ?? '' },
 ];
 
 export const WORKDESK_SIGNAL_LEGEND: GuideLegendItem[] = [
@@ -180,7 +180,7 @@ export const MANAGER_GUIDE_SECTIONS: GuideSection[] = [
     title: 'Горячие клавиши',
     lead: 'Поиск по кабинету не уходит с текущего экрана.',
     hash: 'keys',
-    pathMatch: () => false,
+    pathMatch: (pathname) => pathname.includes('/help'),
     steps: [
       'Ctrl+K (на Mac: Cmd+K) открывает поиск разделов и фильтров очереди.',
       'На очереди клавиша / ставит курсор в поиск по клиенту, телефону или авто.',
@@ -198,7 +198,7 @@ export type ManagerOnboardingStep = {
   bullets: string[];
   to: string;
   cta: string;
-  accent: 'desk' | 'queue' | 'request' | 'calendar';
+  accent: 'desk' | 'queue' | 'request' | 'calendar' | 'contacts' | 'ai';
 };
 
 export const MANAGER_ONBOARDING_STEPS: ManagerOnboardingStep[] = [
@@ -258,6 +258,34 @@ export const MANAGER_ONBOARDING_STEPS: ManagerOnboardingStep[] = [
     cta: 'К календарю',
     accent: 'calendar',
   },
+  {
+    id: 'contacts',
+    sectionId: 'contacts',
+    title: 'Сообщения с сайта',
+    lead: 'Форма на сайте — не очередь заявок. Сначала звонок, потом заявка.',
+    bullets: [
+      'Новое сообщение возьмите «В работу»',
+      'Если клиент готов — создайте заявку в очереди',
+      'Спам и ошибки закрывайте без заявки',
+    ],
+    to: '/dashboard/manager/contacts',
+    cta: 'К сообщениям',
+    accent: 'contacts',
+  },
+  {
+    id: 'ai',
+    sectionId: 'ai',
+    title: 'Оценка диагноза ИИ',
+    lead: 'После ремонта отметьте, попал ли ассистент в причину.',
+    bullets: [
+      'Очередь слева — заявки старше суток без отметки',
+      'Верный / частично / неверный учит следующий разбор',
+      'Последние оценки открывают карточку заявки',
+    ],
+    to: '/dashboard/manager/ai-quality',
+    cta: 'К оценкам ИИ',
+    accent: 'ai',
+  },
 ];
 
 export const MANAGER_REQUEST_TAB_HINTS: Record<string, string> = {
@@ -277,6 +305,7 @@ const NAV_GUIDE_IDS: Record<string, GuideSectionId> = {
   clients: 'clients',
   contacts: 'contacts',
   'ai-quality': 'ai',
+  help: 'keys',
 };
 
 export function guideSectionById(id: GuideSectionId): GuideSection {

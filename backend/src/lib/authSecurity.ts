@@ -8,6 +8,6 @@ export const REGISTRATION_FAILED_MESSAGE =
 export const INVALID_CREDENTIALS_MESSAGE = 'Неверный телефон, почта или пароль.';
 
 /** @param email */
-export function normalizeAuthEmail(email) {
+export function normalizeAuthEmail(email: string) {
   return String(email || '').trim().toLowerCase();
 }

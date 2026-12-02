@@ -3,7 +3,7 @@ import prisma from '../lib/prisma.js';
 
 const MAX_GUEST_MESSAGES = 20;
 
-export async function assertGuestMessageQuota(sessionId, actor) {
+export async function assertGuestMessageQuota(sessionId: any, actor: any) {
   if (actor?.kind !== 'guest') return;
   const count = await prisma.message.count({
     where: { sessionId, sender: 'USER' },

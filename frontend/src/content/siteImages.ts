@@ -96,7 +96,8 @@ export const fallbackGalleryItems: FallbackGalleryItem[] = [
 
 export function galleryImageAt(index: number, imageUrl?: string | null): string {
   if (imageUrl) return normalizeImageUrl(imageUrl);
-  return siteImages.gallery.fallback[index % siteImages.gallery.fallback.length];
+  const fallbacks = siteImages.gallery.fallback;
+  return fallbacks[index % fallbacks.length] ?? fallbacks[0] ?? '/placeholders/gallery-01.jpg';
 }
 
 export function workImageAt(imageUrl?: string | null): string {

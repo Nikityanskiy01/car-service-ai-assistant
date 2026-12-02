@@ -47,7 +47,7 @@ const MAKE_PATTERNS = [
  * @param base merged state (должны быть симптомы диагностики)
  * @returns
  */
-export function tryExtractUniversalConditionAnswer(message, base) {
+export function tryExtractUniversalConditionAnswer(message: any, base: any) {
   const s = base?.symptoms != null ? String(base.symptoms).trim() : '';
   if (!s || detectConsultationIntent(s) === 'service') return null;
   const raw = String(message || '').trim();
@@ -72,7 +72,7 @@ export function tryExtractUniversalConditionAnswer(message, base) {
  * @param message
  * @param base
  */
-export function preExtractFromRules(message, base: any = {}) {
+export function preExtractFromRules(message: any, base: any = {}) {
   const out = mergeExtractedData(EMPTY_CONSULTATION_STATE, base);
   const t = String(message || '').trim();
   if (!t) return out;

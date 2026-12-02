@@ -127,9 +127,11 @@ export function AdminSiteItemsPage() {
     const target = idx + dir;
     if (idx < 0 || target < 0 || target >= sorted.length) return;
     const ids = sorted.map((x) => x.id);
-    const tmp = ids[idx];
-    ids[idx] = ids[target];
-    ids[target] = tmp;
+    const a = ids[idx];
+    const b = ids[target];
+    if (!a || !b) return;
+    ids[idx] = b;
+    ids[target] = a;
     await reorderSiteItems(kind, ids);
     await load();
   }

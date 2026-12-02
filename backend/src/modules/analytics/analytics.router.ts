@@ -33,7 +33,7 @@ analyticsRouter.get(
   requireRole('MANAGER', 'ADMINISTRATOR'),
   asyncHandler(async (req, res) => {
     const days = req.query.days != null ? Number(req.query.days) : 7;
-    res.json(await analyticsService.managerKpiDashboard(req.user, { days }));
+    res.json(await analyticsService.managerKpiDashboard(req.user!, { days }));
   }),
 );
 

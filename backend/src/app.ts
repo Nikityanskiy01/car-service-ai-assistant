@@ -25,7 +25,7 @@ const frontendSrc = path.join(projectRoot, 'frontend');
 const frontendDist = path.join(projectRoot, 'frontend', 'dist');
 
 /** В production отдаём собранный dist/ (docker/сервер), иначе исходники frontend/. */
-function resolveFrontendRoot(env) {
+function resolveFrontendRoot(env: any) {
   if (env.NODE_ENV === 'production' && fs.existsSync(frontendDist)) {
     return frontendDist;
   }
@@ -118,9 +118,9 @@ export function createApp() {
     app.use(
       (pinoHttp as any)({
         logger,
-        genReqId: (req) => req.id,
+        genReqId: (req: import('express').Request) => req.id,
         autoLogging: {
-          ignore: (req) =>
+          ignore: (req: import('express').Request) =>
             req.url === '/api/health' ||
             req.url === '/api/live' ||
             req.url === '/api/ready' ||
@@ -165,7 +165,7 @@ export function createApp() {
   });
 
   // Keep JSON errors for API, nice page for frontend.
-  app.use((err, req, res, next) => {
+  app.use((err: any, req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) => {
     return errorHandler(err, req, res, next);
   });
 

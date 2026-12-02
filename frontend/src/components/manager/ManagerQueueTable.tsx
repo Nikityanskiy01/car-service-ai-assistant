@@ -216,29 +216,59 @@ export function ManagerQueueTable({
           const sla = slaLabel(item);
           const urgency = getRequestUrgency(item.consultationSession);
           const car = `${item.snapshotMake || ''} ${item.snapshotModel || ''}`.trim();
+          const detailPath = `${requestBasePath}/${item.id}`;
           return (
-            <Link
+            <article
               key={item.id}
-              to={`${requestBasePath}/${item.id}`}
               className="queue-card"
               data-tone={rowTone(item, sla, urgency)}
+              data-state={selectedIds.includes(item.id) ? 'selected' : undefined}
             >
               <span className="queue-card-top">
-                <strong>{item.client?.fullName || item.guestName || 'Гость'}</strong>
+                <label className="queue-card-check">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-[var(--brand-primary)]"
+                    aria-label={`Выбрать заявку №${formatRequestNumber(item.id)}`}
+                    checked={selectedIds.includes(item.id)}
+                    onChange={() => onToggleSelected(item.id)}
+                  />
+                </label>
+                <Link to={detailPath} className="queue-client-name">
+                  {item.client?.fullName || item.guestName || 'Гость'}
+                </Link>
                 <Badge variant={statusVariant(item.status)}>{SERVICE_REQUEST_STATUS_LABELS[item.status]}</Badge>
               </span>
-              <span className="queue-card-meta">
+              <Link to={detailPath} className="queue-card-meta">
                 {car || 'Авто не указано'}
                 <span className="tabular-nums">{formatRelativeTime(item.createdAt)}</span>
-              </span>
-              <span className="queue-card-problem">{item.snapshotSymptoms?.slice(0, 90) || 'Без описания'}</span>
-              {phone ? <span className="queue-card-phone tabular-nums">{phone}</span> : null}
+              </Link>
+              <Link to={detailPath} className="queue-card-problem">
+                {item.snapshotSymptoms?.slice(0, 90) || 'Без описания'}
+              </Link>
+              {phone ? (
+                <span className="queue-card-phone-row">
+                  <a href={`tel:${phone}`} className="queue-card-phone tabular-nums">
+                    {phone}
+                  </a>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8"
+                    aria-label="Скопировать номер"
+                    onClick={() => onCopyPhone(phone)}
+                  >
+                    <Copy />
+                  </Button>
+                </span>
+              ) : null}
               {sla ? (
                 <Badge variant="destructive" className="w-fit">
                   {sla}
                 </Badge>
               ) : null}
-            </Link>
+            </article>
           );
         })}
       </div>

@@ -9,17 +9,19 @@ import {
   validateAttachmentInput,
 } from '../../lib/requestMessageAttachments.js';
 import { notifyManagerMessage } from '../notifications/clientNotify.service.js';
+import { notifyRequestAudience } from '../notifications/staffNotify.service.js';
+import { publishManagerEvent } from '../../lib/liveEvents.js';
 
 const CLOSED = new Set(['COMPLETED', 'CANCELLED']);
 
-function mapMessagesWithAttachments(messages, requestId) {
-  return messages.map((m) => ({
+function mapMessagesWithAttachments(messages: any, requestId: any) {
+  return messages.map((m: any) => ({
     ...m,
-    attachments: (m.attachments || []).map((a) => serializeAttachment(a, requestId)),
+    attachments: (m.attachments || []).map((a: any) => serializeAttachment(a, requestId)),
   }));
 }
 
-export function resolveDeliveryStatus(message, user, peerReadAt) {
+export function resolveDeliveryStatus(message: any, user: any, peerReadAt: any) {
   const authorId = message.authorId || message.author?.id;
   if (!user?.id || !authorId || authorId !== user.id) return null;
   if (peerReadAt && new Date(message.createdAt).getTime() <= new Date(peerReadAt).getTime()) {
@@ -28,19 +30,29 @@ export function resolveDeliveryStatus(message, user, peerReadAt) {
   return 'sent';
 }
 
-function peerReadAtFor(user, req) {
+function peerReadAtFor(user: any, req: any) {
   return user.role === 'CLIENT' ? req.staffMessagesReadAt : req.clientMessagesReadAt;
 }
 
-function withDeliveryStatus(messages, user, req) {
+function withDeliveryStatus(messages: any, user: any, req: any) {
   const peerReadAt = peerReadAtFor(user, req);
-  return messages.map((message) => ({
+  return messages.map((message: any) => ({
     ...message,
     deliveryStatus: resolveDeliveryStatus(message, user, peerReadAt),
   }));
 }
 
-export async function listMessages(requestId, user) {
+export async function countUnreadFromClient(requestId: string, staffMessagesReadAt: Date | null) {
+  return prisma.requestFollowUpMessage.count({
+    where: {
+      requestId,
+      author: { role: 'CLIENT' },
+      ...(staffMessagesReadAt ? { createdAt: { gt: staffMessagesReadAt } } : {}),
+    },
+  });
+}
+
+export async function listMessages(requestId: any, user: any, { markRead }: { markRead?: boolean } = {}) {
   const req = await prisma.serviceRequest.findUnique({ where: { id: requestId } });
   if (!req) throw new AppError(404, 'Запрошенные данные не найдены.', 'NOT_FOUND');
   if (user.role === 'CLIENT' && req.clientId !== user.id) {
@@ -55,34 +67,37 @@ export async function listMessages(requestId, user) {
         attachments: true,
       },
     });
-    if (user.role === 'CLIENT') {
-      await prisma.serviceRequest.update({
-        where: { id: requestId },
-        data: { clientMessagesReadAt: new Date() },
-      });
-    } else {
-      await prisma.serviceRequest.update({
-        where: { id: requestId },
-        data: { staffMessagesReadAt: new Date() },
-      });
+    const shouldMark = user.role === 'CLIENT' || markRead === true;
+    if (shouldMark) {
+      if (user.role === 'CLIENT') {
+        await prisma.serviceRequest.update({
+          where: { id: requestId },
+          data: { clientMessagesReadAt: new Date() },
+        });
+      } else {
+        await prisma.serviceRequest.update({
+          where: { id: requestId },
+          data: { staffMessagesReadAt: new Date() },
+        });
+      }
     }
     return withDeliveryStatus(mapMessagesWithAttachments(messages, requestId), user, req);
   }
   throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');
 }
 
-function truncateText(value, max, empty = '') {
+function truncateText(value: any, max: any, empty = '') {
   const text = String(value || '').trim().replace(/\s+/g, ' ');
   if (!text) return empty;
   if (text.length <= max) return text;
   return `${text.slice(0, max - 3)}...`;
 }
 
-function vehicleTitle(make, model) {
+function vehicleTitle(make: any, model: any) {
   return [make, model].filter(Boolean).join(' ') || 'Обращение';
 }
 
-export async function listUnreadThreadsForClient(userId) {
+export async function listUnreadThreadsForClient(userId: string) {
   const rows: any[] = await prisma.$queryRaw`
     SELECT
       r.id AS request_id,
@@ -128,12 +143,12 @@ export async function listUnreadThreadsForClient(userId) {
   };
 }
 
-export async function countUnreadMessagesForClient(userId) {
+export async function countUnreadMessagesForClient(userId: string) {
   const { count } = await listUnreadThreadsForClient(userId);
   return count;
 }
 
-export async function postMessage(requestId, user, { body = '', attachments = [] }: any = {}) {
+export async function postMessage(requestId: any, user: any, { body = '', attachments = [] }: any = {}) {
   const req = await prisma.serviceRequest.findUnique({ where: { id: requestId } });
   if (!req) throw new AppError(404, 'Запрошенные данные не найдены.', 'NOT_FOUND');
   if (CLOSED.has(req.status)) {
@@ -200,6 +215,16 @@ export async function postMessage(requestId, user, { body = '', attachments = []
       preview: text,
     });
   }
+  if (isClient) {
+    await notifyRequestAudience(req, {
+      kind: 'CLIENT_MESSAGE',
+      title: 'Сообщение клиента',
+      body: text || 'Клиент отправил вложение',
+      dedupeKey: `staff-message:${msg.id}`,
+    });
+  }
+
+  publishManagerEvent({ type: 'request.message', requestId });
 
   return {
     ...msg,
@@ -208,7 +233,7 @@ export async function postMessage(requestId, user, { body = '', attachments = []
   };
 }
 
-export async function getAttachment(requestId, messageId, attachmentId, user) {
+export async function getAttachment(requestId: any, messageId: any, attachmentId: any, user: any) {
   const req = await prisma.serviceRequest.findUnique({ where: { id: requestId } });
   if (!req) throw new AppError(404, 'Запрошенные данные не найдены.', 'NOT_FOUND');
   if (user.role === 'CLIENT' && req.clientId !== user.id) {

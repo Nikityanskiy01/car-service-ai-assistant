@@ -11,7 +11,7 @@ import { assertActorCanPost } from './access.js';
  * @param actor
  * @param payload
  */
-export async function analyzeConsultationPhoto(sessionId, actor, payload) {
+export async function analyzeConsultationPhoto(sessionId: any, actor: any, payload: any) {
   const session = await prisma.consultationSession.findUnique({
     where: { id: sessionId },
     include: { extracted: true, serviceRequest: true },

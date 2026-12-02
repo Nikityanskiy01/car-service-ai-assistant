@@ -3,7 +3,7 @@
  * Реализация в service/*; этот модуль — публичный фасад.
  */
 
-export { createFromSession, createFromGuestSession } from './service/create.js';
+export { createFromSession, createFromGuestSession, createManualIntake } from './service/create.js';
 export { listRequests, listBoard } from './service/list.js';
 export { getRequest, getStatusHistory, getSimilarCasesForRequest } from './service/read.js';
 export {
@@ -14,6 +14,7 @@ export {
   bulkPatchStatuses,
   bulkAssignToManager,
 } from './service/mutate.js';
-export { getClientDossier, getGuestDossier, listClients } from './service/dossiers.js';
+export { getClientDossier, getGuestDossier, listClients, attachGuestToClient } from './service/dossiers.js';
 export { listActivity, bulkExportToCrm } from './service/ops.js';
+export { listConversations } from './service/conversations.js';
 export { isSlaBreached } from '../../lib/requestSla.js';

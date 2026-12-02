@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { toast as appToast } from '../../lib/toast';
 
 export type ToastTone = 'success' | 'error' | 'info';
 
@@ -22,15 +23,17 @@ export type ToastApi = {
   dismiss: (id: string) => void;
 };
 
-const noop: ToastApi = {
-  toast: () => '',
-  success: () => '',
-  error: () => '',
-  dismiss: () => {},
+const liveToast: ToastApi = {
+  toast: (message, options) => String(appToast.info(message, { description: options?.description, duration: options?.duration })),
+  success: (message, options) => String(appToast.success(message, { description: options?.description, duration: options?.duration })),
+  error: (message, options) => String(appToast.error(message, { description: options?.description, duration: options?.duration })),
+  dismiss: (id) => {
+    appToast.dismiss(id);
+  },
 };
 
-export const ToastContext = createContext<ToastApi>(noop);
+export const ToastContext = createContext<ToastApi>(liveToast);
 
 export function useToast() {
-  return useContext(ToastContext);
+  return useContext(ToastContext) ?? liveToast;
 }

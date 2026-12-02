@@ -9,7 +9,7 @@ const CMS_KIND_PREFIX = {
   gallery: '[CMS_GALLERY]',
 };
 
-function parseCmsMaterial(row) {
+function parseCmsMaterial(row: any) {
   const title = String(row.title || '');
   const kind = Object.entries(CMS_KIND_PREFIX).find(([, p]) => title.startsWith(p))?.[0];
   if (!kind) return null;
@@ -37,8 +37,8 @@ function parseCmsMaterial(row) {
   };
 }
 
-function toCmsStorage(kind, payload) {
-  const prefix = CMS_KIND_PREFIX[kind];
+function toCmsStorage(kind: any, payload: any) {
+  const prefix = (CMS_KIND_PREFIX as any)[kind];
   if (!prefix) throw new AppError(400, 'Некорректный тип CMS-записи', 'BAD_REQUEST');
   const title = `${prefix} ${String(payload.title || '').trim()}`.trim();
   const body = JSON.stringify({
@@ -61,22 +61,22 @@ export async function listCmsSiteItems({ kind, publishedOnly = false }: any = {}
   const cms = rows
     .map(parseCmsMaterial)
     .filter(Boolean)
-    .filter((x) => (kind ? x.kind === kind : true))
-    .filter((x) => (publishedOnly ? x.published : true))
+    .filter((x) => (kind ? x!.kind === kind : true))
+    .filter((x) => (publishedOnly ? x!.published : true))
     .sort((a, b) => {
-      if (a.kind !== b.kind) return String(a.kind).localeCompare(String(b.kind), 'ru');
-      if (a.orderIndex !== b.orderIndex) return a.orderIndex - b.orderIndex;
-      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+      if (a!.kind !== b!.kind) return String(a!.kind).localeCompare(String(b!.kind), 'ru');
+      if (a!.orderIndex !== b!.orderIndex) return a!.orderIndex - b!.orderIndex;
+      return new Date(b!.updatedAt).getTime() - new Date(a!.updatedAt).getTime();
     });
   return cms;
 }
 
-export async function createCmsSiteItem(actorId, { kind, ...payload }: any) {
+export async function createCmsSiteItem(actorId: any, { kind, ...payload }: any) {
   if (!String(payload.title || '').trim()) {
     throw new AppError(400, 'Заголовок обязателен', 'BAD_REQUEST');
   }
   const allKindRows = await listCmsSiteItems({ kind });
-  const nextOrder = allKindRows.length ? Math.max(...allKindRows.map((x) => x.orderIndex || 0)) + 1 : 1;
+  const nextOrder = allKindRows.length ? Math.max(...allKindRows.map((x) => x!.orderIndex || 0)) + 1 : 1;
   const storage = toCmsStorage(kind, { ...payload, orderIndex: nextOrder, published: true });
   const row = await referenceService.createReferenceMaterial({
     title: storage.title,
@@ -87,7 +87,7 @@ export async function createCmsSiteItem(actorId, { kind, ...payload }: any) {
   return parseCmsMaterial(row);
 }
 
-export async function updateCmsSiteItem(itemId, actorId, { kind, ...payload }: any) {
+export async function updateCmsSiteItem(itemId: any, actorId: any, { kind, ...payload }: any) {
   const current = await prisma.referenceMaterial.findUnique({ where: { id: itemId } });
   if (!current) throw new AppError(404, 'Запись не найдена', 'NOT_FOUND');
   const currentKind = parseCmsMaterial(current)?.kind || kind;
@@ -107,7 +107,7 @@ export async function updateCmsSiteItem(itemId, actorId, { kind, ...payload }: a
   return parseCmsMaterial(row);
 }
 
-export async function deleteCmsSiteItem(itemId, actorId) {
+export async function deleteCmsSiteItem(itemId: any, actorId: any) {
   const current = await prisma.referenceMaterial.findUnique({ where: { id: itemId } });
   if (!current) throw new AppError(404, 'Запись не найдена', 'NOT_FOUND');
   const parsed = parseCmsMaterial(current);
@@ -116,10 +116,10 @@ export async function deleteCmsSiteItem(itemId, actorId) {
   await writeAdminAudit(actorId, 'CMS_SITE_ITEM_DELETE', 'site_item', itemId, { kind: parsed.kind, title: parsed.title });
 }
 
-export async function reorderCmsSiteItems(actorId, kind, ids) {
+export async function reorderCmsSiteItems(actorId: any, kind: any, ids: any) {
   const rows = await listCmsSiteItems({ kind });
-  const map = new Map(rows.map((r) => [r.id, r]));
-  const cleanIds = Array.from(new Set((ids || []).map((x) => String(x))));
+  const map = new Map(rows.map((r) => [r!.id, r]));
+  const cleanIds = Array.from(new Set((ids || []).map((x: any) => String(x))));
   if (!cleanIds.length) throw new AppError(400, 'Пустой список сортировки', 'BAD_REQUEST');
   const updates = cleanIds
     .map((id, idx) => ({ id, row: map.get(id), orderIndex: idx + 1 }))

@@ -24,7 +24,7 @@ function readFileAsBase64(file: File): Promise<PendingAttachment> {
     const reader = new FileReader();
     reader.onload = () => {
       const result = String(reader.result || '');
-      const base64 = result.includes(',') ? result.split(',')[1] : result;
+      const base64 = (result.includes(',') ? result.split(',')[1] : result) ?? result;
       resolve({
         fileName: file.name,
         mimeType: file.type,

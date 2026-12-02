@@ -19,17 +19,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            frontend/package-lock.json
-            backend/package-lock.json
+          cache-dependency-path: package-lock.json
       - run: npm ci
-      - run: npm --prefix frontend ci
-      - run: npm --prefix backend ci
       - run: npm run lint
       - name: API route inventory
         env:
           DATABASE_URL: postgresql://car_service_app:change-me@localhost:5432/car_service_test
+          DIRECT_URL: postgresql://car_service_app:change-me@localhost:5432/car_service_test
           JWT_SECRET: ci-test-jwt-secret-min-32-chars-long!!
           NODE_ENV: test
           LLM_ENABLED: 'false'
@@ -45,13 +41,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            frontend/package-lock.json
-            backend/package-lock.json
+          cache-dependency-path: package-lock.json
       - run: npm ci
-      - run: npm --prefix frontend ci
-      - run: npm --prefix backend ci
       - run: npm run build
 
   test-backend:
@@ -72,6 +63,7 @@ jobs:
           --health-retries=5
     env:
       DATABASE_URL: postgresql://car_service_app:change-me@localhost:5432/car_service_test
+      DIRECT_URL: postgresql://car_service_app:change-me@localhost:5432/car_service_test
       TEST_DATABASE_URL: postgresql://car_service_app:change-me@localhost:5432/car_service_test
       JWT_SECRET: ci-test-jwt-secret-min-32-chars-long!!
       NODE_ENV: test
@@ -81,9 +73,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - run: npm --prefix backend ci
-      - run: npm --prefix backend run prisma:migrate
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run prisma:migrate -w car-service-ai-assistant-api
       - run: npm run test:backend
       - name: Upload backend coverage
         if: always()
@@ -102,8 +94,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm --prefix frontend ci
+          cache-dependency-path: package-lock.json
+      - run: npm ci
       - run: npm run test:frontend
         env:
           CI: true
@@ -115,6 +107,24 @@ jobs:
           path: frontend/coverage
           if-no-files-found: ignore
           retention-days: 14
+
+  chromatic:
+    runs-on: ubuntu-latest
+    if: ${{ secrets.CHROMATIC_PROJECT_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Publish to Chromatic
+        run: npm run chromatic -w car-service-ai-assistant-web
+        env:
+          CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
 
   e2e:
     runs-on: ubuntu-latest
@@ -143,6 +153,7 @@ jobs:
           --health-retries=5
     env:
       DATABASE_URL: postgresql://car_service_app:change-me@localhost:5432/car_service_test
+      DIRECT_URL: postgresql://car_service_app:change-me@localhost:5432/car_service_test
       TEST_DATABASE_URL: postgresql://car_service_app:change-me@localhost:5432/car_service_test
       JWT_SECRET: ci-test-jwt-secret-min-32-chars-long!!
       NODE_ENV: development
@@ -159,22 +170,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            backend/package-lock.json
-            frontend/package-lock.json
-            package-lock.json
-      - name: Install root
+          cache-dependency-path: package-lock.json
+      - name: Install
         run: npm ci
-      - name: Install backend
-        run: npm --prefix backend ci
       - name: Require Redis AUTH
-        run: node -e "const Redis=require('./backend/node_modules/ioredis'); (async()=>{ const r=new Redis('redis://127.0.0.1:6379'); await r.config('SET','requirepass','ci-e2e-redis-auth'); await r.quit(); })().catch((e)=>{ console.error(e); process.exit(1); });"
-      - name: Install frontend
-        run: npm --prefix frontend ci
+        run: node -e "const Redis=require('ioredis'); (async()=>{ const r=new Redis('redis://127.0.0.1:6379'); await r.config('SET','requirepass','ci-e2e-redis-auth'); await r.quit(); })().catch((e)=>{ console.error(e); process.exit(1); });"
       - name: Prisma migrate
-        run: npm --prefix backend run prisma:migrate
+        run: npm run prisma:migrate -w car-service-ai-assistant-api
       - name: Seed users
-        run: npm --prefix backend run db:seed
+        run: npm run db:seed -w car-service-ai-assistant-api
       - name: Install Playwright browsers
         run: npx playwright install chromium --with-deps
       - name: E2E tests
@@ -195,15 +199,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            backend/package-lock.json
-            frontend/package-lock.json
+          cache-dependency-path: package-lock.json
+      - run: npm ci
       - name: npm audit backend (prod)
-        run: npm --prefix backend audit --omit=dev --audit-level=high
+        run: npm audit --omit=dev --audit-level=high -w car-service-ai-assistant-api
       - name: npm audit frontend (prod)
-        run: npm --prefix frontend audit --omit=dev --audit-level=high
+        run: npm audit --omit=dev --audit-level=high -w car-service-ai-assistant-web
       - name: SBOM backend
-        run: npm --prefix backend sbom --omit=dev > backend-sbom.spdx.json
+        run: npm sbom --omit=dev -w car-service-ai-assistant-api > backend-sbom.spdx.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: backend-sbom
@@ -266,6 +269,7 @@ jobs:
           --health-retries=5
     env:
       DATABASE_URL: postgresql://car_service_app:change-me@localhost:5432/car_service_test
+      DIRECT_URL: postgresql://car_service_app:change-me@localhost:5432/car_service_test
       JWT_SECRET: ci-test-jwt-secret-min-32-chars-long!!
       NODE_ENV: test
       LLM_ENABLED: 'false'
@@ -275,15 +279,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - run: npm --prefix backend ci
-      - run: npm --prefix backend run prisma:migrate
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run prisma:migrate -w car-service-ai-assistant-api
       - name: Install k6
         run: |
           curl -fsSL https://github.com/grafana/k6/releases/download/v0.54.0/k6-v0.54.0-linux-amd64.tar.gz | tar xz
           sudo mv k6-v0.54.0-linux-amd64/k6 /usr/local/bin/k6
       - name: Start API
-        run: npm --prefix backend run start &
+        run: npm run start -w car-service-ai-assistant-api &
       - name: Wait for live
         run: |
           for i in $(seq 1 40); do
@@ -302,13 +306,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm --prefix frontend ci
-      - run: npm --prefix frontend run build
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run build -w car-service-ai-assistant-web
       - name: Preview + Lighthouse
         run: |
-          npx --prefix frontend --yes vite preview --host 127.0.0.1 --port 4173 --strictPort &
+          npm run preview -w car-service-ai-assistant-web -- --host 127.0.0.1 --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           npx --yes @lhci/cli@0.14.0 autorun --config=./lighthouserc.json
-
-

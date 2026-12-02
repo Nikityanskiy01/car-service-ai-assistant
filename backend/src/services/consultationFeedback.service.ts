@@ -8,7 +8,7 @@ import { sanitizeUntrustedPromptText } from '../lib/piiRedact.js';
 
 const fewShotCache = createTtlCache(10 * 60_000);
 
-function serializeFeedback(row) {
+function serializeFeedback(row: any) {
   if (!row) return null;
   return {
     id: row.id,
@@ -46,7 +46,10 @@ export function validateFeedbackInput({
   if ((verdict === 'PARTIAL' || verdict === 'INCORRECT') && !cause) {
     throw new AppError(400, 'Укажите реальную причину для оценки «частично» или «неверно»', 'BAD_REQUEST');
   }
-  let amount = null;
+  if (!verdict && !works && repairAmountMinor == null && !workOrderNumber && !repairCompletedAt) {
+    throw new AppError(400, 'Укажите оценку диагноза или итог ремонта', 'BAD_REQUEST');
+  }
+  let amount: any = null;
   if (repairAmountMinor != null && repairAmountMinor !== '') {
     const parsed = Number(repairAmountMinor);
     if (!Number.isFinite(parsed) || parsed < 0) {
@@ -54,7 +57,7 @@ export function validateFeedbackInput({
     }
     amount = Math.round(parsed);
   }
-  let repairDate = null;
+  let repairDate: any = null;
   if (repairCompletedAt) {
     const d = new Date(repairCompletedAt);
     if (Number.isNaN(d.getTime())) {
@@ -62,7 +65,7 @@ export function validateFeedbackInput({
     }
     repairDate = d;
   }
-  let mileage = null;
+  let mileage: any = null;
   if (repairMileageKm != null && repairMileageKm !== '') {
     const parsed = Number(repairMileageKm);
     if (!Number.isFinite(parsed) || parsed < 0 || parsed > 2_000_000) {
@@ -90,7 +93,7 @@ export function validateFeedbackInput({
   };
 }
 
-export async function upsertFeedbackForRequest(requestId, managerId, input) {
+export async function upsertFeedbackForRequest(requestId: any, managerId: any, input: any) {
   const data = validateFeedbackInput(input);
   const sr = await prisma.serviceRequest.findUnique({
     where: { id: requestId },
@@ -115,7 +118,7 @@ export async function upsertFeedbackForRequest(requestId, managerId, input) {
     create: {
       sessionId: sr.consultationSessionId,
       managerId,
-      verdict: data.verdict,
+      verdict: data.verdict ?? null,
       actualCause: data.actualCause,
       worksDone: data.worksDone,
       repairAmountMinor: data.repairAmountMinor,
@@ -124,8 +127,8 @@ export async function upsertFeedbackForRequest(requestId, managerId, input) {
     },
     update: {
       managerId,
-      verdict: data.verdict,
-      actualCause: data.actualCause,
+      ...(data.verdict ? { verdict: data.verdict } : {}),
+      ...(data.actualCause ? { actualCause: data.actualCause } : {}),
       worksDone: data.worksDone,
       repairAmountMinor: data.repairAmountMinor,
       workOrderNumber: data.workOrderNumber,
@@ -176,7 +179,7 @@ export async function upsertFeedbackForRequest(requestId, managerId, input) {
   };
 }
 
-export async function getFeedbackForRequest(requestId) {
+export async function getFeedbackForRequest(requestId: any) {
   const sr = await prisma.serviceRequest.findUnique({
     where: { id: requestId },
     select: { consultationSessionId: true },
@@ -192,7 +195,7 @@ export async function getFeedbackForRequest(requestId) {
   return serializeFeedback(row);
 }
 
-function resolveCategoryName(row) {
+function resolveCategoryName(row: any) {
   const embeddingCategory = row.session?.caseEmbedding?.symptomCategory;
   if (embeddingCategory) return String(embeddingCategory);
   const serviceCategory = row.session?.serviceCategory?.name;
@@ -200,11 +203,11 @@ function resolveCategoryName(row) {
   return 'Без категории';
 }
 
-export function buildAiFeedbackReport(rows, { days = 7 }: any = {}) {
+export function buildAiFeedbackReport(rows: any, { days = 7 }: any = {}) {
   const total = rows.length;
   const byVerdict = { CORRECT: 0, PARTIAL: 0, INCORRECT: 0 };
   for (const row of rows) {
-    if (byVerdict[row.verdict] != null) byVerdict[row.verdict] += 1;
+    if ((byVerdict as any)[row.verdict] != null) (byVerdict as any)[row.verdict] += 1;
   }
 
   const accuracyPercent = total ? Math.round((byVerdict.CORRECT / total) * 100) : 0;
@@ -257,8 +260,9 @@ export function buildAiFeedbackReport(rows, { days = 7 }: any = {}) {
     byVerdict,
     topMisdiagnoses,
     topErrorCategories,
-    recent: rows.slice(0, 20).map((row) => ({
+    recent: rows.slice(0, 20).map((row: any) => ({
       id: row.id,
+      requestId: row.session?.serviceRequest?.id || null,
       verdict: row.verdict,
       actualCause: row.actualCause,
       worksDone: row.worksDone,
@@ -270,7 +274,7 @@ export function buildAiFeedbackReport(rows, { days = 7 }: any = {}) {
   };
 }
 
-export function buildAiFeedbackCsv(report) {
+export function buildAiFeedbackCsv(report: any) {
   const lines = ['metric,value'];
   lines.push(`period_days,${report.periodDays}`);
   lines.push(`total_feedback,${report.totalFeedback}`);
@@ -280,10 +284,10 @@ export function buildAiFeedbackCsv(report) {
   lines.push(`verdict_partial,${report.byVerdict.PARTIAL}`);
   lines.push(`verdict_incorrect,${report.byVerdict.INCORRECT}`);
 
-  report.topMisdiagnoses.forEach((row, index) => {
+  report.topMisdiagnoses.forEach((row: any, index: any) => {
     lines.push(`top_misdiagnosis_${index + 1},${csvEscape(row.actualCause)} (${row.count})`);
   });
-  report.topErrorCategories.forEach((row, index) => {
+  report.topErrorCategories.forEach((row: any, index: any) => {
     lines.push(
       `top_error_category_${index + 1},${csvEscape(row.category)} errors=${row.incorrect + row.partial} total=${row.total}`,
     );
@@ -291,7 +295,7 @@ export function buildAiFeedbackCsv(report) {
   return lines.join('\n');
 }
 
-function csvEscape(value) {
+function csvEscape(value: any) {
   return String(value || '')
     .replace(/"/g, '""')
     .replace(/\n/g, ' ');
@@ -303,7 +307,18 @@ export async function getAiFeedbackReport({ days = 7 }: any = {}) {
   since.setDate(since.getDate() - periodDays);
 
   const rows = await prisma.consultationFeedback.findMany({
-    where: { createdAt: { gte: since } },
+    where: {
+      createdAt: { gte: since },
+      verdict: { not: null },
+      session: {
+        NOT: {
+          OR: [
+            { flowState: { path: ['source'], equals: 'manual_intake' } },
+            { flowState: { path: ['source'], equals: 'contact_form' } },
+          ],
+        },
+      },
+    },
     include: {
       manager: { select: { id: true, fullName: true } },
       session: {
@@ -311,6 +326,7 @@ export async function getAiFeedbackReport({ days = 7 }: any = {}) {
           extracted: true,
           serviceCategory: { select: { name: true } },
           caseEmbedding: { select: { symptomCategory: true } },
+          serviceRequest: { select: { id: true } },
         },
       },
     },
@@ -328,7 +344,7 @@ export async function getAiFeedbackCsv({ days = 7 }: any = {}) {
 const FEW_SHOT_VERDICTS = new Set(['CORRECT', 'PARTIAL', 'INCORRECT']);
 
 /** Structured few-shot only: no manager free text (actualCause / worksDone) and no client symptoms. */
-export function formatFewShotExample(row) {
+export function formatFewShotExample(row: any) {
   const extracted = row.session?.extracted;
   const vehicle = [extracted?.make, extracted?.model]
     .map((part) => sanitizeUntrustedPromptText(part, 40))
@@ -343,7 +359,7 @@ export function formatFewShotExample(row) {
   return { verdict, vehicle, category };
 }
 
-export async function getConfirmedFewShotExamples(limit = undefined) {
+export async function getConfirmedFewShotExamples(limit?: number) {
   const env = getEnv();
   if (!env.CONSULTATION_FEEDBACK_FEW_SHOT_ENABLED) return [];
 

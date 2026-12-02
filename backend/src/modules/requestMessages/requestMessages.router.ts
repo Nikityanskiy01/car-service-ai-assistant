@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { authJwt } from '../../middleware/authJwt.js';
 import { asyncHandler } from '../../middleware/asyncHandler.js';
-import { validateBody } from '../../middleware/validate.js';
+import { validateBody, validateQuery } from '../../middleware/validate.js';
 import { contentDisposition, isInlineSafeImage } from '../../lib/fileMagic.js';
 import * as requestMessagesService from './requestMessages.service.js';
 
@@ -10,6 +10,10 @@ const attachmentSchema = z.object({
   fileName: z.string().min(1).max(200),
   mimeType: z.string().min(3).max(120),
   contentBase64: z.string().min(1).max(6_000_000),
+});
+
+const listQuerySchema = z.object({
+  markRead: z.enum(['1', 'true', '0', 'false']).optional(),
 });
 
 const postSchema = z
@@ -21,7 +25,7 @@ const postSchema = z
     message: 'Укажите текст или прикрепите файл',
   });
 
-function serializeMessage(m) {
+function serializeMessage(m: any) {
   return {
     id: m.id,
     body: m.body,
@@ -37,8 +41,10 @@ requestMessagesRouter.use(authJwt);
 
 requestMessagesRouter.get(
   '/',
+  validateQuery(listQuerySchema),
   asyncHandler(async (req, res) => {
-    const list = await requestMessagesService.listMessages(req.params.requestId, req.user);
+    const markRead = req.validatedQuery.markRead === '1' || req.validatedQuery.markRead === 'true';
+    const list = await requestMessagesService.listMessages(req.params.requestId, req.user!, { markRead });
     res.json(list.map(serializeMessage));
   }),
 );
@@ -49,7 +55,7 @@ requestMessagesRouter.post(
   asyncHandler(async (req, res) => {
     const m = await requestMessagesService.postMessage(
       req.params.requestId,
-      req.user,
+      req.user!,
       req.validatedBody,
     );
     res.status(201).json(serializeMessage(m));
@@ -63,7 +69,7 @@ requestMessagesRouter.get(
       req.params.requestId,
       req.params.messageId,
       req.params.attachmentId,
-      req.user,
+      req.user!,
     );
     res.setHeader('Content-Type', file.mimeType);
     res.setHeader('Content-Disposition', contentDisposition(file.fileName, { inline: isInlineSafeImage(file.mimeType) }));

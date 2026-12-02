@@ -72,6 +72,7 @@ export function ClientOnboarding({ open, onClose }: Props) {
   if (!open) return null;
 
   const current = STEPS[step];
+  if (!current) return null;
   const Icon = current.icon;
   const isFirst = step === 0;
   const isLast = step === STEPS.length - 1;

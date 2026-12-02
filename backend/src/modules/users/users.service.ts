@@ -29,7 +29,7 @@ const USER_SELECT = {
   telegramChatId: true,
 };
 
-function toPublic(u) {
+function toPublic(u: any) {
   return {
     id: u.id,
     email: u.email,
@@ -49,7 +49,7 @@ function toPublic(u) {
   };
 }
 
-export async function getMe(userId) {
+export async function getMe(userId: string) {
   const u = await prisma.user.findUnique({
     where: { id: userId },
     select: USER_SELECT,
@@ -58,7 +58,7 @@ export async function getMe(userId) {
   return toPublic(u);
 }
 
-export async function patchMe(userId, data) {
+export async function patchMe(userId: string, data: any) {
   const current = await prisma.user.findUnique({
     where: { id: userId },
     select: { phone: true, phoneVerifiedAt: true },
@@ -107,7 +107,7 @@ export async function patchMe(userId, data) {
   return toPublic(u);
 }
 
-export async function uploadAvatar(userId, { mimeType, contentBase64 }: any) {
+export async function uploadAvatar(userId: string, { mimeType, contentBase64 }: any) {
   const parsed = validateAvatarInput({ mimeType, contentBase64 });
   const current = await prisma.user.findUnique({
     where: { id: userId },
@@ -132,7 +132,7 @@ export async function uploadAvatar(userId, { mimeType, contentBase64 }: any) {
   }
 }
 
-export async function removeAvatar(userId) {
+export async function removeAvatar(userId: string) {
   const current = await prisma.user.findUnique({
     where: { id: userId },
     select: { avatarUrl: true },
@@ -149,7 +149,7 @@ export async function removeAvatar(userId) {
   return toPublic(u);
 }
 
-export async function getAvatar(userId) {
+export async function getAvatar(userId: string) {
   const u = await prisma.user.findUnique({
     where: { id: userId },
     select: { avatarUrl: true },
@@ -159,7 +159,7 @@ export async function getAvatar(userId) {
   return { buffer, mimeType: avatarMimeFromKey(u.avatarUrl) };
 }
 
-export async function getMeSummary(userId) {
+export async function getMeSummary(userId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new AppError(404, 'Запрошенные данные не найдены.', 'NOT_FOUND');
 

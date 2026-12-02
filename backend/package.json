@@ -30,6 +30,7 @@
     "db:push": "prisma db push",
     "db:seed": "node prisma/seed.js",
     "db:seed:demo": "tsx prisma/seed.demo.js",
+    "db:seed:workdesk-fixtures": "node prisma/seed.workdesk-fixtures.js",
     "db:seed:inbox": "node prisma/seed.inbox.demo.js",
     "db:bootstrap:prod": "node scripts/bootstrap-prod-users.mjs",
     "db:studio": "prisma studio",

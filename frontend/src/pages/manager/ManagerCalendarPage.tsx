@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { CalendarPlus, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { getCachedUser } from '../../api/client';
-import { listBookings } from '../../api/dashboard';
+import { listStaffBookings } from '../../api/dashboard';
 import {
   BookingCalendar,
   BookingCalendarLegend,
   BookingEventCard,
 } from '../../components/requests/BookingCalendar';
 import { BookingDrawer } from '../../components/requests/BookingDrawer';
+import { AssignBookingDrawer } from '../../components/requests/AssignBookingDrawer';
 import { Button } from '../../components/ui/Button';
 import { managerZonePaths } from '../../config/managerPaths';
 import { HintTooltip } from '../../components/manager/help/HintLabel';
-import { useDashboardPolling } from '../../hooks/useDashboardPolling';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import {
   addDays,
@@ -22,6 +23,7 @@ import {
   isSameLocalDay,
   startOfLocalDay,
 } from '../../lib/calendarDays';
+import { useProductConfig } from '../../config/ProductConfigProvider';
 import type { ServiceBooking } from '../../types/dashboard';
 
 type ManagerCalendarPageProps = {
@@ -54,32 +56,56 @@ export function ManagerCalendarPage({ adminZone = false }: ManagerCalendarPagePr
   });
 
   const paths = managerZonePaths(adminZone);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [bookings, setBookings] = useState<ServiceBooking[]>([]);
-  const [view, setView] = useState<CalendarView>('week');
+  const { serviceBays } = useProductConfig();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [selected, setSelected] = useState<ServiceBooking | null>(null);
-  const [calendarFilter, setCalendarFilter] = useState<CalendarFilter>('all');
-  const [rangeStart, setRangeStart] = useState(() => startOfLocalDay(new Date()));
+  const [createOpen, setCreateOpen] = useState(searchParams.get('create') === '1');
   const managerId = getCachedUser()?.id;
 
-  const load = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
-    setError(null);
-    try {
-      setBookings(await listBookings());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось загрузить записи');
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  }, []);
+  const view = (searchParams.get('view') as CalendarView | null) || (typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches ? 'day' : 'week');
+  const calendarFilter = (searchParams.get('filter') as CalendarFilter | null) || 'all';
+  const dateParam = searchParams.get('date');
+  const [rangeStart, setRangeStart] = useState(() =>
+    dateParam ? startOfLocalDay(new Date(`${dateParam}T00:00:00`)) : startOfLocalDay(new Date()),
+  );
+
+  const bookingsQuery = useQuery({
+    queryKey: ['manager-bookings'],
+    queryFn: listStaffBookings,
+    refetchInterval: 90_000,
+    refetchIntervalInBackground: false,
+  });
+  const bookings = bookingsQuery.data ?? [];
+  const loading = bookingsQuery.isPending && !bookingsQuery.data;
+  const error = bookingsQuery.error instanceof Error ? bookingsQuery.error.message : null;
+
+  const load = useCallback(async () => {
+    await bookingsQuery.refetch();
+  }, [bookingsQuery]);
+
+  function patchCalendar(next: { view?: CalendarView; filter?: CalendarFilter; date?: string; create?: string }) {
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current);
+        if (next.view) params.set('view', next.view);
+        if (next.filter) params.set('filter', next.filter);
+        if (next.date) params.set('date', next.date);
+        if (next.create === '1') params.set('create', '1');
+        if (next.create === '') params.delete('create');
+        return params;
+      },
+      { replace: true },
+    );
+  }
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (searchParams.get('create') === '1') setCreateOpen(true);
+  }, [searchParams]);
 
-  useDashboardPolling(() => void load(true), 90_000);
+  useEffect(() => {
+    patchCalendar({ view, date: isoDay(rangeStart), filter: calendarFilter });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const today = startOfLocalDay(new Date());
   const rangeDays = view === 'day' ? 1 : 7;
@@ -125,24 +151,29 @@ export function ManagerCalendarPage({ adminZone = false }: ManagerCalendarPagePr
     return map;
   }, [filteredBookings]);
 
-  const capacityMax = Math.max(...Array.from(capacityByDay.values()), 1);
+  const dayCapacity = serviceBays * 12;
 
   function applyUpdatedBooking(updated: ServiceBooking) {
-    setBookings((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
     setSelected(updated);
+    void load();
   }
 
   function shiftRange(amount: number) {
-    setRangeStart((prev) => addDays(prev, amount));
+    const next = addDays(rangeStart, amount);
+    setRangeStart(next);
+    patchCalendar({ date: isoDay(next) });
   }
 
   function goToday() {
-    setRangeStart(startOfLocalDay(new Date()));
+    const todayStart = startOfLocalDay(new Date());
+    setRangeStart(todayStart);
+    patchCalendar({ date: isoDay(todayStart), view: 'day', filter: calendarFilter === 'today' ? 'today' : calendarFilter });
   }
 
   function openDay(date: Date) {
-    setRangeStart(startOfLocalDay(date));
-    setView('day');
+    const next = startOfLocalDay(date);
+    setRangeStart(next);
+    patchCalendar({ view: 'day', date: isoDay(next) });
   }
 
   function scrollToDay(date: Date) {
@@ -158,10 +189,17 @@ export function ManagerCalendarPage({ adminZone = false }: ManagerCalendarPagePr
             <RefreshCw size={16} />
             Обновить
           </Button>
-          <Link className="btn btn-primary" to="/booking">
+          <Button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              setCreateOpen(true);
+              patchCalendar({ create: '1' });
+            }}
+          >
             <CalendarPlus size={16} />
             Создать запись
-          </Link>
+          </Button>
         </div>
       </div>
 
@@ -206,7 +244,15 @@ export function ManagerCalendarPage({ adminZone = false }: ManagerCalendarPagePr
                     type="button"
                     className={`queue-status-pill${calendarFilter === item.id ? ' is-active' : ''}`}
                     aria-pressed={calendarFilter === item.id}
-                    onClick={() => setCalendarFilter(item.id)}
+                    onClick={() => {
+                      if (item.id === 'today') {
+                        const todayStart = startOfLocalDay(new Date());
+                        setRangeStart(todayStart);
+                        patchCalendar({ filter: 'today', view: 'day', date: isoDay(todayStart) });
+                        return;
+                      }
+                      patchCalendar({ filter: item.id });
+                    }}
                   >
                     {item.label}
                   </button>
@@ -220,7 +266,7 @@ export function ManagerCalendarPage({ adminZone = false }: ManagerCalendarPagePr
                   type="button"
                   className={`queue-status-pill${view === item.id ? ' is-active' : ''}`}
                   aria-pressed={view === item.id}
-                  onClick={() => setView(item.id)}
+                  onClick={() => patchCalendar({ view: item.id })}
                 >
                   {item.label}
                 </button>
@@ -266,13 +312,13 @@ export function ManagerCalendarPage({ adminZone = false }: ManagerCalendarPagePr
                   <HintTooltip hint="Высокий столбик — плотный день. Нажмите день, чтобы прокрутить сетку.">
                     <h4>Загрузка на 7 дней</h4>
                   </HintTooltip>
-                  <span className="muted tnum">пик: {capacityMax}</span>
+                  <span className="muted tnum">ёмкость: {serviceBays} {serviceBays === 1 ? 'пост' : 'поста'} × 12 ч</span>
                 </header>
                 <div className="booking-capacity-row">
                   {weekDays.map((day) => {
                     const key = isoDay(day);
                     const count = capacityByDay.get(key) || 0;
-                    const pct = Math.round((count / capacityMax) * 100);
+                    const pct = Math.min(100, Math.round((count / dayCapacity) * 100));
                     const todayBar = isSameLocalDay(day, today);
                     return (
                       <button
@@ -344,6 +390,19 @@ export function ManagerCalendarPage({ adminZone = false }: ManagerCalendarPagePr
         onUpdated={applyUpdatedBooking}
         showAudit={adminZone}
         requestBasePath={paths.requests}
+      />
+      <AssignBookingDrawer
+        open={createOpen}
+        request={null}
+        onClose={() => {
+          setCreateOpen(false);
+          patchCalendar({ create: '' });
+        }}
+        onCreated={() => {
+          setCreateOpen(false);
+          patchCalendar({ create: '' });
+          void load();
+        }}
       />
     </div>
   );

@@ -1,94 +1,67 @@
 import { describe, expect, it } from 'vitest';
-import { buildRequestHistoryEvents, formatExtractedFields, formatMileageKm, formatRuEventCount } from './managerRequestHelpers';
+import { attentionScore, matchesOwner, requestNeedsFeedback } from './managerRequestHelpers';
+import type { AttentionItem } from './managerRequestHelpers';
+import type { ServiceRequest } from '../types/serviceRequest';
 
-describe('formatExtractedFields', () => {
-  it('hides technical keys such as sessionId', () => {
-    const fields = formatExtractedFields({
-      sessionId: 'bd458d25-0aa1-47f5-afa5-e26edfc88c86',
-      id: 'should-hide',
-      make: 'Skoda',
-      model: 'Octavia',
-      year: 2016,
-      mileage: 154000,
-      symptoms: 'Рывки АКПП на 2-3',
-      problemConditions: 'Городской цикл, прогретая коробка',
-      unknownDump: 'raw',
-    });
+function request(source?: string): ServiceRequest {
+  const flowState = {
+    source,
+    diagnosis: source ? { status: 'NOT_APPLICABLE' as const } : { urgency: 'high' as const },
+  };
+  return {
+    id: 'r1',
+    status: 'COMPLETED',
+    version: 1,
+    createdAt: new Date(Date.now() - 48 * 3600_000).toISOString(),
+    consultationSession: {
+      flowState: flowState as NonNullable<ServiceRequest['consultationSession']>['flowState'],
+    },
+  };
+}
 
-    expect(fields.map((field) => field.key)).toEqual([
-      'make',
-      'model',
-      'year',
-      'mileage',
-      'symptoms',
-      'problemConditions',
-    ]);
-    expect(fields.find((field) => field.key === 'mileage')?.value).toMatch(/154[\s\u00a0]000 км/);
+describe('requestNeedsFeedback', () => {
+  it('не считает ручной приём кандидатом на оценку диагностики ИИ', () => {
+    expect(requestNeedsFeedback(request('manual_intake'))).toBe(false);
+    expect(requestNeedsFeedback(request('contact_form'))).toBe(false);
   });
 
-  it('omits fields already shown elsewhere on the request card', () => {
-    const fields = formatExtractedFields(
-      {
-        make: 'Skoda',
-        problemConditions: 'Городской цикл, прогретая коробка',
-        obdCodes: 'P0741',
-      },
-      { omit: ['make', 'model', 'year', 'mileage', 'symptoms'] },
+  it('оставляет консультацию ИИ без оценки в очереди оценки', () => {
+    expect(requestNeedsFeedback(request())).toBe(true);
+  });
+});
+
+function item(partial: Partial<AttentionItem>): AttentionItem {
+  return {
+    id: partial.id || 'a',
+    title: 'Запись',
+    reason: '',
+    to: '/requests/a',
+    priority: 0,
+    kind: 'request',
+    ...partial,
+  };
+}
+
+describe('очередь стола', () => {
+  it('держит критичную и просроченную заявку выше свежего обращения с сайта', () => {
+    const critical = item({ kind: 'sla', urgency: 'critical', status: 'NEW' });
+    const overdue = item({ kind: 'sla', urgency: 'low', status: 'IN_PROGRESS' });
+    const freshContact = item({ kind: 'contact', status: 'NEW' });
+    expect(attentionScore(critical)).toBeGreaterThan(attentionScore(freshContact));
+    expect(attentionScore(overdue)).toBeGreaterThan(attentionScore(freshContact));
+    expect(attentionScore(item({ urgency: 'high', historical: true, status: 'NEW' }))).toBeGreaterThan(
+      attentionScore(freshContact),
     );
-
-    expect(fields.map((field) => field.key)).toEqual(['problemConditions', 'obdCodes']);
   });
-});
 
-describe('formatMileageKm', () => {
-  it('formats a numeric mileage with grouping', () => {
-    expect(formatMileageKm(154000)).toMatch(/154[\s\u00a0]000 км/);
-  });
-});
-
-describe('formatRuEventCount', () => {
-  it('picks the Russian plural form', () => {
-    expect(formatRuEventCount(1)).toBe('1 событие');
-    expect(formatRuEventCount(2)).toBe('2 события');
-    expect(formatRuEventCount(5)).toBe('5 событий');
-    expect(formatRuEventCount(11)).toBe('11 событий');
-    expect(formatRuEventCount(21)).toBe('21 событие');
-  });
-});
-
-describe('buildRequestHistoryEvents', () => {
-  it('sorts events newest first and labels message authors', () => {
-    const events = buildRequestHistoryEvents({
-      createdAt: '2026-08-16T16:00:00.000Z',
-      statusHistory: [
-        {
-          id: 'st-1',
-          fromStatus: 'NEW',
-          toStatus: 'IN_PROGRESS',
-          createdAt: '2026-08-16T16:10:00.000Z',
-          actor: { fullName: 'Иван Петров' },
-        },
-      ],
-      messages: [
-        {
-          id: 'm-1',
-          createdAt: '2026-08-16T16:12:00.000Z',
-          author: { fullName: 'Клиент', role: 'CLIENT' },
-        },
-      ],
-      feedbackUpdatedAt: '2026-08-16T16:20:00.000Z',
-      succeededJobs: [{ id: 'job-1', updatedAt: '2026-08-16T16:30:00.000Z' }],
-    });
-
-    expect(events.map((event) => event.kind)).toEqual([
-      'crm',
-      'feedback',
-      'message',
-      'status',
-      'created',
-    ]);
-    expect(events.find((event) => event.kind === 'message')?.title).toBe('Сообщение от клиента');
-    expect(events.find((event) => event.kind === 'status')?.title).toBe('Статус: В работе');
-    expect(events.find((event) => event.kind === 'status')?.detail).toContain('было Новая');
+  it('фильтрует мои заявки и заявки без ответственного', () => {
+    const mine = item({ assigneeId: 'manager-1' });
+    const other = item({ assigneeId: 'manager-2' });
+    const open = item({});
+    expect(matchesOwner(mine, 'mine', 'manager-1')).toBe(true);
+    expect(matchesOwner(other, 'mine', 'manager-1')).toBe(false);
+    expect(matchesOwner(open, 'unassigned', 'manager-1')).toBe(true);
+    expect(matchesOwner(mine, 'unassigned', 'manager-1')).toBe(false);
+    expect(matchesOwner(other, 'all', 'manager-1')).toBe(true);
   });
 });

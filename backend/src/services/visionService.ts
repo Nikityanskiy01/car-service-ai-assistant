@@ -5,11 +5,11 @@ const VISION_PROMPT =
   'Ты помощник автосервиса. Опиши только то, что видно на фото автомобиля или узла (тормоза, двигатель, лампы, утечки). ' +
   'Коротко: 3–6 пунктов на русском. Не ставь окончательный диагноз. Если фото не про автомобиль — так и скажи.';
 
-function resolveOllamaBaseUrl(raw) {
+function resolveOllamaBaseUrl(raw: any) {
   return raw.replace(/\/v1\/?$/, '').replace(/\/$/, '');
 }
 
-function resolveOpenAiBaseUrl(raw) {
+function resolveOpenAiBaseUrl(raw: any) {
   return raw.replace(/\/$/, '');
 }
 
@@ -17,7 +17,7 @@ function resolveOpenAiBaseUrl(raw) {
  * @param mimeType
  * @param base64
  */
-function toDataUrl(mimeType, base64) {
+function toDataUrl(mimeType: any, base64: any) {
   return `data:${mimeType};base64,${base64}`;
 }
 
@@ -28,7 +28,7 @@ export async function analyzeVehiclePhoto({ mimeType, imageBase64 }: any) {
   const env = getEnv();
   if (!env.LLM_ENABLED) {
     return {
-      observations: [],
+      observations: ([] as any),
       summary: 'Анализ фото недоступен: модуль ИИ отключён.',
       analysis_available: false,
     };
@@ -105,7 +105,7 @@ export async function analyzeVehiclePhoto({ mimeType, imageBase64 }: any) {
 /**
  * @param text
  */
-function normalizeVisionText(text) {
+function normalizeVisionText(text: any) {
   const lines = String(text || '')
     .split(/\n+/)
     .map((x) => x.replace(/^[-*•\d.)]+\s*/, '').trim())

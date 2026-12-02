@@ -4,7 +4,7 @@ import { escapeHtml } from '../htmlEscape.js';
 import { logger } from '../logger.js';
 
 /** @type */
-let lastTestOutbound = null;
+let lastTestOutbound: any = null;
 
 export function getLastTestEmail() {
   return lastTestOutbound;
@@ -15,7 +15,7 @@ export function clearLastTestEmail() {
 }
 
 /** @param mail */
-export function extractVerificationCodeFromEmail(mail) {
+export function extractVerificationCodeFromEmail(mail: any) {
   const source = `${mail?.text || ''}\n${mail?.html || ''}`;
   const match =
     source.match(/(?:код|code)[^\d]{0,40}(\d{6})/i) ?? source.match(/>(\d{6})</) ?? source.match(/\b(\d{6})\b/);
@@ -46,7 +46,7 @@ function createTransport() {
 /**
  * @param payload
  */
-export async function sendMail(payload) {
+export async function sendMail(payload: any) {
   const env = getEnv();
 
   if (env.NODE_ENV === 'test') {

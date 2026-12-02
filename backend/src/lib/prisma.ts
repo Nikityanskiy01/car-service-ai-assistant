@@ -4,7 +4,8 @@ const globalForPrisma = globalThis as typeof globalThis & { prisma?: PrismaClien
 
 function withConnectionLimit(url: string) {
   if (!url || /[?&]connection_limit=/.test(url)) return url;
-  return `${url}${url.includes('?') ? '&' : '?'}connection_limit=15`;
+  const limit = /(?:^|[?&])pgbouncer=true(?:&|$)/.test(url) ? 5 : 15;
+  return `${url}${url.includes('?') ? '&' : '?'}connection_limit=${limit}`;
 }
 
 function createPrisma() {

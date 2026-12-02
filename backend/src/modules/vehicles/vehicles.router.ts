@@ -36,7 +36,7 @@ vehiclesRouter.use(authJwt, requireRole('CLIENT'));
 vehiclesRouter.get(
   '/',
   asyncHandler(async (req, res) => {
-    const vehicles = await vehiclesService.listVehicles(req.user.id);
+    const vehicles = await vehiclesService.listVehicles(req.user!.id);
     res.json(vehicles);
   }),
 );
@@ -44,7 +44,7 @@ vehiclesRouter.get(
 vehiclesRouter.get(
   '/:vehicleId/photo',
   asyncHandler(async (req, res) => {
-    const file = await vehiclesService.getVehiclePhoto(req.user.id, req.params.vehicleId);
+    const file = await vehiclesService.getVehiclePhoto(req.user!.id, req.params.vehicleId ?? '');
     res.setHeader('Content-Type', file.mimeType);
     res.setHeader('Cache-Control', 'private, max-age=3600');
     res.send(file.buffer);
@@ -56,8 +56,8 @@ vehiclesRouter.post(
   validateBody(photoSchema),
   asyncHandler(async (req, res) => {
     const vehicle = await vehiclesService.uploadVehiclePhoto(
-      req.user.id,
-      req.params.vehicleId,
+      req.user!.id,
+      req.params.vehicleId ?? '',
       req.validatedBody,
     );
     res.json(vehicle);
@@ -67,7 +67,7 @@ vehiclesRouter.post(
 vehiclesRouter.delete(
   '/:vehicleId/photo',
   asyncHandler(async (req, res) => {
-    const vehicle = await vehiclesService.removeVehiclePhoto(req.user.id, req.params.vehicleId);
+    const vehicle = await vehiclesService.removeVehiclePhoto(req.user!.id, req.params.vehicleId ?? '');
     res.json(vehicle);
   }),
 );
@@ -75,7 +75,7 @@ vehiclesRouter.delete(
 vehiclesRouter.get(
   '/:vehicleId',
   asyncHandler(async (req, res) => {
-    const vehicle = await vehiclesService.getVehicle(req.user.id, req.params.vehicleId);
+    const vehicle = await vehiclesService.getVehicle(req.user!.id, req.params.vehicleId ?? '');
     res.json(vehicle);
   }),
 );
@@ -84,7 +84,7 @@ vehiclesRouter.post(
   '/',
   validateBody(createSchema),
   asyncHandler(async (req, res) => {
-    const vehicle = await vehiclesService.createVehicle(req.user.id, req.validatedBody);
+    const vehicle = await vehiclesService.createVehicle(req.user!.id, req.validatedBody);
     res.status(201).json(vehicle);
   }),
 );
@@ -94,8 +94,8 @@ vehiclesRouter.patch(
   validateBody(updateSchema),
   asyncHandler(async (req, res) => {
     const vehicle = await vehiclesService.updateVehicle(
-      req.user.id,
-      req.params.vehicleId,
+      req.user!.id,
+      req.params.vehicleId ?? '',
       req.validatedBody,
     );
     res.json(vehicle);
@@ -105,7 +105,7 @@ vehiclesRouter.patch(
 vehiclesRouter.delete(
   '/:vehicleId',
   asyncHandler(async (req, res) => {
-    await vehiclesService.deleteVehicle(req.user.id, req.params.vehicleId);
+    await vehiclesService.deleteVehicle(req.user!.id, req.params.vehicleId ?? '');
     res.status(204).end();
   }),
 );

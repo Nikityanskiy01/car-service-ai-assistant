@@ -4,7 +4,7 @@ const MSK_TZ = 'Europe/Moscow';
  * @param date
  * @returns
  */
-export function getWallClockInTimeZone(date, timeZone = MSK_TZ) {
+export function getWallClockInTimeZone(date: any, timeZone = MSK_TZ) {
   const d = date instanceof Date ? date : new Date(date);
   if (Number.isNaN(d.getTime())) return null;
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -24,7 +24,7 @@ export function getWallClockInTimeZone(date, timeZone = MSK_TZ) {
  * @param date
  * @returns
  */
-export function assertPreferredAtInBookingWindow(date) {
+export function assertPreferredAtInBookingWindow(date: any) {
   const wall = getWallClockInTimeZone(date, MSK_TZ);
   if (!wall) return { ok: false, message: 'Некорректная дата и время' };
   const { hour } = wall;

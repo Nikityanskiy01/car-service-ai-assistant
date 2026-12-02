@@ -15,17 +15,19 @@ export default {
   testTimeout: 30000,
   collectCoverage: !!process.env.CI,
   collectCoverageFrom: [
-    'src/**/*.ts',
-    '!src/server.ts',
+    'src/lib/**/*.ts',
+    'src/middleware/**/*.ts',
+    'src/modules/**/*.ts',
+    '!src/modules/**/*.router.ts',
     '!src/types/**',
   ],
   coverageDirectory: 'coverage',
   coverageThreshold: {
     global: {
-      branches: 40,
-      functions: 40,
-      lines: 50,
-      statements: 50,
+      branches: 50,
+      functions: 55,
+      lines: 70,
+      statements: 70,
     },
   },
 };

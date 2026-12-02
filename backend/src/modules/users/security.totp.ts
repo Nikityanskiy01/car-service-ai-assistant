@@ -67,7 +67,7 @@ async function savePendingSetup(userId: string, payload: PendingTotpSetup) {
 
 async function readPendingSetup(userId: string): Promise<PendingTotpSetup | null> {
   const redis = getRedis();
-  let encoded = null;
+  let encoded: any = null;
   if (redis) {
     encoded = await redis.get(totpSetupKey(userId));
   } else {

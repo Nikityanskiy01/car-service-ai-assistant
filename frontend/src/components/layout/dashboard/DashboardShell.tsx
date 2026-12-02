@@ -6,6 +6,8 @@ import { resolveAdminRouteTitle } from '../../../config/adminRoutes';
 import { adminNavGroups, clientNavItems, managerNavItems } from '../../../config/dashboardNav';
 import { dashboardZoneFor } from '../../../config/dashboardPaths';
 import { useCommandPalette } from '../../../hooks/useCommandPalette';
+import { useManagerNavBadges } from '../../../hooks/useManagerNavBadges';
+import { useManagerLiveEvents } from '../../../hooks/useManagerLiveEvents';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { AdminBreadcrumbs } from '../../admin/AdminBreadcrumbs';
@@ -23,31 +25,34 @@ import { ManagerSidebar } from '../../console/ManagerSidebar';
 import { ManagerTopbar } from '../../console/ManagerTopbar';
 import { Toaster } from '../../console/ui/sonner';
 import { TooltipProvider } from '../../console/ui/tooltip';
-import { useManagerNavBadges } from '../../../hooks/useManagerNavBadges';
+import { useI18n } from '../../../i18n/I18nProvider';
+import type { MessageKey } from '../../../i18n/messages';
 
 export type { DashboardContextValue as DashboardOutletContext } from './dashboardContext';
 
-const routeTitles: Record<string, string> = {
-  '/dashboard/client': 'Кабинет клиента',
-  '/dashboard/client/cases': 'Мои обращения',
-  '/dashboard/client/bookings': 'Мои записи',
-  '/dashboard/client/vehicles': 'Гараж',
-  '/dashboard/client/profile': 'Профиль',
-  '/dashboard/manager': 'Рабочий стол',
-  '/dashboard/manager/profile': 'Профиль',
-  '/dashboard/manager/requests': 'Очередь',
-  '/dashboard/manager/calendar': 'Календарь',
-  '/dashboard/manager/clients': 'Клиенты',
-  '/dashboard/manager/contacts': 'Сообщения с сайта',
-  '/dashboard/manager/ai-quality': 'Качество ИИ',
-  '/dashboard/manager/help': 'Справка',
-  '/dashboard/admin/profile': 'Профиль',
+const routeTitleKeys: Record<string, MessageKey> = {
+  '/dashboard/client': 'dashClientTitle',
+  '/dashboard/client/cases': 'dashClientCases',
+  '/dashboard/client/bookings': 'dashClientBookings',
+  '/dashboard/client/vehicles': 'dashClientVehicles',
+  '/dashboard/client/profile': 'dashClientProfile',
+  '/dashboard/manager': 'dashMgrDesk',
+  '/dashboard/manager/profile': 'dashMgrProfile',
+  '/dashboard/manager/requests': 'dashMgrQueue',
+  '/dashboard/manager/messages': 'dashMgrMessages',
+  '/dashboard/manager/calendar': 'dashMgrCalendar',
+  '/dashboard/manager/clients': 'dashMgrClients',
+  '/dashboard/manager/contacts': 'dashMgrContacts',
+  '/dashboard/manager/ai-quality': 'dashMgrAi',
+  '/dashboard/manager/help': 'dashMgrHelp',
+  '/dashboard/admin/profile': 'profile',
 };
 
 const ADMIN_THEME_INIT_KEY = 'car_service_admin_theme_initialized';
 
 export function DashboardShell() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const location = useLocation();
   const { setMode } = useTheme();
   const commandPalette = useCommandPalette(
@@ -108,24 +113,17 @@ export function DashboardShell() {
   const isManagerUser = user?.role === 'MANAGER' || user?.role === 'ADMINISTRATOR';
   const totpLock = Boolean(user?.totpSetupPending);
 
-  useEffect(() => {
-    if (!isManager || totpLock || !isManagerUser) return;
-    if (!localStorage.getItem(STORAGE_KEYS.managerOnboardingDone)) {
-      setManagerOnboardingOpen(true);
-    }
-  }, [isManager, isManagerUser, totpLock]);
-
   const defaultTitle = useMemo(() => {
-    if (isAdmin) return resolveAdminRouteTitle(location.pathname);
-    const exact = routeTitles[location.pathname];
-    if (exact) return exact;
-    if (location.pathname.includes('/cases/')) return 'Обращение';
-    if (location.pathname.includes('/bookings/')) return 'Детали записи';
-    if (location.pathname.includes('/requests/')) return 'Заявка';
-    if (location.pathname.includes('/integrations/')) return 'Подключение';
-    if (isManager) return 'Кабинет менеджера';
-    return 'Кабинет клиента';
-  }, [location.pathname, isAdmin, isManager]);
+    if (isAdmin) return t(resolveAdminRouteTitle(location.pathname));
+    const exact = routeTitleKeys[location.pathname];
+    if (exact) return t(exact);
+    if (location.pathname.includes('/cases/')) return t('dashClientCase');
+    if (location.pathname.includes('/bookings/')) return t('dashClientBookingDetail');
+    if (location.pathname.includes('/requests/')) return t('dashMgrRequest');
+    if (location.pathname.includes('/integrations/')) return t('dashAdminConnection');
+    if (isManager) return t('dashMgrTitle');
+    return t('dashClientTitle');
+  }, [location.pathname, isAdmin, isManager, t]);
 
   const title = pageTitle || defaultTitle;
   const openManagerHelp = () => setManagerHelpOpen(true);
@@ -141,8 +139,9 @@ export function DashboardShell() {
     !totpLock && isManager && isManagerUser,
     setBadges,
   );
+  useManagerLiveEvents(!totpLock && isManagerUser && (isManager || isAdmin));
   const roleLabel =
-    user?.role === 'ADMINISTRATOR' ? 'Администратор' : user?.role === 'MANAGER' ? 'Менеджер' : 'Клиент';
+    user?.role === 'ADMINISTRATOR' ? t('roleAdmin') : user?.role === 'MANAGER' ? t('roleManager') : t('roleClient');
   const profilePath = `${dashboardZoneFor(location.pathname)}/profile`;
 
   return (
@@ -152,7 +151,7 @@ export function DashboardShell() {
       data-console={isManager ? 'manager' : isAdmin ? 'admin' : undefined}
     >
       <a href="#dashboard-main" className="skip-link">
-        К основному содержимому
+        {t('skipToContent')}
       </a>
       {isClient ? (
         <DashboardSidebar
@@ -185,7 +184,7 @@ export function DashboardShell() {
       <div className="dashboard-shell-main">
         {isManager ? (
           <ManagerTopbar
-            title={totpLock ? 'Защита входа' : title}
+            title={totpLock ? t('totpLockTitle') : title}
             roleLabel={roleLabel}
             profilePath={profilePath}
             onMenuClick={() => setMobileOpen(true)}
@@ -245,7 +244,7 @@ export function DashboardShell() {
           />
         </>
       ) : null}
-      {isManager ? <Toaster /> : null}
+      {isAdmin || isManager ? <Toaster /> : null}
     </div>
     </TooltipProvider>
   );

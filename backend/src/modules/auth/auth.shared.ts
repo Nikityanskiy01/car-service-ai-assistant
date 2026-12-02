@@ -34,10 +34,12 @@ export function generateVerificationCode() {
 }
 
 export function maskEmail(email: string) {
-  const [local, domain] = email.split('@');
-  if (!domain) return '***';
-  if (local.length <= 2) return `${local[0] || '*'}*@${domain}`;
-  return `${local[0]}${'*'.repeat(Math.min(local.length - 2, 4))}${local.slice(-1)}@${domain}`;
+  const parts = email.split('@');
+  const local = parts.at(0);
+  const domain = parts.at(1);
+  if (!domain || local == null) return '***';
+  if (local.length <= 2) return `${local.at(0) || '*'}*@${domain}`;
+  return `${local.at(0)}${'*'.repeat(Math.min(local.length - 2, 4))}${local.at(-1)}@${domain}`;
 }
 
 export function clientRequiresEmailVerification(user: Pick<User, 'role' | 'emailVerifiedAt'>) {
@@ -80,16 +82,16 @@ export async function pruneRefreshSessions(userId: string) {
 /** Повторный вход с того же браузера/IP заменяет старую сессию и убирает скрипты. */
 export async function replaceMatchingDeviceSessions(userId: string, meta: SessionMeta = {}) {
   const incomingUa = meta.userAgent ? String(meta.userAgent).slice(0, 500) : '';
-  const incomingKey = incomingUa ? deviceSessionKey(meta.ip, incomingUa) : null;
+  const incomingKey = incomingUa ? deviceSessionKey(meta.ip || '', incomingUa) : null;
   const live = await prisma.refreshToken.findMany({
     where: { userId, consumedAt: null },
     select: { id: true, ip: true, userAgent: true },
   });
   const staleIds = live
     .filter((row) => {
-      if (isScriptUserAgent(row.userAgent)) return true;
+      if (isScriptUserAgent(row.userAgent || '')) return true;
       if (!incomingKey) return false;
-      return deviceSessionKey(row.ip, row.userAgent) === incomingKey;
+      return deviceSessionKey(row.ip || '', row.userAgent || '') === incomingKey;
     })
     .map((row) => row.id);
   if (!staleIds.length) return;

@@ -1,14 +1,15 @@
 import { getEnv } from '../config/env.js';
+import { isFeatureEnabledSync } from '../modules/featureFlags/featureFlags.service.js';
 
 /** @type */
-const pending = [];
+const pending: any[] = [];
 let active = 0;
 
 function pump() {
   const env = getEnv();
   const limit = Math.max(1, env.DIAGNOSIS_QUEUE_CONCURRENCY);
   while (active < limit && pending.length) {
-    const job = pending.shift();
+    const job: any = pending.shift();
     if (!job) break;
     active += 1;
     Promise.resolve()
@@ -28,7 +29,7 @@ function pump() {
  * @param fn
  * @returns
  */
-export function runDiagnosisQueued(fn) {
+export function runDiagnosisQueued(fn: any) {
   return new Promise((resolve, reject) => {
     pending.push({
       run: fn,
@@ -41,12 +42,13 @@ export function runDiagnosisQueued(fn) {
 
 export function getDiagnosisQueueSnapshot() {
   const env = getEnv();
+  const asyncEnabled = isFeatureEnabledSync('diagnosis_async');
   return {
-    mode: env.REDIS_URL && env.DIAGNOSIS_ASYNC_ENABLED ? 'bullmq' : 'in_memory',
+    mode: env.REDIS_URL && asyncEnabled ? 'bullmq' : 'in_memory',
     concurrency: env.DIAGNOSIS_QUEUE_CONCURRENCY,
     active,
     pending: pending.length,
-    asyncEnabled: env.DIAGNOSIS_ASYNC_ENABLED,
+    asyncEnabled,
   };
 }
 

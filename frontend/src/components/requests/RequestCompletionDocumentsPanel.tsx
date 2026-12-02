@@ -37,7 +37,7 @@ function readFileAsBase64(file: File): Promise<{ fileName: string; mimeType: str
     const reader = new FileReader();
     reader.onload = () => {
       const result = String(reader.result || '');
-      const base64 = result.includes(',') ? result.split(',')[1] : result;
+      const base64 = (result.includes(',') ? result.split(',')[1] : result) ?? result;
       resolve({ fileName: file.name, mimeType: file.type, contentBase64: base64 });
     };
     reader.onerror = () => reject(reader.error);
@@ -73,7 +73,8 @@ export function RequestCompletionDocumentsPanel({ requestId, requestStatus }: Pr
     const input = inputRefs.current[kind];
     if (input) input.value = '';
     if (!fileList?.length) return;
-    const file = fileList[0];
+    const file = fileList.item(0);
+    if (!file) return;
     if (!ALLOWED.has(file.type)) {
       setError('Допустимы JPG, PNG, WEBP, GIF и PDF');
       return;

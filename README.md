@@ -52,6 +52,7 @@ npm run seed:demo
 
 - [Онбординг](docs/ONBOARDING.md)
 - [Архитектура](docs/architecture.md)
+- [Поток ИИ-консультации](docs/ai-consultation-flow.md)
 - [Продукт и роли](docs/product.md)
 - [Каталог фич и стека](docs/FEATURES-AND-STACK.md)
 - [Тестирование](docs/testing.md)

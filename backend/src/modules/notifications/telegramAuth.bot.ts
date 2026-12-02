@@ -4,11 +4,11 @@ import { AppError } from '../../lib/errors.js';
 import { logger } from '../../lib/logger.js';
 
 /** @type */
-let lastTestTelegram = null;
+let lastTestTelegram: any = null;
 /** @type */
-let bot = null;
+let bot: any = null;
 /** @type */
-let cachedInfo = null;
+let cachedInfo: any = null;
 
 export function getLastTestTelegram() {
   return lastTestTelegram;
@@ -18,7 +18,7 @@ export function clearLastTestTelegram() {
   lastTestTelegram = null;
 }
 
-export function extractOtpFromTelegram(payload) {
+export function extractOtpFromTelegram(payload: any) {
   const source = String(payload?.text || '');
   const match = source.match(/\b(\d{6})\b/);
   return match?.[1] ?? null;
@@ -61,7 +61,7 @@ export async function getTelegramBotInfo() {
   }
 }
 
-export async function sendTelegramMessage(chatId, text) {
+export async function sendTelegramMessage(chatId: any, text: any) {
   const env = getEnv();
   if (env.NODE_ENV === 'test') {
     lastTestTelegram = { chatId: String(chatId), text: String(text) };
@@ -79,14 +79,14 @@ export async function sendTelegramMessage(chatId, text) {
   await client.telegram.sendMessage(String(chatId), String(text));
 }
 
-function normalizeLinkCode(raw) {
+function normalizeLinkCode(raw: any) {
   return String(raw || '')
     .trim()
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '');
 }
 
-async function handleLinkCode(ctx, rawCode) {
+async function handleLinkCode(ctx: any, rawCode: any) {
   const code = normalizeLinkCode(rawCode);
   if (code.length < 6) {
     await ctx.reply(

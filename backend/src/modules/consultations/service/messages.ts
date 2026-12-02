@@ -11,7 +11,7 @@ import { assertActorCanPost } from './access.js';
 import { persistConsultationTurn } from './persist.js';
 import { getSessionDetail } from './sessions.js';
 
-export async function postMessage(sessionId, actor, content, onProgress = undefined) {
+export async function postMessage(sessionId: any, actor: any, content: any, onProgress: any = undefined) {
   const trimmed = String(content || '').trim();
   if (!trimmed) throw new AppError(400, 'Введите сообщение.', 'BAD_REQUEST');
 
@@ -80,13 +80,13 @@ export async function postMessage(sessionId, actor, content, onProgress = undefi
   const ai = await buildConsultationState(afterUser, trimmed, onProgress);
   const mergedExtracted = mergeExtracted(
     {
-      make: afterUser.extracted?.make ?? null,
-      model: afterUser.extracted?.model ?? null,
-      year: afterUser.extracted?.year ?? null,
-      mileage: afterUser.extracted?.mileage ?? null,
-      symptoms: afterUser.extracted?.symptoms ?? null,
-      problemConditions: afterUser.extracted?.problemConditions ?? null,
-      obdCodes: afterUser.extracted?.obdCodes ?? null,
+      make: afterUser!.extracted?.make ?? null,
+      model: afterUser!.extracted?.model ?? null,
+      year: afterUser!.extracted?.year ?? null,
+      mileage: afterUser!.extracted?.mileage ?? null,
+      symptoms: afterUser!.extracted?.symptoms ?? null,
+      problemConditions: afterUser!.extracted?.problemConditions ?? null,
+      obdCodes: afterUser!.extracted?.obdCodes ?? null,
     },
     {
       make: ai.extracted_data.car_make,
@@ -113,7 +113,7 @@ export async function postMessage(sessionId, actor, content, onProgress = undefi
         flowState: {
           ...priorFlow,
           ...(ai.flowState ?? {}),
-          diagnosis_job_id: job.id,
+          diagnosis_job_id: job!.id,
           diagnosis_job_status: 'PENDING',
           stage: 'DIAGNOSIS_QUEUED',
         },
@@ -126,7 +126,7 @@ export async function postMessage(sessionId, actor, content, onProgress = undefi
   return getSessionDetail(sessionId, actor);
 }
 
-export async function finalizeDiagnosisForSession(sessionId, diagnosis, payload) {
+export async function finalizeDiagnosisForSession(sessionId: any, diagnosis: any, payload: any) {
   const session = await prisma.consultationSession.findUnique({
     where: { id: sessionId },
     include: { extracted: true, serviceRequest: true },

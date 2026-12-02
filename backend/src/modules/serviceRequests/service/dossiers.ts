@@ -14,9 +14,10 @@ import {
   stripVehicleKeys,
   vehicleHaystack,
 } from './dossiers.helpers.js';
+import { publishManagerEvent } from '../../../lib/liveEvents.js';
 
 export async function listClients(
-  user,
+  user: any,
   { q = '', filter = 'all', sort = 'activity', page = 1, pageSize = 20 } = {},
 ) {
   assertStaff(user);
@@ -135,7 +136,7 @@ export async function listClients(
       pushUniqueVehicle(existing.vehicles, row);
       continue;
     }
-    const vehicles = [];
+    const vehicles: any[] = [];
     pushUniqueVehicle(vehicles, row);
     guests.set(phone, {
       key: `guest:${phone}`,
@@ -186,7 +187,7 @@ export async function listClients(
   return { items: filtered.slice(start, start + take), total, page: pageNum, pageSize: take, counts };
 }
 
-export async function getClientDossier(user, clientId) {
+export async function getClientDossier(user: any, clientId: any) {
   assertStaff(user);
   const profile = await prisma.user.findUnique({
     where: { id: clientId },
@@ -282,7 +283,7 @@ export async function getClientDossier(user, clientId) {
   return { profile, requests, bookings, consultations, serviceRecords, metrics, vehicles };
 }
 
-export async function getGuestDossier(user, phoneRaw) {
+export async function getGuestDossier(user: any, phoneRaw: any) {
   assertStaff(user);
   const phone = normalizePhone(phoneRaw);
   if (!isValidPhoneDigits(phone)) {
@@ -356,5 +357,67 @@ export async function getGuestDossier(user, phoneRaw) {
     nextBookingAt: nextBookingAt(bookings),
   };
 
-  return { profile, requests, bookings, contacts, consultations, serviceRecords: [], metrics, vehicles };
+  return {
+    profile,
+    requests,
+    bookings,
+    contacts,
+    consultations,
+    serviceRecords: [] as any,
+    metrics,
+    vehicles,
+    matchedClient: await prisma.user.findFirst({
+      where: { phone, role: 'CLIENT', blocked: false },
+      select: { id: true, fullName: true, phone: true, email: true },
+    }),
+  };
+}
+
+export async function attachGuestToClient(user: any, phoneRaw: any, clientId: any) {
+  assertStaff(user);
+  const phone = normalizePhone(phoneRaw);
+  if (!isValidPhoneDigits(phone)) {
+    throw new AppError(400, 'Укажите корректный номер телефона', 'BAD_REQUEST');
+  }
+  const client = await prisma.user.findFirst({
+    where: { id: String(clientId), role: 'CLIENT', blocked: false },
+    select: { id: true, fullName: true, phone: true, email: true, phoneVerifiedAt: true },
+  });
+  if (!client) throw new AppError(404, 'Клиент не найден', 'NOT_FOUND');
+  if (!client.phoneVerifiedAt) {
+    throw new AppError(
+      409,
+      'Номер в кабинете клиента не подтверждён. Гостевую историю можно привязать только к подтверждённому телефону.',
+      'PHONE_UNVERIFIED',
+    );
+  }
+  if (normalizePhone(client.phone || '') !== phone) {
+    throw new AppError(400, 'Телефон кабинета не совпадает с номером гостя', 'PHONE_MISMATCH');
+  }
+
+  const [requests, bookings, sessions] = await prisma.$transaction([
+    prisma.serviceRequest.updateMany({
+      where: { guestPhone: phone, clientId: null },
+      data: { clientId: client.id },
+    }),
+    prisma.serviceBooking.updateMany({
+      where: { guestPhone: phone, clientId: null },
+      data: { clientId: client.id },
+    }),
+    prisma.consultationSession.updateMany({
+      where: { guestPhone: phone, clientId: null },
+      data: { clientId: client.id },
+    }),
+  ]);
+
+  publishManagerEvent({ type: 'guest.attached' });
+
+  return {
+    client,
+    attached: {
+      requests: requests.count,
+      bookings: bookings.count,
+      sessions: sessions.count,
+    },
+  };
 }

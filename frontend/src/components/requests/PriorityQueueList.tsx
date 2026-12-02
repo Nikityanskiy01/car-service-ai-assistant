@@ -4,10 +4,9 @@ import { Phone } from 'lucide-react';
 import { toast } from '../../lib/toast';
 import { patchServiceRequestStatus } from '../../api/dashboard';
 import type { AttentionItem } from '../../lib/managerRequestHelpers';
-import { UrgencyBadge } from '../consultation/UrgencyBadge';
+import { formatUrgencyLabel } from '../../lib/labels';
 import { CopyPhoneButton } from '../ui/CopyPhoneButton';
 import { EmptyState } from '../ui/EmptyState';
-import { Button } from '../ui/Button';
 
 type Props = {
   items: AttentionItem[];
@@ -20,8 +19,8 @@ type Props = {
 
 export function PriorityQueueList({
   items,
-  emptyTitle = 'Очередь пуста',
-  emptyDescription = 'Срочных действий сейчас нет.',
+  emptyTitle = 'Сейчас ничего не требует внимания',
+  emptyDescription = 'Новые заявки, сообщения и обращения с сайта появятся здесь.',
   emptyAction,
   onOpenBooking,
   onStatusChanged,
@@ -37,59 +36,68 @@ export function PriorityQueueList({
     setBusyId(item.id);
     try {
       await patchServiceRequestStatus(item.requestId, 'IN_PROGRESS', item.version);
-      toast.success('Заявка в работе', { description: item.title });
+      toast.success('Заявка в работе', { description: item.vehicle || item.customer || item.title });
       onStatusChanged?.();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Не удалось взять заявку в работу');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Не удалось взять заявку в работу');
     } finally {
       setBusyId(null);
     }
   }
 
   return (
-    <ul className="priority-queue-list">
+    <ul className="desk-queue-list">
       {items.map((item) => {
-        const canTake = item.requestId && item.version != null && item.status === 'NEW';
+        const canTake = Boolean(item.requestId && item.version != null && item.status === 'NEW');
         const busy = busyId === item.id;
-        const showUrgency = item.urgency && (item.kind === 'sla' || item.kind === 'request' || item.kind === 'stale');
+        const urgency = formatUrgencyLabel(String(item.urgency || '').toLowerCase());
+        const headline = item.vehicle || item.title;
+        const alreadyGuest = Boolean(item.customer && item.customer.startsWith('Гость'));
+        const role = item.kind === 'contact' ? '' : item.isGuest ? (alreadyGuest ? '' : 'Гость') : 'Клиент';
+        const who = [item.customer, role].filter(Boolean).join(' · ');
         return (
-          <li
-            key={item.id}
-            className={`priority-queue-item kind-${item.kind}${busy ? ' is-busy' : ''}`}
-          >
-            <div>
-              <div className="priority-queue-title-row">
-                {showUrgency ? <UrgencyBadge urgency={item.urgency} /> : null}
-                {item.isGuest ? <span className="muted">гость</span> : null}
-                {!item.isGuest && item.requestId ? <span className="muted">клиент</span> : null}
-                <strong>{item.title}</strong>
-              </div>
-              <p className="priority-queue-reason">{item.reason}</p>
-              {item.meta ? <p className="priority-queue-meta muted">{item.meta}</p> : null}
-            </div>
-            <div className="priority-queue-actions">
-              {item.phone ? (
-                <>
-                  <a className="btn btn-ghost btn-icon" href={`tel:${item.phone}`} aria-label="Позвонить">
-                    <Phone size={16} />
-                  </a>
-                  <CopyPhoneButton phone={item.phone} label="" />
-                </>
+          <li key={item.id} className={`desk-row kind-${item.kind}${busy ? ' is-busy' : ''}`}>
+            <div className="desk-row-main">
+              <strong title={headline}>{headline}</strong>
+              {who && who !== headline ? <p className="desk-row-who">{who}</p> : null}
+              {item.complaint ? (
+                <p className="desk-row-complaint" title={item.complaint}>
+                  {item.complaint}
+                </p>
               ) : null}
+            </div>
+            <div className="desk-row-side">
+              <div className="desk-row-meta">
+                {item.waitLabel ? <span className="desk-row-wait">{item.waitLabel}</span> : null}
+                {urgency ? <span className={`desk-urgency is-${String(item.urgency).toLowerCase()}`}>{urgency}</span> : null}
+                {!urgency && item.marker && item.marker !== headline && item.marker !== 'Ожидает ответа' && item.marker !== 'Нет активности' ? (
+                  <span className="desk-marker">{item.marker}</span>
+                ) : null}
+                {item.createdLabel ? <span className="desk-assignee">{item.createdLabel}</span> : null}
+                {item.assignee ? <span className="desk-assignee">Ведёт {item.assignee}</span> : null}
+              </div>
+            <div className="desk-row-actions">
+              {item.phone ? (
+                <a className="desk-icon" href={`tel:${item.phone}`} aria-label="Позвонить" title="Позвонить">
+                  <Phone size={16} />
+                </a>
+              ) : null}
+              {item.phone ? <CopyPhoneButton phone={item.phone} label="" /> : null}
               {canTake ? (
-                <Button type="button" disabled={busy} onClick={() => void takeToWork(item)}>
-                  В работу
-                </Button>
+                <button type="button" className="desk-take" disabled={busy} onClick={() => void takeToWork(item)}>
+                  {busy ? 'Берём…' : 'В работу'}
+                </button>
               ) : null}
               {item.bookingId && onOpenBooking ? (
-                <Button type="button" variant="secondary" onClick={() => onOpenBooking(item.bookingId!)}>
-                  Запись
-                </Button>
+                <button type="button" className="desk-open" onClick={() => onOpenBooking(item.bookingId!)}>
+                  Открыть
+                </button>
               ) : (
-                <Link className="btn btn-secondary" to={item.to}>
+                <Link className="desk-open" to={item.to}>
                   Открыть
                 </Link>
               )}
+            </div>
             </div>
           </li>
         );

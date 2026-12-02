@@ -9,7 +9,6 @@ import { InlineFeedbackQueue } from '../../components/manager/InlineFeedbackQueu
 import { Alert, AlertDescription, AlertTitle } from '../../components/console/ui/alert';
 import { Button } from '../../components/console/ui/button';
 import { managerZonePaths } from '../../config/managerPaths';
-import { requestNeedsFeedback } from '../../lib/managerRequestHelpers';
 import { usePageMeta } from '../../hooks/usePageMeta';
 
 const paths = managerZonePaths(false);
@@ -78,10 +77,10 @@ export function ManagerAiQualityPage() {
     try {
       const [feedback, requests] = await Promise.all([
         getAiFeedbackReport(days),
-        listServiceRequests({ pageSize: 100, sort: 'createdAt', dir: 'desc' }),
+        listServiceRequests({ feedback: 'pending', pageSize: 40, sort: 'createdAt' }),
       ]);
       setReport(feedback);
-      setPendingItems(requests.items.filter((item) => requestNeedsFeedback(item, 24)));
+      setPendingItems(requests.items);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось загрузить отчёт');
     } finally {
@@ -202,7 +201,7 @@ export function ManagerAiQualityPage() {
               <p>Верный плюс частично: направление было полезным.</p>
             </article>
             <Link
-              to={`${paths.requests}?feedback=none`}
+              to={`${paths.requests}?feedback=pending`}
               className={`ai-quality-stat is-pending ${pendingCount ? 'is-hot' : ''}`}
             >
               <span>Ждут оценки</span>
@@ -222,8 +221,8 @@ export function ManagerAiQualityPage() {
                   items={pendingItems.slice(0, 8)}
                   requestBasePath={paths.requests}
                   onSaved={() => {
-                    void listServiceRequests({ pageSize: 100, sort: 'createdAt', dir: 'desc' }).then((requests) => {
-                      setPendingItems(requests.items.filter((item) => requestNeedsFeedback(item, 24)));
+                    void listServiceRequests({ feedback: 'pending', pageSize: 40, sort: 'createdAt' }).then((requests) => {
+                      setPendingItems(requests.items);
                     });
                   }}
                 />
@@ -272,12 +271,25 @@ export function ManagerAiQualityPage() {
                   <ul className="ai-quality-log">
                     {recentRows.map((row) => (
                       <li key={row.id} className={`is-${row.verdict.toLowerCase()}`}>
-                        <span className="ai-quality-log-verdict">{VERDICT_LABELS[row.verdict] || row.verdict}</span>
-                        <span className="ai-quality-log-copy">
-                          {row.vehicle || row.category}
-                          {row.actualCause ? ` (${row.actualCause})` : ''}
-                        </span>
-                        <time dateTime={row.createdAt}>{formatWhen(row.createdAt)}</time>
+                        {row.requestId ? (
+                          <Link to={`${paths.requests}/${row.requestId}`} className="ai-quality-log-link">
+                            <span className="ai-quality-log-verdict">{VERDICT_LABELS[row.verdict] || row.verdict}</span>
+                            <span className="ai-quality-log-copy">
+                              {row.vehicle || row.category}
+                              {row.actualCause ? ` (${row.actualCause})` : ''}
+                            </span>
+                            <time dateTime={row.createdAt}>{formatWhen(row.createdAt)}</time>
+                          </Link>
+                        ) : (
+                          <>
+                            <span className="ai-quality-log-verdict">{VERDICT_LABELS[row.verdict] || row.verdict}</span>
+                            <span className="ai-quality-log-copy">
+                              {row.vehicle || row.category}
+                              {row.actualCause ? ` (${row.actualCause})` : ''}
+                            </span>
+                            <time dateTime={row.createdAt}>{formatWhen(row.createdAt)}</time>
+                          </>
+                        )}
                       </li>
                     ))}
                   </ul>

@@ -76,15 +76,19 @@ export async function getVehicleCaseCounts(clientId: string, vehicleIds: string[
 
   for (const session of sessions) {
     if (!session.vehicleId) continue;
-    counts[session.vehicleId].total += 1;
-    counts[session.vehicleId].active += 1;
+    const bucket = counts[session.vehicleId];
+    if (!bucket) continue;
+    bucket.total += 1;
+    bucket.active += 1;
   }
 
   for (const request of requests) {
     if (!request.vehicleId) continue;
-    counts[request.vehicleId].total += 1;
+    const bucket = counts[request.vehicleId];
+    if (!bucket) continue;
+    bucket.total += 1;
     if (request.status !== 'COMPLETED' && request.status !== 'CANCELLED') {
-      counts[request.vehicleId].active += 1;
+      bucket.active += 1;
     }
   }
 

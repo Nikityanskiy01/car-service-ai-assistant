@@ -2,12 +2,13 @@ import prisma from '../../lib/prisma.js';
 import { AppError } from '../../lib/errors.js';
 import { notifyNewServiceRequest } from '../notifications/telegram.service.js';
 import { enqueueOutboxEvent } from '../integrations/integrations.service.js';
+import { notifyOperationalManagers } from '../notifications/staffNotify.service.js';
 
 /**
  * Нормализация телефона: только цифры, ведущая 8 → 7, 10 цифр без кода → +7…
  * @param raw
  */
-export function normalizePhone(raw) {
+export function normalizePhone(raw: any) {
   let d = String(raw || '').replace(/\D/g, '');
   if (!d) return '';
   if (d.length === 11 && d[0] === '8') d = `7${d.slice(1)}`;
@@ -19,7 +20,7 @@ export function normalizePhone(raw) {
  * Допускаем РФ 7XXXXXXXXXX (11 цифр) или международный 10–15 цифр.
  * @param digits
  */
-export function isValidPhoneDigits(digits) {
+export function isValidPhoneDigits(digits: any) {
   if (!digits || digits.length < 10 || digits.length > 15) return false;
   if (!/^\d+$/.test(digits)) return false;
   if (digits.length === 11 && digits[0] === '7') return true;
@@ -36,7 +37,7 @@ export async function createSubmission({ fullName, phone, message, source }: any
   }
   const msg = message != null ? String(message).trim() : '';
   const src = String(source || 'contact_form').trim().slice(0, 80) || 'contact_form';
-  return prisma.contactSubmission.create({
+  const created = await prisma.contactSubmission.create({
     data: {
       fullName: fullName.trim(),
       phone: digits,
@@ -45,9 +46,17 @@ export async function createSubmission({ fullName, phone, message, source }: any
       status: 'NEW',
     },
   });
+  await notifyOperationalManagers({
+    kind: 'NEW_CONTACT',
+    title: 'Сообщение с сайта',
+    body: `${created.fullName}: ${(created.message || 'без текста').slice(0, 140)}`,
+    href: '/dashboard/manager/contacts',
+    dedupeKey: `staff-contact:${created.id}`,
+  });
+  return created;
 }
 
-export function serializeSubmission(row) {
+export function serializeSubmission(row: any) {
   return {
     id: row.id,
     fullName: row.fullName,
@@ -58,36 +67,72 @@ export function serializeSubmission(row) {
     processedAt: row.processedAt?.toISOString?.() ?? row.processedAt ?? null,
     convertedRequestId: row.convertedRequestId,
     closedReason: row.closedReason,
+    assignedManagerId: row.assignedManagerId ?? null,
+    assignedManager: row.assignedManager
+      ? { id: row.assignedManager.id, fullName: row.assignedManager.fullName }
+      : null,
     createdAt: row.createdAt.toISOString(),
   };
 }
 
-export async function listSubmissions({ take = 100, status }: any = {}) {
+export async function listSubmissions({ page = 1, pageSize = 20, status }: any = {}) {
+  const take = Math.min(Math.max(Number(pageSize) || 20, 1), 100);
+  const pageNum = Math.max(1, Number(page) || 1);
   const where: any = {};
   if (status) where.status = status;
-  const rows = await prisma.contactSubmission.findMany({
-    where,
-    orderBy: { createdAt: 'desc' },
-    take: Math.min(Math.max(take, 1), 200),
-  });
-  return rows.map(serializeSubmission);
+  const [rows, total, grouped] = await Promise.all([
+    prisma.contactSubmission.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take,
+      skip: (pageNum - 1) * take,
+      include: { assignedManager: { select: { id: true, fullName: true } } },
+    }),
+    prisma.contactSubmission.count({ where }),
+    prisma.contactSubmission.groupBy({ by: ['status'], _count: { _all: true } }),
+  ]);
+  const counts = { NEW: 0, IN_PROGRESS: 0, CONVERTED: 0, CLOSED: 0, all: 0 };
+  for (const row of grouped) {
+    if (row.status === 'NEW' || row.status === 'IN_PROGRESS' || row.status === 'CONVERTED' || row.status === 'CLOSED') {
+      counts[row.status] = row._count._all;
+    }
+    counts.all += row._count._all;
+  }
+  return {
+    items: rows.map(serializeSubmission),
+    total,
+    page: pageNum,
+    pageSize: take,
+    counts,
+  };
 }
 
-export async function updateSubmissionStatus(id, { status, closedReason }: any) {
+export async function updateSubmissionStatus(id: string, { status, closedReason, assignedManagerId }: any) {
   const row = await prisma.contactSubmission.findUnique({ where: { id } });
   if (!row) throw new AppError(404, 'Обращение не найдено', 'NOT_FOUND');
   if (row.status === 'CONVERTED') {
     throw new AppError(409, 'Обращение уже конвертировано в заявку', 'CONFLICT');
   }
-  const data: any = { status, processedAt: new Date() };
-  if (status === 'CLOSED') {
-    data.closedReason = closedReason ? String(closedReason).slice(0, 500) : null;
+  const data: any = {};
+  if (status) {
+    data.status = status;
+    data.processedAt = new Date();
+    if (status === 'CLOSED') {
+      data.closedReason = closedReason ? String(closedReason).slice(0, 500) : null;
+    }
   }
-  const updated = await prisma.contactSubmission.update({ where: { id }, data });
+  if (assignedManagerId !== undefined) {
+    data.assignedManagerId = assignedManagerId || null;
+  }
+  const updated = await prisma.contactSubmission.update({
+    where: { id },
+    data,
+    include: { assignedManager: { select: { id: true, fullName: true } } },
+  });
   return serializeSubmission(updated);
 }
 
-export async function convertSubmissionToRequest(contactId, managerId) {
+export async function convertSubmissionToRequest(contactId: any, managerId: any) {
   const contact = await prisma.contactSubmission.findUnique({ where: { id: contactId } });
   if (!contact) throw new AppError(404, 'Обращение не найдено', 'NOT_FOUND');
   if (contact.status === 'CONVERTED' && contact.convertedRequestId) {
@@ -108,7 +153,6 @@ export async function convertSubmissionToRequest(contactId, managerId) {
           source: 'contact_form',
           diagnosis: {
             summary: symptoms,
-            urgency: 'medium',
             confidence: null,
             analysis_available: false,
             status: 'MANUAL_REVIEW_REQUIRED',
@@ -163,6 +207,8 @@ export async function convertSubmissionToRequest(contactId, managerId) {
     payloadJson: { source: 'contact_form', contactId },
   });
   if (full) await notifyNewServiceRequest(full);
+  const { publishManagerEvent } = await import('../../lib/liveEvents.js');
+  publishManagerEvent({ type: 'request.created', requestId });
 
   return { requestId, alreadyConverted: false };
 }

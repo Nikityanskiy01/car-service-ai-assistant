@@ -247,6 +247,22 @@
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-primary) 35%, transparent);
 }
 
+.request-tab-unread {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  margin-left: 0.35rem;
+  padding: 0 0.28rem;
+  border-radius: 999px;
+  background: var(--color-danger, #b42318);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .request-summary-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(17rem, 0.9fr);
@@ -678,9 +694,16 @@
     width: 100%;
   }
 
-  .request-chrome-ops,
   .request-chrome-actions {
+    display: flex;
     flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .request-call-group {
+    order: -1;
+    width: 100%;
   }
 
   .request-call {

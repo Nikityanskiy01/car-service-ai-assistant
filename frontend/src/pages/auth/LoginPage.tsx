@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api/client';
+import { login2faResponseSchema, loginResponseSchema, otpStartResponseSchema } from '../../api/schemas';
 import { ApiError } from '../../api/errors';
 import { useAuth } from '../../auth/AuthProvider';
 import type { AuthUser } from '../../types/auth';
@@ -131,13 +132,19 @@ export function LoginPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await api<LoginResponse>('/auth/login', {
+      const data = await api('/auth/login', {
         method: 'POST',
         body: { identifier, password },
         skipCsrf: true,
         skipAuthRefresh: true,
+        schema: loginResponseSchema,
       });
-      if (handleOtpSuccess(data) && 'user' in data) await finishLogin(data.user, data.totpSetupPending);
+      if (handleOtpSuccess(data) && 'user' in data) {
+        const user = data.user;
+        if (user && typeof user === 'object') {
+          await finishLogin(user as AuthUser, Boolean(data.totpSetupPending));
+        }
+      }
     } catch (e) {
       if (e instanceof ApiError && e.status === 403) {
         setError('Не удалось войти. Обновите страницу и попробуйте снова.');
@@ -170,11 +177,12 @@ export function LoginPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await api<OtpStartResponse>('/auth/otp/start', {
+      const data = await api('/auth/otp/start', {
         method: 'POST',
         body: channel === 'email' ? { channel, email: identifier } : { channel, phone: identifier },
         skipCsrf: true,
         skipAuthRefresh: true,
+        schema: otpStartResponseSchema,
       });
       setOtpChannel(channel);
       setOtpToken(data.challengeToken);
@@ -194,13 +202,19 @@ export function LoginPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await api<LoginResponse>('/auth/otp/verify', {
+      const data = await api('/auth/otp/verify', {
         method: 'POST',
         body: { challengeToken: otpToken, code },
         skipCsrf: true,
         skipAuthRefresh: true,
+        schema: loginResponseSchema,
       });
-      if (handleOtpSuccess(data) && 'user' in data) await finishLogin(data.user, data.totpSetupPending);
+      if (handleOtpSuccess(data) && 'user' in data) {
+        const user = data.user;
+        if (user && typeof user === 'object') {
+          await finishLogin(user as AuthUser, Boolean(data.totpSetupPending));
+        }
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Неверный код');
     } finally {
@@ -216,11 +230,12 @@ export function LoginPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await api<{ user: AuthUser }>('/auth/login/2fa', {
+      const data = await api('/auth/login/2fa', {
         method: 'POST',
         body: { challengeToken, code },
         skipCsrf: true,
         skipAuthRefresh: true,
+        schema: login2faResponseSchema,
       });
       await finishLogin(data.user);
     } catch (e) {

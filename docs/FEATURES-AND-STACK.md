@@ -8,9 +8,11 @@
 |----------|-------------------------|
 | [product.md](./product.md) | Роли и URL экранов |
 | [architecture.md](./architecture.md) | Поток консультации, модули API |
+| [ai-consultation-flow.md](./ai-consultation-flow.md) | Как сейчас работает нейросеть (extraction, диагноз, fallback) |
 | [testing.md](./testing.md) | Как гонять тесты |
 | [deploy.md](./deploy.md) | Compose, Nginx, бэкапы |
 | [FULL-AUDIT-2026-08-15.md](./FULL-AUDIT-2026-08-15.md) | Оценка зрелости и долг |
+| [MANAGER-AUDIT-2026-08-16.md](./MANAGER-AUDIT-2026-08-16.md) | Кабинет менеджера: UI, логика, спринты M1–M8 |
 
 Демо: [autoservice-demo.zernov.online](https://autoservice-demo.zernov.online).
 
@@ -43,9 +45,9 @@
 
 Контент и оформление (название, цвета, реквизиты) задаются в админке и отдаются `GET /api/content/site-settings`.
 
-Ещё на публичке: cookie-баннер (согласие), skip-link, `<main>`, sitemap.xml, robots.txt, PWA-манифест и иконки 192/512, `security.txt`. Service worker **нет** — это не устанавливаемое PWA.
+Ещё на публичке: cookie-баннер (согласие), skip-link, `<main>`, sitemap.xml, robots.txt, PWA-манифест и иконки 192/512, service worker (`vite-plugin-pwa`), `security.txt`.
 
-Шапка: i18n **ru/en** (~22 ключа). Кабинеты — только русский.
+Шапка и хром кабинетов: i18n **ru/en**, переключатель языка в шапке кабинета (и в «Ещё» у менеджера). Тексты страниц кабинетов — русский.
 
 ---
 
@@ -98,7 +100,7 @@
 | Операции | Заявки, записи, клиенты, сообщения с сайта |
 | Команда | Пользователи (роли), активность, сессии |
 | ИИ-студия | Статус моделей, сценарии вопросов, справочники, память кейсов, обратная связь |
-| Сайт | Услуги и галерея, текстовые блоки, оформление (цвета), юр. данные |
+| Сайт | Услуги и галерея, текстовые блоки, оформление (цвета), юр. данные, флаги функций |
 | Интеграции | Подключения CRM, очередь джоб, конфликты |
 | Безопасность | Журнал действий админа, список сессий |
 
@@ -106,7 +108,7 @@
 
 ## 6. ИИ-консультация (ядро продукта)
 
-Гибрид: rule-based плейбуки + LLM. Если модель недоступна, сессия **не падает** — уходит разбор по плейбуку мастера.
+Гибрид: rule-based плейбуки + LLM. Если модель недоступна, сессия **не падает** — уходит разбор по плейбуку мастера. Пошаговый разбор пайплайна — [ai-consultation-flow.md](./ai-consultation-flow.md).
 
 ### Поток
 
@@ -217,16 +219,16 @@ Telegram: бот для OTP/привязки чата; алерты менедж
 
 | | |
 |--|--|
-| UI | React 19, React Router 7, TypeScript (strict на фронте) |
+| UI | React 19, React Router 7, TypeScript (`strict` + `noUncheckedIndexedAccess`) |
 | Сборка | Vite 7, Tailwind CSS 4 (`@tailwindcss/vite`) |
 | Компоненты | Radix UI (dialog, dropdown, select, tabs, tooltip, …), CVA, lucide-react |
-| Данные | fetch-клиент свой; TanStack Query 5 — на странице интеграций |
+| Данные | fetch-клиент свой; Zod runtime на живых контрактах; TanStack Query 5 — на странице интеграций |
 | Тосты | Sonner + своя карточка поверх |
 | Тесты UI | Vitest 3, Testing Library, jsdom |
 | Истории | Storybook 9.1 (`@storybook/react-vite`), CSF кнопки |
 | A11y | eslint-plugin-jsx-a11y (warn), axe-core в Playwright |
-| i18n | свой `I18nProvider`, ru/en шапка |
-| RUM | `rum_web_vital` → `/api/product-events` |
+| i18n | свой `I18nProvider`, ru/en шапка и хром кабинетов |
+| RUM | `rum_web_vital` → `/api/product-events` (пишется в `analytics.product_events`) |
 
 Стили: CSS-слои в `frontend/src/styles/` (barrel `main.css` / `site.css`), файлы не длиннее ~700 строк.
 
@@ -235,7 +237,7 @@ Telegram: бот для OTP/привязки чата; алерты менедж
 | | |
 |--|--|
 | Рантайм | Node.js ≥22, Express 4, TypeScript через **tsx** (без отдельного compile step в образе) |
-| Валидация | Zod (env и границы API) |
+| Валидация | Zod (env, границы API, клиентский `api({ schema })`) |
 | ORM | Prisma 6 |
 | Логи | Pino + pino-http, `trace_id` / `span_id` из OTel |
 | Очередь | BullMQ 5 + ioredis |
@@ -252,12 +254,12 @@ Telegram: бот для OTP/привязки чата; алерты менедж
 | | |
 |--|--|
 | СУБД | PostgreSQL 16 Alpine + **pgvector 0.8.1** (образ `docker/postgres`) |
-| Пул | `connection_limit=15` в URL Prisma; PgBouncer **нет** |
+| Пул | PgBouncer transaction (`:6432`); Prisma `pgbouncer=true`, `connection_limit=5`; `DIRECT_URL` на Postgres для migrate |
 | Миграции | 41 |
 | Кэш / очередь | Redis 7 Alpine, AOF `everysec`, пароль, volume |
 | Worker | отдельный контейнер, тот же образ API, `src/worker.ts` |
 
-Модели Prisma (ядро): User, сессии/OTP/reset/verify, Consent, prefs и inbox-уведомления, ClientVehicle + VehicleServiceRecord, ConsultationSession/Message/ExtractedDiagnosticData/DiagnosticRecommendation, embeddings, feedback, diagnosis jobs, ServiceRequest + follow-up + completion docs, ServiceBooking + audit, ContactSubmission, CMS, AdminAuditEvent, весь контур Integration*.
+Модели Prisma (ядро): User, сессии/OTP/reset/verify, Consent, prefs и inbox-уведомления, ClientVehicle + VehicleServiceRecord, ConsultationSession/Message/ExtractedDiagnosticData/DiagnosticRecommendation, embeddings, feedback, diagnosis jobs, ServiceRequest + follow-up + completion docs, ServiceBooking + audit, ContactSubmission, CMS, AdminAuditEvent, FeatureFlag, ProductEvent (схема `analytics`), весь контур Integration*.
 
 ### ИИ-инфра
 
@@ -267,14 +269,14 @@ Ollama и/или OpenAI-compatible HTTP. Embeddings: `nomic-embed-text` (768) и
 
 - `/api/live`, `/api/ready`, `/api/health` (БД+Redis)
 - Prometheus `/api/metrics` (опционально `METRICS_TOKEN`)
-- OpenTelemetry Node SDK, OTLP HTTP; collector — Compose profile `observability` (по умолчанию не поднят)
+- OpenTelemetry Node SDK, OTLP HTTP; collector в Compose **по умолчанию** (`http://otel-collector:4318`)
 - Продуктовые события воронки: consult_started, diagnosis_shown, …
 
 ### Инфра и деплой
 
 | | |
 |--|--|
-| Оркестрация | Docker Compose: `frontend`, `backend`, `worker`, `db`, `redis`, `mailpit` (profile `mail`), `otel-collector` (profile `observability`) |
+| Оркестрация | Docker Compose: `frontend`, `backend`, `worker`, `db`, `pgbouncer`, `redis`, `mailpit` (profile `mail`), `otel-collector` |
 | Фронт-образ | nginx-unprivileged 1.27, read_only, tmpfs |
 | API-образ | node:22-alpine, migrate в CMD backend |
 | Край | Nginx на хосте (`deploy/nginx/`), прокси на `:8080` |
@@ -298,7 +300,7 @@ Ollama и/или OpenAI-compatible HTTP. Embeddings: `nomic-embed-text` (768) и
 | Контракт | `routes:check`, `openapi:check` (OpenAPI 0.5.0, 188 ops, 89 именованных схем) |
 | Security jobs | npm audit (high), SBOM SPDX, Trivy fs CRITICAL, CodeQL, TruffleHog |
 | Nightly | live LLM eval (fail-closed без `LLM_API_KEY`); Schemathesis `/live|/ready|/health` |
-| Coverage | пороги Jest ~50/40, артефакты в CI |
+| Coverage | Jest 70% lib/modules/middleware; Vitest 70% i18n/auth/booking/cases/consult; артефакты в CI |
 
 ---
 
@@ -333,14 +335,10 @@ Button, Input, Textarea, Select, Card, Modal, Tabs, Alert, Toast, ConfirmDialog,
 
 ## 16. Чего в продукте нет (чтобы каталог был честным)
 
-- Service worker / installability PWA
-- PgBouncer
-- npm workspaces
-- Полный i18n кабинетов
-- `noImplicitAny` / `strictNullChecks` на backend (флаги выключены). Точечно типизированы `auth` / OTP / `security` / `vehicles`.
-- Chromatic / визуальная регрессия в CI
+- Полный i18n **страниц** кабинетов (хром ru/en и переключатель в шапке есть)
 - SSR meta; QueryClient не на всех экранах кабинетов
-- Отдельная analytics-БД, feature flags кроме env
+- Chromatic без секрета `CHROMATIC_PROJECT_TOKEN` не публикует снимки
+- Дашборд сырых product-events (запись в схему `analytics` уже есть)
 
 ---
 
@@ -348,6 +346,7 @@ Button, Input, Textarea, Select, Card, Modal, Tabs, Alert, Toast, ConfirmDialog,
 
 - Экраны и URL — [product.md](./product.md)
 - Поток консультации и модули — [architecture.md](./architecture.md)
+- Как работает нейросеть — [ai-consultation-flow.md](./ai-consultation-flow.md)
 - Запуск — [ONBOARDING.md](./ONBOARDING.md)
 - Золотой путь демо — [demo.md](./demo.md)
 - Журнал изменений — [CHANGELOG.md](../CHANGELOG.md)

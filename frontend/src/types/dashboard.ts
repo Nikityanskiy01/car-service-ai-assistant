@@ -63,6 +63,8 @@ export type ContactSubmission = {
   processedAt?: string | null;
   convertedRequestId?: string | null;
   closedReason?: string | null;
+  assignedManagerId?: string | null;
+  assignedManager?: { id: string; fullName: string } | null;
   createdAt?: string;
 };
 
@@ -190,6 +192,7 @@ export type GuestDossier = {
   }>;
   serviceRecords?: DossierServiceRecord[];
   metrics?: DossierMetrics;
+  matchedClient?: { id: string; fullName: string; phone: string; email?: string | null } | null;
 };
 
 export type ClientDossier = {

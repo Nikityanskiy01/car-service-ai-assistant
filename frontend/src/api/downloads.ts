@@ -31,12 +31,15 @@ export async function downloadApiBlob(
   const plain = /filename\s*=\s*([^;\s]+)/i.exec(contentDisposition);
   let filename = 'download.bin';
 
-  if (star) {
-    filename = decodeURIComponent(star[1]);
-  } else if (quoted) {
-    filename = quoted[1];
-  } else if (plain) {
-    filename = plain[1].replace(/^["']|["']$/g, '');
+  const starName = star?.[1];
+  const quotedName = quoted?.[1];
+  const plainName = plain?.[1];
+  if (starName) {
+    filename = decodeURIComponent(starName);
+  } else if (quotedName) {
+    filename = quotedName;
+  } else if (plainName) {
+    filename = plainName.replace(/^["']|["']$/g, '');
   }
 
   return { blob, filename };

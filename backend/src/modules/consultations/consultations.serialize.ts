@@ -1,4 +1,4 @@
-export function serializeSession(s, { isGuest }: { isGuest?: boolean } = {}) {
+export function serializeSession(s: any, { isGuest }: { isGuest?: boolean } = {}) {
   const guest = isGuest ?? s.clientId == null;
   return {
     id: s.id,
@@ -16,7 +16,7 @@ export function serializeSession(s, { isGuest }: { isGuest?: boolean } = {}) {
   };
 }
 
-export function serializeSessionList(s) {
+export function serializeSessionList(s: any) {
   const flow =
     s.flowState && typeof s.flowState === 'object' && !Array.isArray(s.flowState) ? s.flowState : {};
   return {
@@ -32,7 +32,7 @@ export function serializeSessionList(s) {
   };
 }
 
-export function serializeStaffSessionList(s) {
+export function serializeStaffSessionList(s: any) {
   return {
     id: s.id,
     status: s.status,
@@ -56,7 +56,7 @@ export function serializeStaffSessionList(s) {
   };
 }
 
-export function serializeSessionDetail(s) {
+export function serializeSessionDetail(s: any) {
   const diagnosisSnapshot =
     s?.flowState && typeof s.flowState === 'object' && !Array.isArray(s.flowState)
       ? s.flowState.diagnosis || null
@@ -75,7 +75,7 @@ export function serializeSessionDetail(s) {
       : undefined,
     extracted: s.extracted,
     recommendations: s.recommendations,
-    messages: s.messages?.map((m) => ({
+    messages: s.messages?.map((m: any) => ({
       id: m.id,
       sender: m.sender,
       content: m.content,
@@ -94,7 +94,7 @@ export function serializeSessionDetail(s) {
   };
 }
 
-export function serializeServiceRequest(sr) {
+export function serializeServiceRequest(sr: any) {
   return {
     id: sr.id,
     status: sr.status,

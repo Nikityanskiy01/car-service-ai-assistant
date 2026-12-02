@@ -11,19 +11,19 @@ import {
   ensureVerticalSpace,
 } from './pdfLayout.js';
 
-function formatMoney(minor) {
+function formatMoney(minor: any) {
   if (minor == null || !Number.isFinite(Number(minor))) return '—';
   return `${Math.round(Number(minor) / 100).toLocaleString('ru-RU')} ₽`;
 }
 
-function formatDate(value) {
+function formatDate(value: any) {
   if (!value) return '—';
   const d = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(d.getTime())) return '—';
   return d.toLocaleDateString('ru-RU');
 }
 
-function vehicleLabel(vehicle) {
+function vehicleLabel(vehicle: any) {
   if (!vehicle) return 'Автомобиль';
   return [vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(' ');
 }
@@ -46,7 +46,7 @@ export function buildServiceRecordPdfBuffer({ record, vehicle, brandName }: any)
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ margin: 50, size: 'A4' });
-    const chunks = [];
+    const chunks: any[] = [];
     doc.on('data', (c) => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
@@ -68,7 +68,7 @@ export function buildServiceRecordPdfBuffer({ record, vehicle, brandName }: any)
     drawSectionTitle(doc, 'Работы');
     drawKeyValuePanel(doc, [
       { label: 'Название', value: record.title },
-      { label: 'Категория', value: CATEGORY_TITLES[record.category] || record.category },
+      { label: 'Категория', value: (CATEGORY_TITLES as any)[record.category] || record.category },
       { label: 'Дата', value: formatDate(record.performedAt) },
       {
         label: 'Пробег',
@@ -110,7 +110,7 @@ export function buildServiceHistoryPdfBuffer({ records, vehicle, brandName }: an
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ margin: 50, size: 'A4' });
-    const chunks = [];
+    const chunks: any[] = [];
     doc.on('data', (c) => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
@@ -172,10 +172,10 @@ const CYR_TO_LATIN = {
   ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
 };
 
-function toLatinCard(text) {
+function toLatinCard(text: any) {
   return String(text || '')
     .split('')
-    .map((ch) => CYR_TO_LATIN[ch] ?? ch)
+    .map((ch) => (CYR_TO_LATIN as any)[ch] ?? ch)
     .join('');
 }
 
@@ -262,7 +262,7 @@ export function buildServiceRecordJpegBuffer({ record, vehicle }: any) {
   const height = 400;
   const data = Buffer.alloc(width * height * 4, 255);
 
-  function fillRect(x0, y0, w, h, r, g, b) {
+  function fillRect(x0: any, y0: any, w: any, h: any, r: any, g: any, b: any) {
     for (let y = y0; y < y0 + h; y += 1) {
       if (y < 0 || y >= height) continue;
       for (let x = x0; x < x0 + w; x += 1) {
@@ -279,8 +279,8 @@ export function buildServiceRecordJpegBuffer({ record, vehicle }: any) {
   fillRect(0, 0, width, height, 12, 39, 68);
   fillRect(0, 0, width, 10, 13, 148, 136);
 
-  function drawChar(ch, x, y, scale, r, g, b) {
-    const glyph = FONT[ch] || FONT['?'];
+  function drawChar(ch: any, x: any, y: any, scale: any, r: any, g: any, b: any) {
+    const glyph = (FONT as any)[ch] || FONT['?'];
     for (let col = 0; col < 5; col += 1) {
       const bits = glyph[col] || 0;
       for (let row = 0; row < 7; row += 1) {
@@ -291,7 +291,7 @@ export function buildServiceRecordJpegBuffer({ record, vehicle }: any) {
     }
   }
 
-  function drawText(text, x, y, scale, r, g, b) {
+  function drawText(text: any, x: any, y: any, scale: any, r: any, g: any, b: any) {
     let cx = x;
     for (const ch of text) {
       if (ch === '\n') continue;
@@ -304,7 +304,7 @@ export function buildServiceRecordJpegBuffer({ record, vehicle }: any) {
     toLatinCard('Zapis obsluzhivaniya'),
     toLatinCard(vehicleLabel(vehicle)),
     '',
-    toLatinCard(record.title || CATEGORY_TITLES[record.category] || 'Raboty'),
+    toLatinCard(record.title || (CATEGORY_TITLES as any)[record.category] || 'Raboty'),
     toLatinCard(`Data: ${formatDate(record.performedAt)}`),
     toLatinCard(
       `Probeg: ${record.mileageKm != null ? `${record.mileageKm.toLocaleString('ru-RU')} km` : '-'}`,

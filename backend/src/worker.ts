@@ -33,7 +33,7 @@ process.on('uncaughtException', (err) => {
   logger.fatal({ err }, 'uncaught exception — worker continues');
 });
 
-async function gracefulShutdown(signal) {
+async function gracefulShutdown(signal: any) {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, 'worker shutdown');

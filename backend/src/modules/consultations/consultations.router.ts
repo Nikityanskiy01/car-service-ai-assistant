@@ -15,6 +15,7 @@ import { validateBody, validateQuery } from '../../middleware/validate.js';
 import { isAppError } from '../../lib/errors.js';
 import { sendProblem } from '../../lib/problem.js';
 import * as consultationsService from './consultations.service.js';
+import { requireFeature } from '../featureFlags/requireFeature.js';
 import { getDiagnosisJobForSession } from '../../services/diagnosisJob.service.js';
 import * as serviceRequestsService from '../serviceRequests/serviceRequests.service.js';
 import * as referenceService from '../reference/reference.service.js';
@@ -42,8 +43,8 @@ const createSessionLimiter = createPublicWriteLimiter(40);
 const llmLimiter = createLlmLimiter();
 const visionLimiter = createVisionLimiter();
 
-async function requireAbuseChallenge(req, res, next) {
-  if (process.env.NODE_ENV === 'test' || req.user) return next();
+async function requireAbuseChallenge(req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) {
+  if (process.env.NODE_ENV === 'test' || req.user!) return next();
   try {
     const ok = await verifyAbuseChallenge(abuseChallengeFromRequest(req));
     if (!ok) {
@@ -63,15 +64,16 @@ consultationsRouter.post(
   '/',
   createSessionLimiter,
   optionalAuthJwt,
+  requireFeature('consult_public'),
   requireAbuseChallenge,
   idempotency(),
   asyncHandler(async (req, res) => {
     if (req.user?.role === 'CLIENT') {
-      const session = await consultationsService.createSessionForClient(req.user.id, req.body || {});
+      const session = await consultationsService.createSessionForClient(req.user!.id, req.body || {});
       res.status(201).json(serializeSession(session, { isGuest: false }));
       return;
     }
-    if (!req.user) {
+    if (!req.user!) {
       const { session, guestToken } = await consultationsService.createGuestSession(req.body || {});
       res.status(201).json({ ...serializeSession(session, { isGuest: true }), guestToken });
       return;
@@ -99,7 +101,7 @@ consultationsRouter.get(
   authJwt,
   requireRole('CLIENT'),
   asyncHandler(async (req, res) => {
-    const list = await consultationsService.listSessions(req.user.id);
+    const list = await consultationsService.listSessions(req.user!.id);
     res.json(list.map((s) => serializeSessionList(s)));
   }),
 );
@@ -134,7 +136,7 @@ consultationsRouter.post(
   asyncHandler(async (req, res) => {
     const session = await consultationsService.claimSession(
       req.params.sessionId,
-      req.user.id,
+      req.user!.id,
       req.validatedBody.guestToken,
     );
     res.status(200).json(serializeSessionDetail(session));
@@ -146,9 +148,10 @@ consultationsRouter.get(
   optionalAuthJwt,
   consultationSessionAccess,
   asyncHandler(async (req, res) => {
-    const session = await consultationsService.getSessionDetail(req.params.sessionId, req.consultationActor);
+    const sessionId = req.params.sessionId ?? '';
+    const session = await consultationsService.getSessionDetail(sessionId, req.consultationActor);
     const buf = await buildConsultationPdfBuffer(session);
-    const short = req.params.sessionId.slice(0, 8);
+    const short = sessionId.slice(0, 8);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="konsultaciya-${short}.pdf"`);
     res.send(buf);
@@ -248,7 +251,7 @@ consultationsRouter.post(
   asyncHandler(async (req, res) => {
     const report = await consultationsService.saveReport(
       req.params.sessionId,
-      req.user.id,
+      req.user!.id,
       req.validatedBody,
     );
     res.status(201).json({
@@ -266,7 +269,7 @@ consultationsRouter.post(
   authJwt,
   requireRole('CLIENT'),
   asyncHandler(async (req, res) => {
-    const sr = await serviceRequestsService.createFromSession(req.params.sessionId, req.user);
+    const sr = await serviceRequestsService.createFromSession(req.params.sessionId, req.user!);
     res.status(201).json(serializeServiceRequest(sr));
   }),
 );
@@ -289,7 +292,7 @@ consultationsRouter.post(
     await recordConsentEvent({
       subjectKey: req.validatedBody.phone || req.validatedBody.email || 'guest',
       purpose: 'guest_service_request',
-      ip: String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim() || null,
+      ip: String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0]?.trim() || null,
       userAgent: req.get('user-agent') || null,
     });
     res.status(201).json(serializeServiceRequest(sr));

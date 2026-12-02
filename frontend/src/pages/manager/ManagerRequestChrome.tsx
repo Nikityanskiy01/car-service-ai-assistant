@@ -1,4 +1,5 @@
-import { CalendarPlus, Copy, Phone, RefreshCw, Send, UserCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CalendarPlus, ChevronLeft, ChevronRight, Copy, Phone, RefreshCw, Send, UserCheck } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '../../components/console/ui/alert';
 import { Button } from '../../components/console/ui/button';
 import { ManagerPicker } from '../../components/manager/ManagerPicker';
@@ -35,6 +36,27 @@ export function ManagerRequestChrome({ d }: { d: LoadedManagerRequest }) {
   return (
     <header className="request-chrome">
       <div className="request-chrome-mast">
+        {d.neighbors.total > 1 ? (
+          <nav className="request-chrome-neighbors" aria-label="Соседние заявки очереди">
+            {d.neighbors.prevId ? (
+              <Link to={`${d.paths.requests}/${d.neighbors.prevId}`} className="btn btn-ghost btn-icon" aria-label="Предыдущая заявка">
+                <ChevronLeft size={16} />
+              </Link>
+            ) : (
+              <span />
+            )}
+            <span className="muted tnum">
+              {d.neighbors.index + 1} / {d.neighbors.total}
+            </span>
+            {d.neighbors.nextId ? (
+              <Link to={`${d.paths.requests}/${d.neighbors.nextId}`} className="btn btn-ghost btn-icon" aria-label="Следующая заявка">
+                <ChevronRight size={16} />
+              </Link>
+            ) : (
+              <span />
+            )}
+          </nav>
+        ) : null}
         <p className="request-chrome-kicker">Обращение</p>
         <h1>Заявка №{formatRequestNumber(request.id)}</h1>
         <ul className="request-chrome-facts">
@@ -61,23 +83,17 @@ export function ManagerRequestChrome({ d }: { d: LoadedManagerRequest }) {
             <label htmlFor="request-manager">Менеджер</label>
             <ManagerPicker
               id="request-manager"
-              value={d.assignManagerId || request.assignedManagerId || ''}
-              onChange={d.setAssignManagerId}
+              value={request.assignedManagerId || ''}
+              onChange={(nextId) => void d.handleAssignManager(nextId)}
               allowEmpty
               placeholder="Не назначен"
               disabled={d.assigning}
             />
           </div>
-          {d.assignManagerId && d.assignManagerId !== request.assignedManagerId ? (
-            <Button type="button" variant="secondary" size="sm" disabled={d.assigning} onClick={() => void d.handleAssignManager()}>
-              Назначить
-            </Button>
-          ) : (
-            <Button type="button" variant="ghost" size="sm" disabled={d.assigning} onClick={() => void d.handleAssignToMe()}>
-              <UserCheck />
-              На себя
-            </Button>
-          )}
+          <Button type="button" variant="ghost" size="sm" disabled={d.assigning} onClick={() => void d.handleAssignToMe()}>
+            <UserCheck />
+            На себя
+          </Button>
         </div>
 
         <div className="request-chrome-actions">
@@ -114,8 +130,9 @@ export function ManagerRequestChrome({ d }: { d: LoadedManagerRequest }) {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
+                  const only = d.exportableConnections[0];
                   d.setExportConnectionId(
-                    d.exportableConnections.length === 1 ? d.exportableConnections[0].id : '',
+                    d.exportableConnections.length === 1 && only ? only.id : '',
                   );
                   d.setExportOpen(true);
                 }}

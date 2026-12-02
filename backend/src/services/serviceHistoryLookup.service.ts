@@ -26,7 +26,7 @@ const HISTORY_MARKERS = [
 /**
  * @param message
  */
-export function isServiceHistoryQuestion(message) {
+export function isServiceHistoryQuestion(message: any) {
   const low = String(message || '').toLowerCase().replace(/\s+/g, ' ').trim();
   if (!low) return false;
   if (HISTORY_MARKERS.some((m) => low.includes(m))) return true;
@@ -42,14 +42,14 @@ export function isServiceHistoryQuestion(message) {
   return asksWhen && (aboutOil || aboutTo);
 }
 
-function formatRuDate(iso) {
+function formatRuDate(iso: any) {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
   return d.toLocaleDateString('ru-RU');
 }
 
-function vehicleTitle(vehicle) {
+function vehicleTitle(vehicle: any) {
   if (!vehicle) return 'автомобиль';
   return [vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(' ') || 'автомобиль';
 }

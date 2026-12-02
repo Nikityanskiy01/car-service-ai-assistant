@@ -47,6 +47,7 @@ export function Modal({
       if (!nodes.length) return;
       const first = nodes[0];
       const last = nodes[nodes.length - 1];
+      if (!first || !last) return;
       const active = document.activeElement;
       const inside = dialogRef.current?.contains(active) ?? false;
 

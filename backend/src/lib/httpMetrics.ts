@@ -2,19 +2,19 @@ const MAX_KEYS = 400;
 const counts = new Map();
 const durations = new Map();
 
-function key(method, route, status) {
+function key(method: any, route: any, status: any) {
   return `${method}|${route}|${status}`;
 }
 
-function routeLabel(req) {
+function routeLabel(req: any) {
   const base = req.baseUrl || '';
   const routePath = req.route?.path;
   if (routePath != null) return `${base}${routePath}` || '/';
-  const path = String(req.path || req.url || '/').split('?')[0];
+  const path = String(req.path || req.url || '/').split('?')[0] ?? '/';
   return path.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, ':id');
 }
 
-export function recordHttpRequest(req, res, durationMs) {
+export function recordHttpRequest(req: any, res: any, durationMs: any) {
   const route = routeLabel(req);
   if (route.startsWith('/api/live') || route.startsWith('/api/ready') || route.startsWith('/api/health') || route.startsWith('/api/metrics')) {
     return;
@@ -27,7 +27,7 @@ export function recordHttpRequest(req, res, durationMs) {
   durations.set(k, bucket);
 }
 
-export function httpMetricsMiddleware(req, res, next) {
+export function httpMetricsMiddleware(req: any, res: any, next: any) {
   const started = process.hrtime.bigint();
   res.on('finish', () => {
     const ms = Number(process.hrtime.bigint() - started) / 1e6;
@@ -36,14 +36,14 @@ export function httpMetricsMiddleware(req, res, next) {
   next();
 }
 
-function percentile(values, p) {
+function percentile(values: any, p: any) {
   if (!values.length) return 0;
   const sorted = [...values].sort((a, b) => a - b);
   const idx = Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1);
   return sorted[idx];
 }
 
-export function renderPrometheusMetrics(llmSnapshot) {
+export function renderPrometheusMetrics(llmSnapshot: any) {
   const lines = [
     '# HELP http_requests_total HTTP requests by method, route and status',
     '# TYPE http_requests_total counter',
@@ -77,6 +77,6 @@ export function renderPrometheusMetrics(llmSnapshot) {
   return `${lines.join('\n')}\n`;
 }
 
-function escapeLabel(value) {
+function escapeLabel(value: any) {
   return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }

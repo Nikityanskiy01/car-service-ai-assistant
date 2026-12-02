@@ -41,7 +41,7 @@ car_make, car_model, year (1950–2026), mileage (км, «120 тыс»→120000)
  * @param message
  * @param alreadyFilled
  */
-export function extractionUserPrompt(message, alreadyFilled: any = {}) {
+export function extractionUserPrompt(message: any, alreadyFilled: any = {}) {
   const ctx = Object.entries(alreadyFilled)
     .filter(([, v]) => v != null && String(v).trim())
     .map(([k, v]) => `  ${k}: ${v}`)
@@ -114,9 +114,9 @@ export const DIAGNOSIS_SYSTEM_PROMPT = `Ты старший мастер-диа�
  * @param [confirmedExamples]
  */
 export function diagnosisUserPrompt(
-  payload,
+  payload: any,
   relatedCases: any[] = [],
-  playbook = null,
+  playbook: any = null,
   topWorks: any[] = [],
   obdInterpretations = '',
   photoObservations: any[] = [],

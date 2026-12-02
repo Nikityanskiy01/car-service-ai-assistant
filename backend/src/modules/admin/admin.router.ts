@@ -73,7 +73,7 @@ adminRouter.post(
   validateBody(memoryBackfillSchema),
   asyncHandler(async (req, res) => {
     const result = await adminAiMemoryService.runCaseMemoryBackfill(req.validatedBody);
-    logger.info({ action: 'CASE_MEMORY_BACKFILL', adminId: req.user.id, ...result }, 'admin case memory backfill');
+    logger.info({ action: 'CASE_MEMORY_BACKFILL', adminId: req.user!.id, ...result }, 'admin case memory backfill');
     res.json(result);
   }),
 );
@@ -90,7 +90,7 @@ adminRouter.patch(
   validateBody(siteSettingsPatchSchema),
   asyncHandler(async (req, res) => {
     siteSettingsService.validateSiteSettingsPatch(req.validatedBody);
-    res.json(await siteSettingsService.patchSiteSettings(req.user.id, req.validatedBody));
+    res.json(await siteSettingsService.patchSiteSettings(req.user!.id, req.validatedBody));
   }),
 );
 
@@ -110,9 +110,9 @@ adminRouter.patch(
   '/users/:userId/role',
   validateBody(roleSchema),
   asyncHandler(async (req, res) => {
-    const u = await adminService.patchUserRole(req.params.userId, req.validatedBody.role, req.user.id);
+    const u = await adminService.patchUserRole(req.params.userId ?? '', req.validatedBody.role, req.user!.id);
     logger.info(
-      { action: 'CHANGE_ROLE', adminId: req.user.id, targetUserId: req.params.userId, newRole: req.validatedBody.role },
+      { action: 'CHANGE_ROLE', adminId: req.user!.id, targetUserId: req.params.userId, newRole: req.validatedBody.role },
       'audit: admin changed user role',
     );
     res.json(u);
@@ -122,9 +122,9 @@ adminRouter.patch(
 adminRouter.post(
   '/users/:userId/block',
   asyncHandler(async (req, res) => {
-    await adminService.blockUser(req.params.userId, req.user.id);
+    await adminService.blockUser(req.params.userId ?? '', req.user!.id);
     logger.info(
-      { action: 'BLOCK_USER', adminId: req.user.id, targetUserId: req.params.userId },
+      { action: 'BLOCK_USER', adminId: req.user!.id, targetUserId: req.params.userId },
       'audit: admin blocked user',
     );
     res.status(204).send();
@@ -134,9 +134,9 @@ adminRouter.post(
 adminRouter.post(
   '/users/:userId/unblock',
   asyncHandler(async (req, res) => {
-    await adminService.unblockUser(req.params.userId, req.user.id);
+    await adminService.unblockUser(req.params.userId ?? '', req.user!.id);
     logger.info(
-      { action: 'UNBLOCK_USER', adminId: req.user.id, targetUserId: req.params.userId },
+      { action: 'UNBLOCK_USER', adminId: req.user!.id, targetUserId: req.params.userId },
       'audit: admin unblocked user',
     );
     res.status(204).send();
@@ -149,7 +149,7 @@ adminRouter.get(
     res.json(
       await adminService.listAdminSessions({
         refreshToken: readCookieValue(req, 'refresh') || null,
-        sessionId: req.user.sessionId || null,
+        sessionId: req.user!.sessionId || null,
       }),
     );
   }),
@@ -158,7 +158,7 @@ adminRouter.get(
 adminRouter.delete(
   '/sessions/:sessionId',
   asyncHandler(async (req, res) => {
-    const out = await adminService.revokeAdminSession(req.params.sessionId, req.user.id);
+    const out = await adminService.revokeAdminSession(req.params.sessionId ?? '', req.user!.id);
     res.json(out);
   }),
 );
@@ -166,7 +166,7 @@ adminRouter.delete(
 adminRouter.post(
   '/users/:userId/revoke-sessions',
   asyncHandler(async (req, res) => {
-    const out = await adminService.revokeAdminUserSessions(req.params.userId, req.user.id);
+    const out = await adminService.revokeAdminUserSessions(req.params.userId ?? '', req.user!.id);
     res.json(out);
   }),
 );

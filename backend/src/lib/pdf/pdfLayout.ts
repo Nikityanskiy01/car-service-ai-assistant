@@ -21,11 +21,11 @@ export const PDF_THEME = {
   systemBorder: '#cbd5e1',
 };
 
-function margins(doc) {
+function margins(doc: any) {
   return doc.page.margins;
 }
 
-function contentWidth(doc) {
+function contentWidth(doc: any) {
   const m = margins(doc);
   return doc.page.width - m.left - m.right;
 }
@@ -34,7 +34,7 @@ function contentWidth(doc) {
  * @param doc
  * @param minHeight
  */
-export function ensureVerticalSpace(doc, minHeight) {
+export function ensureVerticalSpace(doc: any, minHeight: any) {
   const m = margins(doc);
   const bottom = doc.page.height - m.bottom;
   if (doc.y + minHeight > bottom) {
@@ -47,7 +47,7 @@ export function ensureVerticalSpace(doc, minHeight) {
  * @param doc
  * @param opts
  */
-export function drawReportHeader(doc, opts) {
+export function drawReportHeader(doc: any, opts: any) {
   const m = margins(doc);
   const w = contentWidth(doc);
   const sub = opts.subtitle || opts.tagline;
@@ -83,7 +83,7 @@ export function drawReportHeader(doc, opts) {
  * @param doc
  * @param title
  */
-export function drawSectionTitle(doc, title) {
+export function drawSectionTitle(doc: any, title: any) {
   ensureVerticalSpace(doc, 36);
   const m = margins(doc);
   const w = contentWidth(doc);
@@ -101,7 +101,7 @@ export function drawSectionTitle(doc, title) {
  * @param doc
  * @param rows
  */
-export function drawKeyValuePanel(doc, rows) {
+export function drawKeyValuePanel(doc: any, rows: any) {
   const m = margins(doc);
   const w = contentWidth(doc);
   const pad = 12;
@@ -149,7 +149,7 @@ export function drawKeyValuePanel(doc, rows) {
  * @param label
  * @param percent
  */
-export function drawPercentBar(doc, label, percent) {
+export function drawPercentBar(doc: any, label: any, percent: any) {
   const m = margins(doc);
   const w = contentWidth(doc);
   const barH = 8;
@@ -182,7 +182,7 @@ export function drawPercentBar(doc, label, percent) {
  * @param title
  * @param probabilityPercent
  */
-export function drawRecommendationRow(doc, title, probabilityPercent) {
+export function drawRecommendationRow(doc: any, title: any, probabilityPercent: any) {
   const m = margins(doc);
   const w = contentWidth(doc);
   const pad = 10;
@@ -222,7 +222,7 @@ export function drawRecommendationRow(doc, title, probabilityPercent) {
  * @param doc
  * @param opts
  */
-export function drawChatBubble(doc, opts) {
+export function drawChatBubble(doc: any, opts: any) {
   const m = margins(doc);
   const pageW = doc.page.width;
   const w = contentWidth(doc);

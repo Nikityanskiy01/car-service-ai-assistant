@@ -10,7 +10,7 @@ import {
 } from '../../../services/consultationFlowService.js';
 import { linkSessionToVehicle } from '../../vehicles/vehicles.service.js';
 
-export async function persistConsultationTurn(sessionId, { ai, mergedExtracted, priorFlow, actor }: any) {
+export async function persistConsultationTurn(sessionId: any, { ai, mergedExtracted, priorFlow, actor }: any) {
   const isManualReview = ai.stage === 'MANUAL_REVIEW_REQUIRED';
   const isQueued = ai.stage === 'DIAGNOSIS_QUEUED';
   const complete = ai.stage === 'COMPLETED' || isManualReview;
@@ -25,11 +25,11 @@ export async function persistConsultationTurn(sessionId, { ai, mergedExtracted, 
   const recommendations =
     diagnosis?.probable_causes?.length > 0
       ? diagnosis.probable_causes
-          .map((title, i) => ({
+          .map((title: any, i: number) => ({
             title: coerceDiagnosisLine(title),
             probabilityPercent: Math.max(15, Math.round(75 - i * 12)),
           }))
-          .filter((r) => r.title)
+          .filter((r: any) => r.title)
       : [];
   const aiReply = ai.assistant_message;
   const confidencePercent =
@@ -62,7 +62,7 @@ export async function persistConsultationTurn(sessionId, { ai, mergedExtracted, 
       },
     }),
     prisma.diagnosticRecommendation.deleteMany({ where: { sessionId } }),
-    ...recommendations.map((r) =>
+    ...recommendations.map((r: any) =>
       prisma.diagnosticRecommendation.create({
         data: {
           sessionId,
@@ -96,10 +96,10 @@ export async function persistConsultationTurn(sessionId, { ai, mergedExtracted, 
                       ? Math.max(0, Math.round(Number(diagnosis.estimated_cost_from)))
                       : null,
                   recommended_checks: Array.isArray(diagnosis.recommended_checks)
-                    ? diagnosis.recommended_checks.map((x) => String(x)).filter(Boolean).slice(0, 8)
+                    ? diagnosis.recommended_checks.map((x: any) => String(x)).filter(Boolean).slice(0, 8)
                     : [],
                   probable_causes: Array.isArray(diagnosis.probable_causes)
-                    ? diagnosis.probable_causes.map((x) => String(x)).filter(Boolean).slice(0, 8)
+                    ? diagnosis.probable_causes.map((x: any) => String(x)).filter(Boolean).slice(0, 8)
                     : [],
                   status: String(diagnosis.status || 'SUCCESS'),
                   analysis_available: diagnosis.analysis_available !== false,
@@ -155,7 +155,7 @@ export async function persistConsultationTurn(sessionId, { ai, mergedExtracted, 
   }
 }
 
-async function autoSaveReport(sessionId, userId) {
+async function autoSaveReport(sessionId: any, userId: string) {
   const count = await prisma.consultationReport.count({
     where: { consultationSessionId: sessionId, userId },
   });

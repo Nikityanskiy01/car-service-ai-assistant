@@ -1,5 +1,6 @@
 x-backend-environment: &backend-environment
-  DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+  DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?pgbouncer=true
+  DIRECT_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
   REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
   DIAGNOSIS_ASYNC_ENABLED: "false"
   NODE_ENV: production
@@ -63,12 +64,15 @@ services:
       <<: *backend-environment
       RUN_BACKGROUND_JOBS: "false"
       OTEL_SERVICE_NAME: car-service-api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     ports:
       - "${BACKEND_BIND_ADDR:-127.0.0.1}:${BACKEND_PORT:-3000}:3000"
     depends_on:
       db:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      pgbouncer:
         condition: service_healthy
     init: true
     tmpfs:
@@ -99,12 +103,15 @@ services:
       <<: *backend-environment
       RUN_BACKGROUND_JOBS: "true"
       OTEL_SERVICE_NAME: car-service-worker
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     depends_on:
       backend:
         condition: service_healthy
       db:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      pgbouncer:
         condition: service_healthy
     init: true
     tmpfs:
@@ -153,6 +160,39 @@ services:
     networks:
       - app_net
 
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.24.1-p0@sha256:53d98b3174b0842c475b9842fb0a733b2d9f7ec9da834ec42252aa553f48c628
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: transaction
+      LISTEN_PORT: 6432
+      MAX_CLIENT_CONN: 200
+      DEFAULT_POOL_SIZE: 20
+      MIN_POOL_SIZE: 2
+      RESERVE_POOL_SIZE: 5
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits,options
+      ADMIN_USERS: ${POSTGRES_USER}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-p", "6432"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    mem_limit: 128m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - app_net
+
   redis:
     image: redis:7-alpine@sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2
     # redis (999:1000): cap_drop ALL убирает DAC_OVERRIDE, root не пишет в AOF 0700
@@ -196,7 +236,6 @@ services:
 
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.109.0
-    profiles: ["observability"]
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes:
       - ./deploy/otel/otel-collector.yaml:/etc/otelcol/config.yaml:ro

@@ -9,7 +9,7 @@ export function jwtAudience() {
   return String(getEnv().APP_PUBLIC_URL || 'http://127.0.0.1:8080').replace(/\/$/, '');
 }
 
-export function signAppJwt(payload, options: any = {}) {
+export function signAppJwt(payload: any, options: any = {}) {
   const env = getEnv();
   return jwt.sign(
     { ...payload, iss: jwtIssuer(), aud: jwtAudience() },
@@ -22,7 +22,7 @@ function stripExpires(options: any = {}) {
   return Object.fromEntries(Object.entries(options).filter(([key]) => key !== 'expiresIn'));
 }
 
-export function verifyAppJwt(token, extra: any = {}) {
+export function verifyAppJwt(token: string, extra: any = {}) {
   const env = getEnv();
   return jwt.verify(token, env.JWT_SECRET, {
     algorithms: ['HS256'],

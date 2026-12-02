@@ -1,17 +1,17 @@
 import crypto from 'crypto';
 
-export function hashRefreshToken(token) {
+export function hashRefreshToken(token: string) {
   return crypto.createHash('sha256').update(String(token)).digest('hex');
 }
 
-export function normalizeClientIp(ip) {
+export function normalizeClientIp(ip: string) {
   if (!ip) return null;
   let value = String(ip).trim();
   if (value.startsWith('::ffff:')) value = value.slice(7);
   return value || null;
 }
 
-export function formatClientIp(ip) {
+export function formatClientIp(ip: string) {
   const value = normalizeClientIp(ip);
   if (!value) return { display: null, kind: 'unknown', raw: null };
 
@@ -29,13 +29,13 @@ export function formatClientIp(ip) {
   return { display: value, kind: 'public', raw: value };
 }
 
-export function deviceSessionKey(ip, userAgent) {
+export function deviceSessionKey(ip: string, userAgent: string) {
   return `${normalizeClientIp(ip) || ''}|${String(userAgent || '').slice(0, 500)}`;
 }
 
 const SCRIPT_MATCHERS = [
   {
-    test: (text) =>
+    test: (text: any) =>
       /^node$/i.test(text.trim()) ||
       /^node\//i.test(text) ||
       /\bnode-fetch\b/i.test(text) ||
@@ -43,32 +43,32 @@ const SCRIPT_MATCHERS = [
     label: () => 'Node.js',
   },
   {
-    test: (text) => /curl\//i.test(text),
-    label: (text) => {
+    test: (text: any) => /curl\//i.test(text),
+    label: (text: any) => {
       const match = text.match(/curl\/([\d.]+)/i);
       return match ? `curl ${match[1]}` : 'curl';
     },
   },
-  { test: (text) => /PostmanRuntime/i.test(text), label: () => 'Postman' },
-  { test: (text) => /python-requests/i.test(text), label: () => 'Python' },
-  { test: (text) => /^axios\//i.test(text) || /axios\/\d/i.test(text), label: () => 'Axios' },
-  { test: (text) => /^wget\//i.test(text) || /\bwget\//i.test(text), label: () => 'wget' },
-  { test: (text) => /^Go-http-client/i.test(text), label: () => 'Go' },
-  { test: (text) => /^HTTPie\//i.test(text), label: () => 'HTTPie' },
+  { test: (text: any) => /PostmanRuntime/i.test(text), label: () => 'Postman' },
+  { test: (text: any) => /python-requests/i.test(text), label: () => 'Python' },
+  { test: (text: any) => /^axios\//i.test(text) || /axios\/\d/i.test(text), label: () => 'Axios' },
+  { test: (text: any) => /^wget\//i.test(text) || /\bwget\//i.test(text), label: () => 'wget' },
+  { test: (text: any) => /^Go-http-client/i.test(text), label: () => 'Go' },
+  { test: (text: any) => /^HTTPie\//i.test(text), label: () => 'HTTPie' },
 ];
 
-export function scriptClientName(userAgent) {
+export function scriptClientName(userAgent: string) {
   if (!userAgent) return null;
   const text = String(userAgent);
   const match = SCRIPT_MATCHERS.find((item) => item.test(text));
   return match ? match.label(text) : null;
 }
 
-export function isScriptUserAgent(userAgent) {
+export function isScriptUserAgent(userAgent: string) {
   return Boolean(scriptClientName(userAgent));
 }
 
-export function parseUserAgent(ua) {
+export function parseUserAgent(ua: string) {
   if (!ua) {
     return {
       deviceType: 'unknown',
@@ -91,7 +91,7 @@ export function parseUserAgent(ua) {
     };
   }
 
-  let os = null;
+  let os: any = null;
   if (/iPhone|iPod/i.test(text)) os = 'iOS';
   else if (/iPad/i.test(text)) os = 'iPadOS';
   else if (/Android/i.test(text)) os = 'Android';
@@ -99,7 +99,7 @@ export function parseUserAgent(ua) {
   else if (/Mac OS X|Macintosh/i.test(text)) os = 'macOS';
   else if (/Linux/i.test(text)) os = 'Linux';
 
-  let browser = null;
+  let browser: any = null;
   if (/Edg\//i.test(text)) browser = 'Edge';
   else if (/OPR\/|Opera/i.test(text)) browser = 'Opera';
   else if (/Chrome\//i.test(text) && !/Edg\//i.test(text)) browser = 'Chrome';
@@ -116,7 +116,7 @@ export function parseUserAgent(ua) {
   return { deviceType, os, browser, label, isBot: false };
 }
 
-export function loginReasonLabel(reason) {
+export function loginReasonLabel(reason: any) {
   switch (reason) {
     case 'bad_password':
       return 'Неверный пароль';
@@ -133,7 +133,7 @@ export function loginReasonLabel(reason) {
   }
 }
 
-export function loginMethodLabel(method) {
+export function loginMethodLabel(method: any) {
   switch (method) {
     case 'totp':
       return 'Код из приложения';
@@ -152,7 +152,7 @@ export function loginMethodLabel(method) {
   }
 }
 
-export function enrichClientMeta({ ip, userAgent }) {
+export function enrichClientMeta({ ip, userAgent }: any) {
   const device = parseUserAgent(userAgent);
   const ipInfo = formatClientIp(ip);
   return {

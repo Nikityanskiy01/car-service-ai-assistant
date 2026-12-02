@@ -38,7 +38,7 @@ export async function getCaseMemoryStats() {
  * Admin semantic search with scores for UI.
  * @param input
  */
-export async function searchCaseMemory(input) {
+export async function searchCaseMemory(input: any) {
   const limit = Math.min(Math.max(Number(input.limit) || 5, 1), 20);
   const data = {
     symptoms: input.symptoms || '',

@@ -31,9 +31,11 @@ import { adminQuickActions } from '../../config/dashboardNav';
 import { auditActionLabel } from '../../lib/auditLabels';
 import { useAdminSystemStatus } from '../../hooks/useAdminSystemStatus';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { useI18n } from '../../i18n/I18nProvider';
 
 export function AdminOverviewPage() {
   usePageMeta({ title: 'Пульт администратора', description: 'Операционный центр управления сервисом.' });
+  const { t } = useI18n();
   const { setBadges } = useDashboardContext();
   const systemStatus = useAdminSystemStatus(true);
   const [loading, setLoading] = useState(true);
@@ -58,7 +60,7 @@ export function AdminOverviewPage() {
         getAnalyticsKpi(30),
         listAdminUsers(),
         listIntegrations(),
-        listContacts('NEW'),
+        listContacts({ status: 'NEW', pageSize: 1 }),
         listServiceRequests({ status: 'NEW', pageSize: 1 }),
         getLlmStatus(false),
         listAuditEvents({ limit: 6 }).catch(() => []),
@@ -66,7 +68,7 @@ export function AdminOverviewPage() {
       setKpi(kpiData);
       setUsers(usersData);
       setIntegrations(integData);
-      setNewContacts(contactsData.length);
+      setNewContacts(contactsData.total);
       setNewRequests(requestsData.total);
       setLlmStatus(llmData);
       setRecentAudit(auditData);
@@ -74,7 +76,7 @@ export function AdminOverviewPage() {
       setBadges({
         ...(failedIntegrations > 0 ? { integrationIssues: failedIntegrations } : {}),
         'ops-requests': requestsData.total,
-        'ops-contacts': contactsData.length,
+        'ops-contacts': contactsData.total,
         'integration-conflicts': 0,
       });
     } catch (e) {
@@ -231,7 +233,7 @@ export function AdminOverviewPage() {
       <section className="admin-quick-row" aria-label="Быстрые действия">
         {adminQuickActions.map((action) => (
           <Link key={action.to} to={action.to} className="admin-quick-chip">
-            {action.label}
+            {t(action.label)}
           </Link>
         ))}
         <Link to="/dashboard/admin/ai/status" className="admin-quick-chip">

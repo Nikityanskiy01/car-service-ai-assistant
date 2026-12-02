@@ -5,11 +5,12 @@ const listQuerySchema = z.object({
   q: z.string().max(200).optional(),
   page: z.coerce.number().int().min(1).optional().default(1),
   pageSize: z.coerce.number().int().min(1).max(100).optional().default(20),
-  sort: z.enum(['createdAt', 'client', 'car', 'status', 'version']).optional().default('createdAt'),
+  sort: z.enum(['createdAt', 'client', 'car', 'status', 'version', 'attention']).optional().default('createdAt'),
   dir: z.enum(['asc', 'desc']).optional().default('desc'),
   mine: z.enum(['true', 'false', '1', '0']).optional(),
   sla: z.enum(['breached']).optional(),
-  feedback: z.enum(['none', 'CORRECT', 'PARTIAL', 'INCORRECT', 'correct', 'partial', 'incorrect']).optional(),
+  stale: z.enum(['1', 'true']).optional(),
+  feedback: z.enum(['none', 'pending', 'CORRECT', 'PARTIAL', 'INCORRECT', 'correct', 'partial', 'incorrect']).optional(),
   urgency: z.enum(['low', 'medium', 'high', 'critical']).optional(),
   statuses: z.string().optional(),
   source: z.enum(['guest', 'registered', 'contact']).optional(),
@@ -18,10 +19,16 @@ const listQuerySchema = z.object({
   cursor: z.string().min(1).max(500).optional(),
 });
 
-const patchSchema = z.object({
-  status: z.enum(['NEW', 'IN_PROGRESS', 'SCHEDULED', 'COMPLETED', 'CANCELLED']),
-  expectedVersion: z.number().int(),
-});
+const patchSchema = z
+  .object({
+    status: z.enum(['NEW', 'IN_PROGRESS', 'SCHEDULED', 'COMPLETED', 'CANCELLED']).optional(),
+    expectedVersion: z.number().int(),
+    staffNote: z.string().max(4000).optional().nullable(),
+    callOutcome: z.enum(['DID_NOT_REACH', 'AGREED', 'RESCHEDULE']).optional(),
+  })
+  .refine((body) => Boolean(body.status || body.staffNote !== undefined || body.callOutcome), {
+    message: 'Нужно передать статус, заметку или исход звонка.',
+  });
 
 const bulkPatchSchema = z.object({
   ids: z.array(z.string().uuid()).min(1),
@@ -43,7 +50,7 @@ const bulkExportSchema = z.object({
 });
 
 const feedbackSchema = z.object({
-  verdict: z.enum(['CORRECT', 'PARTIAL', 'INCORRECT']),
+  verdict: z.enum(['CORRECT', 'PARTIAL', 'INCORRECT']).optional().nullable(),
   actualCause: z.string().max(2000).optional(),
   worksDone: z.string().max(2000).optional(),
   repairAmountMinor: z.number().int().min(0).optional().nullable(),
@@ -76,6 +83,31 @@ const boardQuerySchema = listQuerySchema.omit({ page: true, pageSize: true }).ex
   pageSize: z.coerce.number().int().min(1).max(50).optional().default(20),
 });
 
+const attachGuestClientSchema = z.object({
+  clientId: z.string().uuid(),
+});
+
+const manualIntakeSchema = z.object({
+  clientId: z.string().uuid().optional().nullable(),
+  guestName: z.string().max(120).optional().nullable(),
+  guestPhone: z.string().max(40).optional().nullable(),
+  guestEmail: z.string().max(120).optional().nullable(),
+  vehicleId: z.string().uuid().optional().nullable(),
+  make: z.string().max(80).optional().nullable(),
+  model: z.string().max(80).optional().nullable(),
+  year: z.number().int().min(1950).max(2100).optional().nullable(),
+  symptoms: z.string().min(3).max(4000),
+  staffNote: z.string().max(4000).optional().nullable(),
+  source: z.enum(['phone', 'walk_in']).optional(),
+});
+
+const conversationsQuerySchema = z.object({
+  filter: z.enum(['all', 'unread', 'mine']).optional().default('all'),
+  q: z.string().max(200).optional(),
+  page: z.coerce.number().int().min(1).optional().default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).optional().default(30),
+});
+
 export {
   listQuerySchema,
   patchSchema,
@@ -87,4 +119,7 @@ export {
   completionDocumentSchema,
   clientsQuerySchema,
   boardQuerySchema,
+  attachGuestClientSchema,
+  manualIntakeSchema,
+  conversationsQuerySchema,
 };

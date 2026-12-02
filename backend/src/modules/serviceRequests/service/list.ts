@@ -1,10 +1,12 @@
+import type { Prisma } from '@prisma/client';
 import prisma from '../../../lib/prisma.js';
 import { AppError } from '../../../lib/errors.js';
 import { getUrgencyFromRequest } from '../../../lib/requestDiagnosis.js';
-import { SLA_MS } from '../../../lib/requestSla.js';
+import { getSlaMs } from '../../../lib/requestSla.js';
+import { FEEDBACK_PENDING_HOURS, STALE_HOURS } from '../../../lib/requestStatus.js';
 import { decodeCursor, nextCursorFromPage } from '../../../lib/cursorPage.js';
 
-function periodSince(period) {
+function periodSince(period: any) {
   if (!period || period === 'all') return null;
   const since = new Date();
   if (period === 'today') {
@@ -18,14 +20,14 @@ function periodSince(period) {
   return null;
 }
 
-function hasDiagnosisInRow(row) {
+function hasDiagnosisInRow(row: any) {
   const flowState = row?.consultationSession?.flowState;
   if (!flowState || typeof flowState !== 'object' || Array.isArray(flowState)) return false;
   return Boolean(flowState.diagnosis);
 }
 
 export async function listRequests(
-  user,
+  user: any,
   {
     status,
     q,
@@ -42,6 +44,7 @@ export async function listRequests(
     period,
     hasDiagnosis,
     cursor,
+    stale,
   }: any = {},
 ) {
   if (user.role !== 'CLIENT' && user.role !== 'MANAGER' && user.role !== 'ADMINISTRATOR') {
@@ -79,7 +82,7 @@ export async function listRequests(
   const pageNum = Math.max(1, Number(page) || 1);
 
   if (sla === 'breached') {
-    const threshold = new Date(Date.now() - SLA_MS);
+    const threshold = new Date(Date.now() - (await getSlaMs()));
     const slaStatuses = ['NEW', 'IN_PROGRESS'];
     where.firstResponseAt = null;
     where.createdAt = { ...(where.createdAt || {}), lt: threshold };
@@ -89,7 +92,7 @@ export async function listRequests(
         return { items: [], total: 0, page: pageNum, pageSize: take, nextCursor: null };
       }
     } else if (current?.in) {
-      const next = current.in.filter((s) => slaStatuses.includes(s));
+      const next = current.in.filter((s: any) => slaStatuses.includes(s));
       if (!next.length) {
         return { items: [], total: 0, page: pageNum, pageSize: take, nextCursor: null };
       }
@@ -98,14 +101,27 @@ export async function listRequests(
       where.status = { in: slaStatuses };
     }
   }
-  if (feedback === 'none') {
+  if (feedback === 'pending') {
+    where.status = where.status || { in: ['IN_PROGRESS', 'SCHEDULED', 'COMPLETED'] };
+    where.createdAt = { ...(where.createdAt || {}), lt: new Date(Date.now() - FEEDBACK_PENDING_HOURS * 3600_000) };
+    where.consultationSession = {
+      feedback: { is: null },
+      NOT: { flowState: { path: ['source'], equals: 'manual_intake' } },
+    };
+  } else if (feedback === 'none') {
     where.consultationSession = { feedback: { is: null } };
   } else if (feedback && ['CORRECT', 'PARTIAL', 'INCORRECT'].includes(String(feedback).toUpperCase())) {
     where.consultationSession = { feedback: { verdict: String(feedback).toUpperCase() } };
   }
+  if (stale === true || stale === 'true' || stale === '1') {
+    where.status = 'IN_PROGRESS';
+    where.updatedAt = { lt: new Date(Date.now() - STALE_HOURS * 3600_000) };
+  }
   if (q && String(q).trim()) {
     const s = String(q).trim();
-    where.OR = [
+    const digits = s.replace(/\D/g, '');
+    const hex = s.replace(/[^0-9a-fA-F]/g, '').toLowerCase();
+    const or: Prisma.ServiceRequestWhereInput[] = [
       { snapshotMake: { contains: s, mode: 'insensitive' } },
       { snapshotModel: { contains: s, mode: 'insensitive' } },
       { snapshotSymptoms: { contains: s, mode: 'insensitive' } },
@@ -113,6 +129,17 @@ export async function listRequests(
       { guestPhone: { contains: s, mode: 'insensitive' } },
       { client: { fullName: { contains: s, mode: 'insensitive' } } },
     ];
+    if (hex.length >= 4) {
+      or.push({ id: { startsWith: hex } });
+    }
+    if (digits.length >= 10) {
+      or.push({ guestPhone: { equals: digits } });
+      or.push({ client: { phone: { contains: digits } } });
+    } else if (digits.length >= 4) {
+      or.push({ guestPhone: { contains: digits } });
+      or.push({ client: { phone: { contains: digits } } });
+    }
+    where.OR = or;
   }
   const searchActive = Boolean(q && String(q).trim());
   const orderDir = dir === 'asc' ? 'asc' : 'desc';
@@ -132,8 +159,11 @@ export async function listRequests(
     ];
   }
   const skip = decodedCursor ? 0 : (pageNum - 1) * take;
-  let orderBy;
+  let orderBy: any;
   switch (sort) {
+    case 'attention':
+      orderBy = [{ firstResponseAt: { sort: 'asc', nulls: 'first' } }, { createdAt: 'desc' }];
+      break;
     case 'status':
       orderBy = { status: orderDir };
       break;
@@ -205,7 +235,7 @@ export async function listRequests(
   const nextCursor = useCreatedAtCursor
     ? nextCursorFromPage(items, {
         limit: take,
-        getCursor: (row) => ({ id: row.id, t: row.createdAt.toISOString() }),
+        getCursor: (row: any) => ({ id: row.id, t: row.createdAt.toISOString() }),
       })
     : null;
   return { items, total, page: pageNum, pageSize: take, nextCursor };
@@ -213,23 +243,23 @@ export async function listRequests(
 
 const BOARD_STATUSES = ['NEW', 'IN_PROGRESS', 'SCHEDULED', 'COMPLETED', 'CANCELLED'];
 
-export async function listBoard(user, params: any = {}) {
+export async function listBoard(user: any, params: any = {}) {
   const pageSize = Math.min(Math.max(1, Number(params.pageSize) || 20), 50);
   let statuses = Array.isArray(params.statuses) && params.statuses.length
-    ? params.statuses.filter((status) => BOARD_STATUSES.includes(status))
+    ? params.statuses.filter((status: any) => BOARD_STATUSES.includes(status))
     : [...BOARD_STATUSES];
   if (params.status && BOARD_STATUSES.includes(params.status) && !(params.statuses && params.statuses.length)) {
     statuses = [params.status];
   }
   if (params.sla === 'breached') {
-    statuses = statuses.filter((status) => status === 'NEW' || status === 'IN_PROGRESS');
+    statuses = statuses.filter((status: any) => status === 'NEW' || status === 'IN_PROGRESS');
     if (!statuses.length) statuses = ['NEW', 'IN_PROGRESS'];
   }
 
   const columns: any = {};
   let total = 0;
   await Promise.all(
-    statuses.map(async (status) => {
+    statuses.map(async (status: any) => {
       const out = await listRequests(user, {
         ...params,
         status,

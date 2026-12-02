@@ -201,8 +201,9 @@ function CrmStatus({
           type="button"
           size="sm"
           onClick={() => {
+            const only = d.exportableConnections[0];
             d.setExportConnectionId(
-              d.exportableConnections.length === 1 ? d.exportableConnections[0].id : '',
+              d.exportableConnections.length === 1 && only ? only.id : '',
             );
             d.setExportOpen(true);
           }}

@@ -5,11 +5,11 @@ export function createGuestToken() {
   return crypto.randomBytes(32).toString('hex');
 }
 
-export function hashGuestToken(token) {
+export function hashGuestToken(token: string) {
   return hmacHex('guest', String(token || ''));
 }
 
-export function guestTokenMatches(stored, provided) {
+export function guestTokenMatches(stored: any, provided: any) {
   const expected = String(stored || '');
   const got = String(provided || '').trim();
   if (!expected || !got) return false;

@@ -3,7 +3,7 @@ import { logger } from './logger.js';
 import prisma from './prisma.js';
 import { toVectorLiteral } from './vectorLiteral.js';
 
-let cachedAvailable;
+let cachedAvailable: any;
 
 export function resetPgvectorAvailabilityCache() {
   cachedAvailable = undefined;
@@ -16,7 +16,7 @@ export async function isPgvectorAvailable() {
   if (cachedAvailable !== undefined) return cachedAvailable;
   try {
     const rows = await prisma.$queryRaw`SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector') AS ok`;
-    cachedAvailable = Boolean(rows?.[0]?.ok);
+    cachedAvailable = Boolean((rows as any)?.[0]?.ok);
   } catch {
     cachedAvailable = false;
   }
@@ -28,7 +28,7 @@ export async function isPgvectorAvailable() {
  * @param sessionId
  * @param vec
  */
-export async function writeEmbeddingVec(sessionId, vec) {
+export async function writeEmbeddingVec(sessionId: any, vec: any) {
   const env = getEnv();
   if (!env.CASE_MEMORY_PGVECTOR_ENABLED) return false;
   if (process.env.NODE_ENV === 'test') return false;
@@ -57,7 +57,7 @@ export async function writeEmbeddingVec(sessionId, vec) {
  * @param queryVec
  * @param opts
  */
-export async function searchEmbeddingNeighbors(queryVec, opts) {
+export async function searchEmbeddingNeighbors(queryVec: any, opts: any) {
   const env = getEnv();
   const limit = Math.max(1, Number(opts.limit) || env.CASE_MEMORY_TOP_K);
   if (!env.CASE_MEMORY_PGVECTOR_ENABLED) return [];

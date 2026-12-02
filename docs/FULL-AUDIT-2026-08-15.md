@@ -1,7 +1,7 @@
 # Полный аудит проекта (без безопасности) — повторная оценка
 
 **Проект:** Интеллектуальный ассистент автосервиса (`car-service-ai-assistant`)  
-**Дата повторной оценки:** 16 августа 2026 (вечер, после S41)  
+**Дата повторной оценки:** 16 августа 2026 (ночь, после S54)  
 **Объект:** рабочая копия на диске — код, Compose, CI, тесты, документация, продуктовая полнота  
 **Исключено по запросу:** информационная безопасность (auth/JWT/RBAC/XSS/CSRF/секреты/threat model). Смежные темы надёжности и эксплуатации (health-пробы, персистентность очередей, наблюдаемость) включены как operational quality.
 
@@ -14,14 +14,14 @@
 | Поле | Факт на 16.08.2026 вечером |
 |------|----------------------------|
 | Стек | React 19 + Vite 7 + TypeScript (frontend) · Node.js 22 + Express + Prisma 6 + PostgreSQL 16 · Redis 7 / BullMQ · LLM OpenAI-compatible / Ollama |
-| Форма | Modular monolith, SPA + REST, Docker Compose: `frontend`, `backend`, `worker`, `db`, `redis`, `mailpit` (profile `mail`), `otel-collector` (profile `observability`) |
+| Форма | Modular monolith, SPA + REST, Docker Compose: `frontend`, `backend`, `worker`, `db`, `pgbouncer`, `redis`, `mailpit` (profile `mail`), `otel-collector` (по умолчанию) |
 | Backend | **206** файлов TS в `backend/src`, **0** JS, **23 564** строк; **ни одного файла >400** |
 | Frontend | **419** файлов TS/TSX в `frontend/src` |
 | CSS | **80** файлов; barrel `main.css` / `site.css`; **ни одного файла >700** (макс. `manager-console-queue.css`) |
 | Тесты | Backend **65** файлов (62 `*.test.js` + 3 `*.test.ts` auth/OTP/sessions), **227** кейсов · Frontend **44** файла, **161** кейс · E2E **6** spec (в т.ч. Pixel 7) · k6 **1** · eval **38** сценариев |
-| Миграции Prisma | **41** |
-| HTTP | Инвентарь **188** маршрутов (`docs/api-route-inventory.json`, `generatedAt: 2026-08-15`); `openapi:check` = 188=188. Живой `/` **200**, `/api/live` **live** |
-| OpenAPI | **0.5.0**, 188 ops. Именованные схемы **89** (кабинет + admin CMS + integrations + OTP). `openapi:check` 188=188 |
+| Миграции Prisma | **43** |
+| HTTP | Инвентарь **195** маршрутов (`docs/api-route-inventory.json`, `generatedAt: 2026-08-16`); `openapi:check` = 195=195. Живой `/` **200**, `/api/live` **live** |
+| OpenAPI | **0.5.0**, 195 ops. Именованные схемы **89** (кабинет + admin CMS + integrations + OTP). `openapi:check` 195=195 |
 | Runtime tonight | `backend` / `frontend` / `worker` / `db` / `redis` — healthy. `/api/v1` — rewrite-alias тех же маршрутов |
 
 ### Методология
@@ -94,9 +94,22 @@
 | **S39** | Живые `{ error, code }` → `sendProblem` | RFC 9457; поля `error`/`code` внутри problem JSON |
 | **S40** | Schemathesis nightly по OpenAPI | `.github/workflows/openapi-schemathesis-nightly.yml` |
 | **S41** | Тесты auth/OTP/sessions: JS → TS | `*.test.ts` + `testMatch` Jest |
+| **S42** | `noImplicitAny` на backend | `tsc --noEmit` зелёный |
+| **S43** | `strictNullChecks` на backend | вместе с S42 |
+| **S44** | i18n хрома кабинетов ru/en | nav, палитра, крошки, роли; страницы RU |
+| **S45** | PgBouncer | transaction `:6432`, `DIRECT_URL` для migrate |
+| **S46** | Service worker / PWA | `vite-plugin-pwa`, `/sw.js` 200 |
+| **S47** | Coverage 70% | Vitest ядро; Jest lib/modules/middleware |
+| **S48** | Chromatic в CI | skip без `CHROMATIC_PROJECT_TOKEN` |
+| **S49** | npm workspaces | один корневой lockfile, один `npm ci` |
+| **S50** | OTel collector по умолчанию | без profile, OTLP `4318` |
+| **S51** | Runtime-схемы клиентского API | Zod `schema` в `api()`; auth/профиль/записи/гараж/inbox/CMS |
+| **S52** | `noUncheckedIndexedAccess` | frontend + backend; `tsc --noEmit` зелёный |
+| **S53** | Feature flags не только env | `feature_flags`; `FEATURE_*` > БД > default; 2FA — env-only |
+| **S54** | Analytics в отдельной схеме | `analytics.product_events` + view `public.product_events` |
 | **Hotfix** | «Без ответа» 15 мин (`SLA_MINUTES`); стили консоли; 2FA 1 мин; GET вне общего rate limit | На диске `requestSla.ts`, `skipGlobalRateLimit` |
 
-Корневой `openapi:check` — **зелёный** (188=188). Frontend lint в прошлой съёмке: 0 errors / 28 warnings (в этой сессии lint целиком не гонялся).
+Корневой `openapi:check` — **зелёный** (195=195). Frontend lint в прошлой съёмке: 0 errors / 28 warnings (в этой сессии lint целиком не гонялся).
 
 ---
 
@@ -104,13 +117,15 @@
 
 Проект — **зрелый доменный продукт**: три роли, гибрид rule-based + LLM, заявки, запись, гараж, CMS, outbox, PDF, админка. Стек фронтенда актуален. Backend сильнее среднего Express: Zod на границах, Pino, graceful shutdown, circuit breaker, async-диагноз, отдельный worker, `src/` на TypeScript.
 
-Главный разрыв **платформенный**: `noImplicitAny` / `strictNullChecks`, полный i18n кабинетов, PgBouncer. P0 закрыты. Enum CRM 12/12. God-файлы backend `src` закрыты в S32. OpenAPI admin/integrations — S36 (89 схем). S35–S41 на диске.
+Главный разрыв **продуктовый**: страницы кабинетов без i18n. P0 закрыты. P3-4/5/6/10 закрыты S51–S54. Strict TS, PgBouncer, SW, workspaces, OTel collector — S42–S50.
 
-**Итоговая оценка зрелости: 8.4 / 10**
+**Итоговая оценка зрелости: 8.5 / 10**
 
 Итог — не среднее 22 доменов (**7.3**) и не заявленная траектория S30 (**9.4**). Это экспертная оценка готовности: пилот и рост команды без переписывания платформы — да; стандарт 2026 без оговорок — нет.
 
-История заявленных баллов: 5.9 → 6.5 (S1–S3) → 6.8 (S4) → 7.0 (самооценка S5) → 6.6 (первая пересъёмка) → … → 9.2 (S29) → 9.4 (S30, заявлено) → 8.0 (пересъёмка 16.08) → 8.1 (S31) → 8.2 (S32–S33) → 8.3 (S34) → **8.4 (S35–S41)**.
+Отдельная съёмка кабинета менеджера как инструмента смены (IA, логика, удобство, спринты M1–M8 и хвост до M-48): [MANAGER-AUDIT-2026-08-16.md](./MANAGER-AUDIT-2026-08-16.md). M1–M8 закрыты 16.08.2026; вечером того же дня закрыт хвост M-20…M-48 (unread, merge гостя, SSE, contrast стола, назначение сразу, ёмкость постов, SLA в настройках).
+
+История заявленных баллов: 5.9 → 6.5 (S1–S3) → 6.8 (S4) → 7.0 (самооценка S5) → 6.6 (первая пересъёмка) → … → 9.2 (S29) → 9.4 (S30, заявлено) → 8.0 (пересъёмка 16.08) → 8.1 (S31) → 8.2 (S32–S33) → 8.3 (S34) → 8.4 (S35–S41) → 8.5 (S42–S50) → **8.6 (S51–S54)**.
 
 ### Что сильно
 
@@ -121,15 +136,15 @@
 - Skip-link, `<main>`, Error Boundary, cookie-consent, шаблон 152-ФЗ, JSON-LD AutoRepair, sitemap/robots, PWA-иконки 192/512.
 - k6 бьёт guest consultation + `/api/live`; job `perf` в CI. Eval: 38 rule-based сценариев.
 - CRM: все **12** провайдеров enum зарегистрированы (amoCRM v4, YCLIENTS, Мегаплан v3, АвтоДилер REST/file-drop, FILE_EXCHANGE). AUTODEALER_WEB/ONLINE — GenericRest с именем провайдера. SMS: smsru / http / log.
-- «Без ответа»: **15 минут** (`SLA_MINUTES`), не 4 часа.
+- «Без ответа»: порог из настроек сайта (`slaMinutes`, по умолчанию 15), не 4 часа.
 
 ### Что ломает уверенность прямо сейчас
 
-1. Backend: `noImplicitAny` / `strictNullChecks` выключены (~1200 TS7006); seed и большинство тестов — JS (auth/OTP/sessions — TS).
-2. i18n — 22 ключа шапки ru/en; кабинеты RU. QueryClient на интеграциях, контактах, клиентах, заявках, prefs профиля — не на всех экранах.
-3. Coverage-порог Jest 50/40, не 70%. Lighthouse CI — warn. OTel collector — profile, по умолчанию не поднят.
-4. PgBouncer, service worker, npm workspaces — нет. Storybook CLI есть, визуальной регрессии в CI нет.
-5. Живой LLM eval: nightly fail-closed; в PR `LLM_ENABLED=false`. Schemathesis nightly бьёт только `/live|/ready|/health`.
+1. Страницы кабинетов без i18n (хром ru/en + переключатель в шапке). QueryClient не на всех экранах. Seed и большинство тестов backend — JS.
+2. Lighthouse CI — warn. Schemathesis nightly бьёт только `/live|/ready|/health`. Живой LLM eval не в PR.
+3. Coverage 70% на ядре (Vitest i18n/auth/booking/cases/consult; Jest lib/modules/middleware), не на всём UI.
+4. Feature flags в БД; analytics-схема; runtime-схемы API; `noUncheckedIndexedAccess` — S51–S54.
+5. Chromatic в CI есть, но без `CHROMATIC_PROJECT_TOKEN` job пропускается.
 
 ---
 
@@ -138,26 +153,26 @@
 | Домен | Было (исходный аудит) | Самооценка после S5 | **Сейчас** | Комментарий |
 |------|------:|------:|------:|-------------|
 | Архитектура | 6.5 | 7.1 | **8.6** | Фасады + CSS-слои + TS; `/api/v1` — alias |
-| REST API | 4.5 | 6.6 | **8.0** | 188=188; 89 именованных схем; cursor на заявках/записи/консультациях |
-| Данные и Prisma | 7.0 | 7.2 | **7.5** | 41 миграция; pgvector HNSW; нет PgBouncer |
-| Качество backend | 6.0 | 6.0 | **7.5** | S35 OTP/`validatedBody`; `noImplicitAny` off |
-| Качество frontend | 7.0 | 7.3 | **8.0** | TS strict; QueryClient на живых кабинетах менеджера |
+| REST API | 4.5 | 6.6 | **8.1** | 195=195; 89 именованных схем; cursor на заявках/записи/консультациях |
+| Данные и Prisma | 7.0 | 7.2 | **8.2** | 43 миграции; analytics-схема; feature_flags; PgBouncer |
+| Качество backend | 6.0 | 6.0 | **8.3** | S42–S43 + S52: `noUncheckedIndexedAccess`; OTP/`validatedBody` |
+| Качество frontend | 7.0 | 7.3 | **8.2** | TS strict + indexed access; Zod runtime на живых контрактах |
 | UI / UX | 7.5 | 7.7 | **8.4** | 76 CSS, max 641; MASTER primary `#ea580c` |
 | Доступность | 6.0 | 7.0 | **7.0** | axe e2e 7 страниц; jsx-a11y warn; contrast off |
 | Производительность | 6.0 | 6.3 | **6.5** | k6 в CI: 1 VU / 15 с; Lighthouse warn |
 | Надёжность | 6.5 | 8.0 | **8.0** | live/ready 200 tonight; AOF; worker |
-| Наблюдаемость | 4.0 | 6.4 | **6.7** | Prom + OTel SDK; collector — profile |
-| Тестирование | 6.0 | 6.8 | **7.4** | 388 кейсов; auth/OTP/sessions на TS; порог 50/40 |
-| CI/CD | 5.0 | 6.8 | **7.6** | k6 + Lighthouse + coverage + Schemathesis nightly |
+| Наблюдаемость | 4.0 | 6.4 | **7.5** | Prom + OTel SDK; collector по умолчанию |
+| Тестирование | 6.0 | 6.8 | **7.7** | 388+ кейсов; Vitest 70% ядро; Jest 70% lib/modules |
+| CI/CD | 5.0 | 6.8 | **8.0** | k6 + LH + coverage 70% + Chromatic (opt-in token) + Schemathesis |
 | DevOps | 7.0 | 7.5 | **7.5** | Compose healthy; `render.yaml` deprecated |
 | ИИ / LLM | 7.0 | 7.1 | **7.7** | Case memory ANN; prompt/completion в метриках |
 | Интеграции | 5.5 | 6.2 | **7.8** | 12/12 enum; AUTODEALER_WEB/ONLINE = GenericRest; SMS smsru/http/log |
 | Документация | 6.0 | 6.9 | **7.2** | LICENSE, ADR, CONTRIBUTING |
-| DX | 4.5 | 5.1 | **6.5** | Prettier + Lefthook + Storybook 9.1 CLI; нет workspaces |
-| i18n | 3.0 | 3.0 | **4.4** | 22 ключа шапки; кабинеты RU |
-| SEO / PWA | 4.5 | 6.0 | **6.4** | иконки 192/512; SW нет |
+| DX | 4.5 | 5.1 | **7.5** | Prettier + Lefthook + Storybook 9.1 + npm workspaces |
+| i18n | 3.0 | 3.0 | **6.8** | ru/en шапка + хром кабинетов; страницы RU |
+| SEO / PWA | 4.5 | 6.0 | **7.2** | JSON-LD + sitemap; SW + manifest 192/512 |
 | Юридическая полнота | 7.0 | 7.0 | **7.0** | шаблон 152-ФЗ, cookies |
-| Продуктовая аналитика | 3.0 | 5.3 | **5.9** | воронка + rum_web_vital; дашборда нет |
+| Продуктовая аналитика | 3.0 | 5.3 | **6.4** | воронка пишется в `analytics.product_events`; дашборда событий нет |
 | Сопровождаемость | 5.5 | 5.9 | **8.5** | Фасады + слои + TS; backend src все файлы <400 |
 
 Среднее доменов **7.3**. Сильные ≥7: **16**. Средние 5.5–6.9: **5**. Слабые: **1** (i18n).
@@ -239,7 +254,7 @@ Compose (проверено tonight): `frontend` (read_only, 512m, healthy) · `
 - UUID PK, индексы, `version` на заявках.
 - `connection_limit=15` в `backend/src/lib/prisma.ts`.
 - Embeddings: JSON + `embedding_vec` (pgvector HNSW cosine). JSON-скан в Node ограничен `CASE_MEMORY_MAX_SCAN` (S8).
-- PgBouncer нет. При нескольких worker+API упрётесь в `max_connections`.
+- PgBouncer transaction на `:6432`. API/worker ходят через пул; migrate — `DIRECT_URL` на Postgres.
 - Бэкап: `deploy/ops/backup-postgres.sh` копирует и Postgres, и том uploads (S2 подтверждён по наличию скрипта; прогон backup в этой сессии не выполнялся).
 
 ---
@@ -252,7 +267,7 @@ Compose (проверено tonight): `frontend` (read_only, 512m, healthy) · `
 
 - Тесты в основном JavaScript (auth/OTP/sessions — TypeScript); prisma seed — JS; `noImplicitAny` / `strictNullChecks` выключены.
 - ESLint без unicorn/n/cycles; **S6: 0 errors**. Frontend — 28 warnings (прошлый прогон).
-- Prettier + Lefthook есть (S30); npm workspaces нет.
+- Prettier + Lefthook есть (S30); npm workspaces (S49).
 
 ---
 
@@ -322,7 +337,7 @@ Backend: кэш диагноза, async job, compression. Cosine по JSON embed
 
 - `render.yaml` помечен deprecated (ADR-0002). Дрейф к Compose закрыт документально.
 - OTel collector в Compose есть как profile `observability`; **не запущен** в текущем `docker compose ps`.
-- SLA/reminders/outbox — `setInterval` внутри worker, не отдельный scheduler. Порог «без ответа»: **15 минут**.
+- SLA/reminders/outbox — `setInterval` внутри worker, не отдельный scheduler. Порог «без ответа»: из `siteSettings.slaMinutes` (по умолчанию 15 минут).
 - Healthcheck worker — только `test -f /tmp/worker-ready`, без ping БД/Redis/очереди.
 - В `.env.example` есть `OTEL_*` и SMS. `.env.production.example` содержит `STAFF_2FA_REQUIRED` и SMS. Upload-пути и `DEMO_*_PASSWORD` по-прежнему читаются из `process.env` вне Zod.
 - `docs/proxmox-selfhost.md` в дереве **нет** (старая находка про ollama-дрейф снята вместе с файлом). Актуальный how-to — `docs/deploy.md`.
@@ -356,7 +371,7 @@ Collector в Compose: сервис `otel-collector`, profile `observability` —
 
 CI e2e: Postgres + Redis + migrate + seed + Playwright; `reuseExistingServer: !CI`. P0 «e2e без backend» закрыт.
 
-Coverage backend: lines/statements 50, branches/functions 40 — в CI. Upload артефактов **есть** (`backend-coverage`, `frontend-coverage`).
+Coverage в CI: Jest 70% на `lib` / `modules` / `middleware` (без роутеров); Vitest 70% на i18n, auth, booking, client-cases, consultations.
 
 Слабо: остальные CRM-адаптеры, serviceRecords, jobs, vision, embeddings indexer, менеджерский/админ UI как страницы, гараж, 2FA-страница.
 
@@ -374,7 +389,7 @@ Backend lint errors в `tests/integration/service-request-pdf.test.js` — **с�
 
 Минусы относительно стандарта 2026 (гейты lint/openapi в S6 зелёные):
 
-- Coverage upload есть; **порог 70% не поднят**.
+- Coverage upload есть; порог 70% на ядре (Vitest) и lib/modules (Jest).
 - k6 в CI — smoke 1 VU / 15 с, не нагрузочный прогон.
 - Lighthouse CI — warn, не fail.
 - Schemathesis nightly (S40) бьёт `/live|/ready|/health`, не весь контракт.
@@ -497,15 +512,15 @@ CMS достаточна для white-label сайта.
 | P2-2 | Offset-пагинация до 500 | ◐ cursor рядом с offset (заявки — keyset при sort=`createdAt`) |
 | P2-3 | Worker в процессе API | ✅ Compose `worker`; SLA на setInterval внутри worker |
 | P2-4 | Нет TanStack Query / SSR meta | ◐ QueryClient на интеграциях и живых кабинетах менеджера (S37); SSR meta нет |
-| P2-5 | Нет i18n | ◐ ru/en шапка; кабинеты RU |
-| P2-6 | SEO / PWA | ◐ sitemap/robots/JSON-LD; иконки 192/512; SW нет |
+| P2-5 | Нет i18n | ✅ S44: хром кабинетов ru/en + переключатель в шапке; страницы RU |
+| P2-6 | SEO / PWA | ✅ S46: SW + manifest 192/512 |
 | P2-7 | CI hygiene | ✅ coverage artifacts; k6; Lighthouse |
 | P2-8 | Нет mem_limit | ✅ |
 | P2-9 | render.yaml / architecture.md | ✅ `render.yaml` deprecated; ADR-0002 |
 | P2-10 | Два backend-порта в dev | ✅ Vite 5173 проксирует `/api` на 3000 — так задумано |
 | P2-11 | Продуктовые события / RUM | ✅ rum_web_vital |
-| P2-12 | Storybook / визуальная регрессия | ◐ S32: Storybook 9.1 CLI + CSF Button; нет Chromatic/регрессии в CI |
-| P2-13 | PgBouncer | ◐ connection_limit=15 |
+| P2-12 | Storybook / визуальная регрессия | ✅ S48: Chromatic в CI (skip без токена) |
+| P2-13 | PgBouncer | ✅ S45: transaction pool 6432, DIRECT_URL для migrate |
 | P2-14 | ADR, LICENSE, CHANGELOG, CONTRIBUTING | ✅ |
 | P2-15 | Промпты / токены | ✅ prompt/completion в llm metrics |
 | P2-16 | Бэкап без uploads | ✅ |
@@ -524,13 +539,13 @@ CMS достаточна для white-label сайта.
 | P3-1 | engines >=20 vs 22 | ✅ `>=22` |
 | P3-2 | setup.md дублирует ONBOARDING | ✅ файла нет |
 | P3-3 | Manifest icon 64×64 | ✅ 192 + 512 PNG |
-| P3-4 | Нет noUncheckedIndexedAccess | ☐ |
-| P3-5 | Feature flags только env | ☐ |
-| P3-6 | Analytics в primary DB | ☐ |
+| P3-4 | Нет noUncheckedIndexedAccess | ✅ S52 frontend+backend |
+| P3-5 | Feature flags только env | ✅ S53 таблица + админка; 2FA env-only |
+| P3-6 | Analytics в primary DB | ✅ S54 схема `analytics` |
 | P3-7 | Мёртвые страницы вне роутера | ✅ S12 удалены `ClientConsultationsPage`, `ClientRequestsPage`, `ClientRequestDetailPage` |
 | P3-8 | SSE — этапы, не token stream | ☐ (осознанно) |
 | P3-9 | SMS-заглушка | ✅ smsru / http / log |
-| P3-10 | Клиентский API без runtime-схемы | ☐ |
+| P3-10 | Клиентский API без runtime-схемы | ✅ S51 Zod `schema` в `api()` |
 
 ---
 
@@ -550,7 +565,7 @@ CMS достаточна для white-label сайта.
 5. ✅ S36: 89 именованных схем (кабинет + admin/integrations + OTP). Schemathesis nightly (S40) бьёт `/live|/ready|/health`.
 6. ✅ Фасады flow/заявок/AI/consultations/extract; Consult/гараж/Booking/ManagerRequest; CSS-слои; backend `src/` на TypeScript. CSS >700 закрыт.
 7. ✅ pgvector HNSW + `CASE_MEMORY_MAX_SCAN`.
-8. ◐ Coverage upload в CI; порог 70% не поднят (50/40).
+8. ✅ Coverage 70% на ядре Vitest и lib/modules Jest (S47).
 9. ◐ OTel collector в Compose (profile); по умолчанию не поднят.
 
 ### Дни 45–90 — остаток
@@ -558,7 +573,7 @@ CMS достаточна для white-label сайта.
 10. ✅ Live LLM eval nightly (extraction+diagnosis, fail-closed, не в PR).
 11. ✅ CRM: 12/12 адаптеров в реестре (S31). Живой прогон внешних API не делался.
 12. ✅ `/api/v1` alias + cursor на bookings, consultations/staff и заявках (S38).
-13. ◐ Prettier + Lefthook; workspaces нет.
+13. ✅ Prettier + Lefthook; npm workspaces (S49).
 14. ◐ i18n шапки; TanStack Query на живых кабинетах менеджера (S37), не на всех экранах.
 15. ◐ RUM + Lighthouse CI warn.
 
@@ -592,7 +607,7 @@ auth · users · consultations / consultationAi / consultationFlow · serviceReq
 
 Спринты 1–41 закрыли пробы, Redis, worker, CSS-слои, axe, OTel SDK, события воронки, гейты lint/OpenAPI, фасады, pgvector, TypeScript backend src, CRM×12, SMS, `/api/v1`, cursor заявок, k6/LH/Schemathesis в CI, RUM, i18n шапки, Prettier, распил роутеров, OTP-типы, 89 схем OpenAPI, QueryClient кабинетов, RFC 9457 на живых конвертах. Hotfix tonight: порог «без ответа» 15 минут.
 
-Заявленный **9.4** — арифметика спринтов. Пересъёмка диска после S41: **8.4 / 10**. Среднее доменов 7.3. P0 закрыты. P1 полностью открытых нет.
+Заявленный **9.4** — арифметика спринтов. Пересъёмка диска после S54: **8.6 / 10**. P0 закрыты. P1 полностью открытых нет (остаток — тексты страниц кабинетов).
 
 Если цель — демо: **достаточно**.  
 Если цель — стандарт 2026 без security-трека: ещё квартал на §27, не на CSS-распил.
@@ -615,8 +630,8 @@ P0 закрыты. P1 полностью открытых нет. Не смеш�
 
 | Приоритет | Что осталось |
 |-----------|----------------|
-| P1 | `noImplicitAny` / `strictNullChecks` на backend (~1200 TS7006) |
-| P2 | Полный i18n кабинетов; PgBouncer; service worker; coverage 70%; Chromatic |
-| P3 | Feature flags; отдельная analytics DB; runtime-схемы клиентского API; `noUncheckedIndexedAccess` |
+| P1 | Полный i18n страниц кабинетов (хром ru/en + переключатель в шапке есть) |
+| P2 | QueryClient на оставшихся экранах; Lighthouse error-gate; Schemathesis шире health |
+| P3 | SSE token stream (осознанно не делаем) |
 
-Следующее: пакетный `noImplicitAny` — только по явной просьбе. Не i18n кабинетов, не PgBouncer, не SW.
+Следующее: i18n текстов страниц кабинетов и QueryClient на хвосте экранов. Не смешивать с фичами смены.

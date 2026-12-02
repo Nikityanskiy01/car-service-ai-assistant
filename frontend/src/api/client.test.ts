@@ -105,4 +105,15 @@ describe('api client', () => {
     await expect(api('/service-requests')).rejects.toMatchObject({ status: 401 });
     expect(getCachedUser()?.id).toBe('u1');
   });
+
+  it('отклоняет 200 с телом вне схемы', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(JSON.stringify({ nope: true }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const { z } = await import('zod');
+    await expect(api('/users/me', { schema: z.object({ value: z.number() }), skipAuthRefresh: true })).rejects.toMatchObject({
+      status: 502,
+    });
+  });
 });

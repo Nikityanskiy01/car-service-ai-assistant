@@ -4,12 +4,12 @@
  * @param text
  * @returns
  */
-export function safeJsonParse(text) {
+export function safeJsonParse(text: any) {
   const s0 = String(text || '').trim();
   if (!s0) return null;
   let s = s0;
   const fence = s.match(/^```(?:json)?\s*([\s\S]*?)```$/im);
-  if (fence) s = fence[1].trim();
+  if (fence) s = fence.at(1)?.trim() ?? s;
   const start = s.indexOf('{');
   if (start < 0) return null;
   s = s.slice(start);

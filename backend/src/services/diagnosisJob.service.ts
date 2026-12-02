@@ -3,15 +3,15 @@ import { getEnv } from '../config/env.js';
 import prisma from '../lib/prisma.js';
 import { logger } from '../lib/logger.js';
 import { getRedis, getRedisUrl } from '../lib/redis.js';
+import { isFeatureEnabledSync } from '../modules/featureFlags/featureFlags.service.js';
 
 const QUEUE_NAME = 'consultation-diagnosis';
 
 /** @type */
-let bullQueue = null;
+let bullQueue: any = null;
 
 export function shouldUseAsyncDiagnosis() {
-  const env = getEnv();
-  return env.DIAGNOSIS_ASYNC_ENABLED && Boolean(getRedisUrl());
+  return isFeatureEnabledSync('diagnosis_async') && Boolean(getRedisUrl());
 }
 
 function getRedisConnection() {
@@ -35,7 +35,7 @@ function getBullQueue() {
   return bullQueue;
 }
 
-export function serializeDiagnosisJob(row) {
+export function serializeDiagnosisJob(row: any) {
   if (!row) return null;
   return {
     id: row.id,
@@ -48,7 +48,7 @@ export function serializeDiagnosisJob(row) {
   };
 }
 
-export async function getDiagnosisJobForSession(sessionId) {
+export async function getDiagnosisJobForSession(sessionId: any) {
   const row = await prisma.consultationDiagnosisJob.findUnique({ where: { sessionId } });
   return serializeDiagnosisJob(row);
 }
@@ -57,7 +57,7 @@ export async function getDiagnosisJobForSession(sessionId) {
  * @param sessionId
  * @param payload
  */
-export async function createAndEnqueueDiagnosisJob(sessionId, payload) {
+export async function createAndEnqueueDiagnosisJob(sessionId: any, payload: any) {
   const row = await prisma.consultationDiagnosisJob.upsert({
     where: { sessionId },
     create: {
@@ -68,7 +68,7 @@ export async function createAndEnqueueDiagnosisJob(sessionId, payload) {
     update: {
       status: 'PENDING',
       payloadJson: payload,
-      resultJson: null,
+      resultJson: null as any,
       errorMessage: null,
       bullJobId: null,
     },
@@ -100,14 +100,14 @@ export async function createAndEnqueueDiagnosisJob(sessionId, payload) {
   return serializeDiagnosisJob(row);
 }
 
-export async function markDiagnosisJobProcessing(jobId) {
+export async function markDiagnosisJobProcessing(jobId: any) {
   await prisma.consultationDiagnosisJob.update({
     where: { id: jobId },
     data: { status: 'PROCESSING' },
   });
 }
 
-export async function markDiagnosisJobCompleted(jobId, result) {
+export async function markDiagnosisJobCompleted(jobId: any, result: any) {
   await prisma.consultationDiagnosisJob.update({
     where: { id: jobId },
     data: {
@@ -118,7 +118,7 @@ export async function markDiagnosisJobCompleted(jobId, result) {
   });
 }
 
-export async function markDiagnosisJobFailed(jobId, errorMessage) {
+export async function markDiagnosisJobFailed(jobId: any, errorMessage: any) {
   await prisma.consultationDiagnosisJob.update({
     where: { id: jobId },
     data: {
@@ -128,7 +128,7 @@ export async function markDiagnosisJobFailed(jobId, errorMessage) {
   });
 }
 
-export async function loadDiagnosisJobPayload(jobId) {
+export async function loadDiagnosisJobPayload(jobId: any) {
   const row = await prisma.consultationDiagnosisJob.findUnique({ where: { id: jobId } });
   if (!row) return null;
   return row.payloadJson;

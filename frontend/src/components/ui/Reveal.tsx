@@ -24,7 +24,7 @@ export function Reveal({ children, className = '', as = 'div', delay = 0 }: Reve
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
+        if (entry?.isIntersecting) {
           node.classList.add('is-revealed');
           observer.disconnect();
         }

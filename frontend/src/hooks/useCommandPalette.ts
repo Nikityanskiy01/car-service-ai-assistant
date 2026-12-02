@@ -2,8 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminNavGroups, managerNavItems } from '../config/dashboardNav';
 import { permissionForPath } from '../config/adminPermissions';
-import { SLA_OVERDUE_LABEL } from '../lib/requestSla';
+import { slaOverdueLabel } from '../lib/requestSla';
+import { useProductConfig } from '../config/ProductConfigProvider';
 import { useAdminPermission } from './useAdminPermission';
+import { useI18n } from '../i18n/I18nProvider';
+import type { MessageKey } from '../i18n/messages';
 
 export type CommandItem = {
   id: string;
@@ -16,59 +19,69 @@ export type CommandItem = {
 /** `null` — зона без палитры (кабинет клиента): хоткей не перехватывается. */
 export type CommandZone = 'admin' | 'manager' | null;
 
-function buildAdminItems(): CommandItem[] {
+function buildAdminItems(t: (key: MessageKey) => string): CommandItem[] {
   const items: CommandItem[] = [];
   for (const group of adminNavGroups) {
     for (const item of group.items) {
+      const label = t(item.label);
+      const groupLabel = t(group.title);
       items.push({
         id: item.id,
-        label: item.label,
-        group: group.title,
+        label,
+        group: groupLabel,
         to: item.to,
-        keywords: `${item.label} ${group.title}`.toLowerCase(),
+        keywords: `${label} ${groupLabel} ${item.label} ${group.title}`.toLowerCase(),
       });
     }
   }
+  const quick = t('cmdGroupQuick');
   items.push(
     {
       id: 'cmd-new-requests',
-      label: 'Новые заявки',
-      group: 'Быстрые',
+      label: t('cmdNewRequests'),
+      group: quick,
       to: '/dashboard/admin/operations/requests?status=NEW',
       keywords: 'новые заявки new очередь',
     },
     {
       id: 'cmd-analytics-funnel',
-      label: 'Воронка',
-      group: 'Быстрые',
+      label: t('cmdFunnel'),
+      group: quick,
       to: '/dashboard/admin/analytics?tab=funnel',
       keywords: 'funnel воронка',
     },
     {
       id: 'cmd-conflicts',
-      label: 'Конфликты CRM',
-      group: 'Быстрые',
+      label: t('cmdCrmConflicts'),
+      group: quick,
       to: '/dashboard/admin/integrations/conflicts',
       keywords: 'crm conflicts конфликты',
     },
     {
       id: 'cmd-export',
-      label: 'Экспорт отчётов',
-      group: 'Быстрые',
+      label: t('cmdExportReports'),
+      group: quick,
       to: '/dashboard/admin/analytics?tab=export',
       keywords: 'csv export экспорт',
     },
     {
       id: 'cmd-sessions',
-      label: 'Активные сессии',
-      group: 'Быстрые',
+      label: t('cmdActiveSessions'),
+      group: quick,
       to: '/dashboard/admin/security/sessions',
       keywords: 'sessions сессии logout выход',
     },
     {
+      id: 'cmd-flags',
+      label: t('dashAdminFlags'),
+      group: quick,
+      to: '/dashboard/admin/site/flags',
+      keywords: 'flags feature флаги',
+    },
+    {
       id: 'cmd-users',
-      label: 'Пользователи и роли',
-      group: 'Быстрые',
+      label: t('cmdUsersRoles'),
+      group: quick,
       to: '/dashboard/admin/team/users',
       keywords: 'users роли сотрудники менеджеры',
     },
@@ -76,79 +89,86 @@ function buildAdminItems(): CommandItem[] {
   return items;
 }
 
-function buildManagerItems(): CommandItem[] {
-  const items: CommandItem[] = managerNavItems.map((item) => ({
-    id: item.id,
-    label: item.label,
-    group: 'Разделы',
-    to: item.to,
-    keywords:
-      item.id === 'contacts'
-        ? `${item.label} ${item.to} входящие обращения форма сайт сообщения contacts`.toLowerCase()
-        : `${item.label} ${item.to}`.toLowerCase(),
-  }));
+function buildManagerItems(t: (key: MessageKey) => string, slaMinutes: number): CommandItem[] {
+  const items: CommandItem[] = managerNavItems.map((item) => {
+    const label = t(item.label);
+    return {
+      id: item.id,
+      label,
+      group: t('dashGroupWork'),
+      to: item.to,
+      keywords:
+        item.id === 'contacts'
+          ? `${label} ${item.to} входящие обращения форма сайт сообщения contacts`.toLowerCase()
+          : `${label} ${item.to} ${item.label}`.toLowerCase(),
+    };
+  });
 
+  const sections = t('cabinetSections');
+  const queue = t('dashMgrQueue');
+  const calendar = t('dashMgrCalendar');
+  const actions = t('cmdGroupActions');
   items.push(
     {
       id: 'cmd-help',
-      label: 'Справка кабинета',
-      group: 'Разделы',
+      label: t('cmdHelpCabinet'),
+      group: sections,
       to: '/dashboard/manager/help',
       keywords: 'справка гайд помощь help подсказки как работать',
     },
     {
       id: 'cmd-new-requests',
-      label: 'Новые заявки',
-      group: 'Очередь',
+      label: t('cmdNewRequests'),
+      group: queue,
       to: '/dashboard/manager/requests?status=NEW',
       keywords: 'новые new заявки очередь',
     },
     {
       id: 'cmd-mine',
-      label: 'Мои заявки',
-      group: 'Очередь',
+      label: t('cmdMyRequests'),
+      group: queue,
       to: '/dashboard/manager/requests?scope=mine',
       keywords: 'мои my assigned назначены',
     },
     {
       id: 'cmd-sla',
-      label: SLA_OVERDUE_LABEL,
-      group: 'Очередь',
+      label: slaOverdueLabel(slaMinutes),
+      group: queue,
       to: '/dashboard/manager/requests?sla=breached',
       keywords: 'sla просрочка breached горит',
     },
     {
       id: 'cmd-kanban',
-      label: 'Доска по статусам',
-      group: 'Очередь',
+      label: t('cmdKanban'),
+      group: queue,
       to: '/dashboard/manager/requests?view=kanban',
       keywords: 'kanban канбан доска колонки статусы',
     },
     {
       id: 'cmd-feedback',
-      label: 'Заявки без оценки ИИ',
-      group: 'Очередь',
+      label: t('cmdNoAiFeedback'),
+      group: queue,
       to: '/dashboard/manager/requests?feedback=none',
       keywords: 'оценка feedback ии качество',
     },
     {
       id: 'cmd-today',
-      label: 'Записи на сегодня',
-      group: 'Календарь',
+      label: t('cmdTodayBookings'),
+      group: calendar,
       to: '/dashboard/manager/calendar',
       keywords: 'сегодня записи календарь today',
     },
     {
       id: 'cmd-new-booking',
-      label: 'Создать запись',
-      group: 'Действия',
-      to: '/booking',
+      label: t('cmdCreateBooking'),
+      group: actions,
+      to: '/dashboard/manager/calendar?create=1',
       keywords: 'создать запись booking новая',
     },
     {
       id: 'cmd-consult',
-      label: 'Открыть ИИ-консультацию',
-      group: 'Действия',
+      label: t('cmdOpenConsult'),
+      group: actions,
       to: '/consult',
       keywords: 'консультация ии диагностика consult',
     },
@@ -157,14 +177,15 @@ function buildManagerItems(): CommandItem[] {
   return items;
 }
 
-const ADMIN_ITEMS = buildAdminItems();
-const MANAGER_ITEMS = buildManagerItems();
-
 export function useCommandPalette(zone: CommandZone) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
   const canViewAnalytics = useAdminPermission('analytics.view');
+  const { t, locale } = useI18n();
+  const { slaMinutes } = useProductConfig();
+  const adminItems = useMemo(() => buildAdminItems(t), [t, locale]);
+  const managerItems = useMemo(() => buildManagerItems(t, slaMinutes), [t, locale, slaMinutes]);
 
   useEffect(() => {
     if (!zone) return;
@@ -186,11 +207,11 @@ export function useCommandPalette(zone: CommandZone) {
 
   const items = useMemo(() => {
     if (!zone) return [];
-    const source = zone === 'admin' ? ADMIN_ITEMS : MANAGER_ITEMS;
+    const source = zone === 'admin' ? adminItems : managerItems;
     const permitted =
       zone === 'admin'
         ? source.filter((item) => {
-            const perm = permissionForPath(item.to.split('?')[0]);
+            const perm = permissionForPath(item.to.split('?')[0] ?? item.to);
             if (!perm) return true;
             if (perm === 'analytics.view' && !canViewAnalytics) return false;
             return true;
@@ -204,7 +225,7 @@ export function useCommandPalette(zone: CommandZone) {
         item.group.toLowerCase().includes(q) ||
         item.keywords?.includes(q),
     );
-  }, [query, canViewAnalytics, zone]);
+  }, [query, canViewAnalytics, zone, adminItems, managerItems]);
 
   const select = useCallback(
     (item: CommandItem) => {

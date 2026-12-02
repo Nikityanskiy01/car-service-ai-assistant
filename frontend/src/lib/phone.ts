@@ -12,8 +12,10 @@ export function formatPhoneDisplay(raw: string | null | undefined) {
 }
 
 export function maskEmail(email: string) {
-  const [local, domain] = String(email || '').split('@');
-  if (!domain) return '***';
-  if (local.length <= 2) return `${local[0] || '*'}*@${domain}`;
-  return `${local[0]}${'*'.repeat(Math.min(local.length - 2, 4))}${local.slice(-1)}@${domain}`;
+  const parts = String(email || '').split('@');
+  const local = parts[0];
+  const domain = parts[1];
+  if (!domain || local == null) return '***';
+  if (local.length <= 2) return `${local.charAt(0) || '*'}*@${domain}`;
+  return `${local.charAt(0)}${'*'.repeat(Math.min(local.length - 2, 4))}${local.charAt(local.length - 1)}@${domain}`;
 }

@@ -6,6 +6,7 @@
 export type ManagerZonePaths = {
   root: string;
   requests: string;
+  messages: string;
   calendar: string;
   clients: string;
   contacts: string;
@@ -17,6 +18,7 @@ export type ManagerZonePaths = {
 const MANAGER_ZONE: ManagerZonePaths = {
   root: '/dashboard/manager',
   requests: '/dashboard/manager/requests',
+  messages: '/dashboard/manager/messages',
   calendar: '/dashboard/manager/calendar',
   clients: '/dashboard/manager/clients',
   contacts: '/dashboard/manager/contacts',
@@ -28,6 +30,7 @@ const MANAGER_ZONE: ManagerZonePaths = {
 const ADMIN_ZONE: ManagerZonePaths = {
   root: '/dashboard/admin',
   requests: '/dashboard/admin/operations/requests',
+  messages: '/dashboard/admin/operations/messages',
   calendar: '/dashboard/admin/operations/bookings',
   clients: '/dashboard/admin/operations/clients',
   contacts: '/dashboard/admin/operations/contacts',
@@ -42,6 +45,7 @@ export function managerZonePaths(adminZone?: boolean): ManagerZonePaths {
 
 const MANAGER_TO_ADMIN: Array<[string, string]> = [
   ['/dashboard/manager/requests', ADMIN_ZONE.requests],
+  ['/dashboard/manager/messages', ADMIN_ZONE.messages],
   ['/dashboard/manager/calendar', ADMIN_ZONE.calendar],
   ['/dashboard/manager/clients', ADMIN_ZONE.clients],
   ['/dashboard/manager/contacts', ADMIN_ZONE.contacts],

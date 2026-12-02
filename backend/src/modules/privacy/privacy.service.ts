@@ -6,11 +6,11 @@ import * as securityService from '../users/security.service.js';
 import { deleteAvatarFile } from '../../lib/avatarStorage.js';
 import { deleteVehiclePhotoFile } from '../../lib/vehiclePhotoStorage.js';
 
-function serializeDate(value) {
+function serializeDate(value: any) {
   return value instanceof Date ? value.toISOString() : value ?? null;
 }
 
-export async function exportMyData(userId) {
+export async function exportMyData(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -84,7 +84,7 @@ export async function exportMyData(userId) {
   };
 }
 
-async function wipeRelatedPersonalData(userId) {
+async function wipeRelatedPersonalData(userId: string) {
   const sessions = await prisma.consultationSession.findMany({
     where: { clientId: userId },
     select: { id: true },
@@ -107,7 +107,7 @@ async function wipeRelatedPersonalData(userId) {
     });
     await prisma.consultationSession.updateMany({
       where: { id: { in: sessionIds } },
-      data: { guestName: null, guestPhone: null, preliminaryNote: null, flowState: null },
+      data: { guestName: null, guestPhone: null, preliminaryNote: null, flowState: null as any },
     });
   }
 
@@ -134,7 +134,7 @@ async function wipeRelatedPersonalData(userId) {
   });
 }
 
-export async function deleteMyAccount(userId, { password, code }: any) {
+export async function deleteMyAccount(userId: string, { password, code }: any) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user || user.blocked) throw new AppError(404, 'Запрошенные данные не найдены.', 'NOT_FOUND');
   if (user.role === 'ADMINISTRATOR' || user.role === 'MANAGER') {

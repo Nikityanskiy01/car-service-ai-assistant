@@ -4,12 +4,12 @@ import { decryptSecret } from '../integrationEncryption.service.js';
 
 export const MAX_RETRIES = 5;
 
-export function parseConfig(json) {
+export function parseConfig(json: any) {
   if (!json || typeof json !== 'object' || Array.isArray(json)) return {};
   return { ...json };
 }
 
-export function mapConnection(row, credentials = []) {
+export function mapConnection(row: any, credentials: any = []) {
   return {
     id: row.id,
     tenantId: row.tenantId,
@@ -26,11 +26,11 @@ export function mapConnection(row, credentials = []) {
     lastErrorMessage: row.lastErrorMessage || null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    credentials: credentials.map((c) => ({ key: c.key, maskedValue: c.maskedValue })),
+    credentials: credentials.map((c: any) => ({ key: c.key, maskedValue: c.maskedValue })),
   };
 }
 
-export async function getConnectionOrThrow(connectionId) {
+export async function getConnectionOrThrow(connectionId: any) {
   const row = await prisma.integrationConnection.findUnique({
     where: { id: connectionId },
     include: { credentials: true },
@@ -39,7 +39,7 @@ export async function getConnectionOrThrow(connectionId) {
   return row;
 }
 
-export function withDecryptedSecrets(connection) {
+export function withDecryptedSecrets(connection: any) {
   const out = parseConfig(connection.configJson);
   for (const cred of connection.credentials || []) {
     try {
@@ -51,7 +51,7 @@ export function withDecryptedSecrets(connection) {
   return out;
 }
 
-export function classifyRetryable(errorCode) {
+export function classifyRetryable(errorCode: any) {
   const code = String(errorCode || '').toUpperCase();
   if (code.includes('429') || code.includes('TIMEOUT') || code.includes('503') || code.includes('NETWORK')) return true;
   return false;

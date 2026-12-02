@@ -6,7 +6,9 @@
 |----------|--------|
 | [ONBOARDING.md](./ONBOARDING.md) | Запуск стека, учётки, LLM, типичные проблемы |
 | [architecture.md](./architecture.md) | Стек, модули, поток консультации, auth |
+| [ai-consultation-flow.md](./ai-consultation-flow.md) | Как сейчас работает нейросеть: сценарий, extraction, диагноз, fallback |
 | [product.md](./product.md) | Роли, экраны, публичный сайт |
+| [MANAGER-AUDIT-2026-08-16.md](./MANAGER-AUDIT-2026-08-16.md) | Аудит кабинета менеджера и спринты M1–M8 |
 | [FEATURES-AND-STACK.md](./FEATURES-AND-STACK.md) | Полный каталог фич и технологий по категориям |
 | [testing.md](./testing.md) | Lint, unit, integration, e2e, eval, CI |
 | [deploy.md](./deploy.md) | Docker Compose, Nginx, бэкапы, демо-хост |

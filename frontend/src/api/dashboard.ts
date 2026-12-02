@@ -10,3 +10,4 @@ export * from './dashboard/profile';
 export * from './dashboard/security';
 export * from './dashboard/followup';
 export * from './dashboard/analytics';
+export * from './dashboard/featureFlags';

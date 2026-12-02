@@ -21,7 +21,7 @@ export function buildOtpAuthUrl({ secret, email, issuer = 'Автосервис'
   return `otpauth://totp/${label}?${query.toString()}`;
 }
 
-export function verifyTotpToken(secret, token, { window = 1 }: any = {}) {
+export function verifyTotpToken(secret: any, token: string, { window = 1 }: any = {}) {
   const normalized = String(token || '').replace(/\s+/g, '');
   if (!/^\d{6}$/.test(normalized)) return false;
   const counter = Math.floor(Date.now() / 1000 / 30);
@@ -40,24 +40,25 @@ export function generateBackupCodes(count = 8) {
   return codes;
 }
 
-export function hashBackupCode(code) {
+export function hashBackupCode(code: any) {
   return hmacHex('backup', normalizeBackupCode(code));
 }
 
-export function backupCodeMatches(storedHash, code) {
+export function backupCodeMatches(storedHash: any, code: any) {
   const normalized = normalizeBackupCode(code);
   if (hmacHexMatches('backup', normalized, storedHash)) return true;
   return timingSafeEqualHex(storedHash, sha256Hex(normalized));
 }
 
-export function normalizeBackupCode(code) {
+export function normalizeBackupCode(code: any) {
   return String(code || '')
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '');
 }
 
-export function encryptSecret(plain) {
-  const key = deriveKeys()[0];
+export function encryptSecret(plain: any) {
+  const key = deriveKeys().at(0);
+  if (!key) throw new Error('Invalid secret payload');
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
   const enc = Buffer.concat([cipher.update(String(plain), 'utf8'), cipher.final()]);
@@ -65,7 +66,7 @@ export function encryptSecret(plain) {
   return `${iv.toString('base64url')}.${tag.toString('base64url')}.${enc.toString('base64url')}`;
 }
 
-export function decryptSecret(payload) {
+export function decryptSecret(payload: any) {
   const [ivB64, tagB64, dataB64] = String(payload || '').split('.');
   if (!ivB64 || !tagB64 || !dataB64) throw new Error('Invalid secret payload');
   const iv = Buffer.from(ivB64, 'base64url');
@@ -95,7 +96,7 @@ function deriveKeys() {
   return keys;
 }
 
-function generateHotp(secret, counter) {
+function generateHotp(secret: any, counter: any) {
   const key = base32Decode(secret);
   const buf = Buffer.alloc(8);
   let tmp = BigInt(counter);
@@ -104,16 +105,16 @@ function generateHotp(secret, counter) {
     tmp >>= 8n;
   }
   const hmac = crypto.createHmac('sha1', key).update(buf).digest();
-  const offset = hmac[hmac.length - 1] & 0x0f;
+  const offset = (hmac.at(-1) ?? 0) & 0x0f;
   const code =
-    ((hmac[offset] & 0x7f) << 24) |
-    ((hmac[offset + 1] & 0xff) << 16) |
-    ((hmac[offset + 2] & 0xff) << 8) |
-    (hmac[offset + 3] & 0xff);
+    (((hmac[offset] ?? 0) & 0x7f) << 24) |
+    (((hmac[offset + 1] ?? 0) & 0xff) << 16) |
+    (((hmac[offset + 2] ?? 0) & 0xff) << 8) |
+    ((hmac[offset + 3] ?? 0) & 0xff);
   return String(code % 1_000_000).padStart(6, '0');
 }
 
-function base32Encode(buffer) {
+function base32Encode(buffer: Buffer) {
   let bits = 0;
   let value = 0;
   let output = '';
@@ -129,7 +130,7 @@ function base32Encode(buffer) {
   return output;
 }
 
-function base32Decode(input) {
+function base32Decode(input: any) {
   const cleaned = String(input || '')
     .toUpperCase()
     .replace(/=+$/g, '')

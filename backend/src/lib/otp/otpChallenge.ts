@@ -5,11 +5,11 @@ import { AppError } from '../errors.js';
 import { hmacHex, hmacHexMatches, sha256Hex, timingSafeEqualHex } from '../cryptoHash.js';
 import { recordFailedLogin } from '../accountLockout.js';
 
-export function hashOtp(code) {
+export function hashOtp(code: any) {
   return hmacHex('otp', String(code || '').trim());
 }
 
-export function otpHashMatches(storedHash, code) {
+export function otpHashMatches(storedHash: any, code: any) {
   const normalized = String(code || '').trim();
   if (hmacHexMatches('otp', normalized, storedHash)) return true;
   return timingSafeEqualHex(storedHash, sha256Hex(normalized));
@@ -36,7 +36,7 @@ export function otpTtlMs() {
   return getEnv().OTP_CODE_TTL_MINUTES * 60 * 1000;
 }
 
-export async function assertOtpCooldown(userId, purpose, channel) {
+export async function assertOtpCooldown(userId: string, purpose: any, channel: any) {
   if (!userId) return;
   const env = getEnv();
   const since = new Date(Date.now() - env.OTP_RESEND_COOLDOWN_SECONDS * 1000);
@@ -75,7 +75,7 @@ export async function createOtpChallenge({ userId, purpose, channel, destination
   });
 }
 
-export async function consumeOtpChallenge(token, code, { purpose }: any = {}) {
+export async function consumeOtpChallenge(token: string, code: any, { purpose }: any = {}) {
   const row = await prisma.authOtpChallenge.findUnique({ where: { token } });
   if (!row || row.consumedAt || row.expiresAt < new Date()) {
     throw new AppError(400, 'Неверный или просроченный код', 'BAD_REQUEST');
@@ -110,14 +110,16 @@ export async function consumeOtpChallenge(token, code, { purpose }: any = {}) {
   return row;
 }
 
-export function maskEmail(email) {
-  const [local, domain] = String(email || '').split('@');
-  if (!domain) return '***';
-  if (local.length <= 2) return `${local[0] || '*'}*@${domain}`;
-  return `${local[0]}${'*'.repeat(Math.min(local.length - 2, 4))}${local.slice(-1)}@${domain}`;
+export function maskEmail(email: string) {
+  const parts = String(email || '').split('@');
+  const local = parts.at(0);
+  const domain = parts.at(1);
+  if (!domain || local == null) return '***';
+  if (local.length <= 2) return `${local.at(0) || '*'}*@${domain}`;
+  return `${local.at(0)}${'*'.repeat(Math.min(local.length - 2, 4))}${local.at(-1)}@${domain}`;
 }
 
-export function maskPhone(digits) {
+export function maskPhone(digits: any) {
   const d = String(digits || '').replace(/\D/g, '');
   if (d.length < 4) return '•••';
   if (d.length === 11 && d.startsWith('7')) {

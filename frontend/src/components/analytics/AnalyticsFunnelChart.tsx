@@ -17,7 +17,7 @@ export function AnalyticsFunnelChart({ steps, activeKey, onSelect }: Props) {
     <div className="analytics-funnel">
       {steps.map((step, index) => {
         const width = Math.max(18, Math.round((step.count / max) * 100));
-        const prev = index > 0 ? steps[index - 1].count : null;
+        const prev = index > 0 ? steps[index - 1]?.count : null;
         const drop =
           prev && prev > 0 ? Math.round(((prev - step.count) / prev) * 100) : null;
         const isActive = activeKey === step.key;

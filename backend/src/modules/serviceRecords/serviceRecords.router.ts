@@ -30,7 +30,7 @@ serviceRecordsRouter.use(
 serviceRecordsRouter.get(
   '/vehicles/:vehicleId/service-records',
   asyncHandler(async (req, res) => {
-    const rows = await serviceRecordsService.listServiceRecords(req.user.id, req.params.vehicleId);
+    const rows = await serviceRecordsService.listServiceRecords(req.user!.id, req.params.vehicleId);
     res.json(rows);
   }),
 );
@@ -40,10 +40,10 @@ serviceRecordsRouter.post(
   validateBody(recordBodySchema),
   asyncHandler(async (req, res) => {
     const row = await serviceRecordsService.createServiceRecord(
-      req.user.id,
+      req.user!.id,
       req.params.vehicleId,
       req.validatedBody,
-      { createdById: req.user.id, source: 'client_manual' },
+      { createdById: req.user!.id, source: 'client_manual' },
     );
     res.status(201).json(row);
   }),
@@ -52,7 +52,7 @@ serviceRecordsRouter.post(
 serviceRecordsRouter.get(
   '/vehicles/:vehicleId/maintenance-plan',
   asyncHandler(async (req, res) => {
-    const plan = await serviceRecordsService.getMaintenancePlan(req.user.id, req.params.vehicleId);
+    const plan = await serviceRecordsService.getMaintenancePlan(req.user!.id, req.params.vehicleId);
     res.json(plan);
   }),
 );
@@ -60,7 +60,7 @@ serviceRecordsRouter.get(
 serviceRecordsRouter.get(
   '/vehicles/:vehicleId/service-history/export.pdf',
   asyncHandler(async (req, res) => {
-    const buf = await serviceRecordsService.exportHistoryPdf(req.user.id, req.params.vehicleId);
+    const buf = await serviceRecordsService.exportHistoryPdf(req.user!.id, req.params.vehicleId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',
@@ -73,7 +73,7 @@ serviceRecordsRouter.get(
 serviceRecordsRouter.get(
   '/maintenance-alerts',
   asyncHandler(async (req, res) => {
-    const rows = await serviceRecordsService.getMaintenancePlanSummaryForClient(req.user.id);
+    const rows = await serviceRecordsService.getMaintenancePlanSummaryForClient(req.user!.id);
     res.json(rows);
   }),
 );
@@ -83,7 +83,7 @@ serviceRecordsRouter.patch(
   validateBody(recordBodySchema),
   asyncHandler(async (req, res) => {
     const row = await serviceRecordsService.updateServiceRecord(
-      req.user.id,
+      req.user!.id,
       req.params.recordId,
       req.validatedBody,
     );
@@ -94,7 +94,7 @@ serviceRecordsRouter.patch(
 serviceRecordsRouter.delete(
   '/service-records/:recordId',
   asyncHandler(async (req, res) => {
-    await serviceRecordsService.deleteServiceRecord(req.user.id, req.params.recordId);
+    await serviceRecordsService.deleteServiceRecord(req.user!.id, req.params.recordId);
     res.status(204).end();
   }),
 );
@@ -102,7 +102,7 @@ serviceRecordsRouter.delete(
 serviceRecordsRouter.get(
   '/service-records/:recordId/export.pdf',
   asyncHandler(async (req, res) => {
-    const buf = await serviceRecordsService.exportRecordPdf(req.user.id, req.params.recordId);
+    const buf = await serviceRecordsService.exportRecordPdf(req.user!.id, req.params.recordId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',
@@ -115,7 +115,7 @@ serviceRecordsRouter.get(
 serviceRecordsRouter.get(
   '/service-records/:recordId/export.jpg',
   asyncHandler(async (req, res) => {
-    const buf = await serviceRecordsService.exportRecordJpeg(req.user.id, req.params.recordId);
+    const buf = await serviceRecordsService.exportRecordJpeg(req.user!.id, req.params.recordId);
     res.setHeader('Content-Type', 'image/jpeg');
     res.setHeader(
       'Content-Disposition',

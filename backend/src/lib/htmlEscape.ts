@@ -6,6 +6,6 @@ const HTML_CHARS = {
   "'": '&#39;',
 };
 
-export function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => HTML_CHARS[ch]);
+export function escapeHtml(value: any) {
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => (HTML_CHARS as any)[ch]);
 }

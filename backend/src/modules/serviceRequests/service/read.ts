@@ -1,8 +1,9 @@
 import prisma from '../../../lib/prisma.js';
 import { AppError } from '../../../lib/errors.js';
 import { getRelevantCases } from '../../../services/caseMemory.service.js';
+import { countUnreadFromClient } from '../../requestMessages/requestMessages.service.js';
 
-export async function getRequest(requestId, user) {
+export async function getRequest(requestId: any, user: any) {
   const row = await prisma.serviceRequest.findUnique({
     where: { id: requestId },
     include: {
@@ -40,11 +41,14 @@ export async function getRequest(requestId, user) {
     throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');
   }
   if (user.role === 'CLIENT') return row;
-  if (user.role === 'MANAGER' || user.role === 'ADMINISTRATOR') return row;
+  if (user.role === 'MANAGER' || user.role === 'ADMINISTRATOR') {
+    const unreadFromClient = await countUnreadFromClient(row.id, row.staffMessagesReadAt);
+    return { ...row, unreadFromClient };
+  }
   throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');
 }
 
-export async function getStatusHistory(user, requestId) {
+export async function getStatusHistory(user: any, requestId: any) {
   if (user.role !== 'MANAGER' && user.role !== 'ADMINISTRATOR') {
     throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');
   }
@@ -67,7 +71,7 @@ export async function getStatusHistory(user, requestId) {
   };
 }
 
-export async function getSimilarCasesForRequest(user, requestId) {
+export async function getSimilarCasesForRequest(user: any, requestId: any) {
   if (user.role !== 'MANAGER' && user.role !== 'ADMINISTRATOR') {
     throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');
   }

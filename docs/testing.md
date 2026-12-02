@@ -54,8 +54,9 @@ npm run test:frontend
 
 ```bash
 npm install
-npm --prefix frontend install
-npm --prefix backend install
+npm ci
+npm run test:frontend
+npm run test:backend
 npm run test:e2e
 ```
 

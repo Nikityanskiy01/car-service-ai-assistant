@@ -19,13 +19,13 @@ import {
 
 const SESSION_REVOKE_PURPOSE = 'revoke_sessions';
 
-function isCurrentSession(row, currentHash, sessionId) {
+function isCurrentSession(row: any, currentHash: any, sessionId: any) {
   if (sessionId && row.id === sessionId) return true;
   if (currentHash && row.token === currentHash) return true;
   return false;
 }
 
-function mapSessionRow(row, current) {
+function mapSessionRow(row: any, current: any) {
   const meta = enrichClientMeta({ ip: row.ip, userAgent: row.userAgent });
   const lastUsedAt = row.lastUsedAt ?? row.createdAt;
   return {
@@ -41,7 +41,7 @@ function mapSessionRow(row, current) {
   };
 }
 
-function staleDuplicateIds(rows, currentId) {
+function staleDuplicateIds(rows: any, currentId: any) {
   const kept = new Set();
   const stale = [];
   const ordered = [...rows].sort((a, b) => {
@@ -64,7 +64,7 @@ function staleDuplicateIds(rows, currentId) {
   return stale;
 }
 
-async function loadLiveSessions(userId) {
+async function loadLiveSessions(userId: string) {
   const now = new Date();
   return prisma.refreshToken.findMany({
     where: { userId, expiresAt: { gt: now }, consumedAt: null },
@@ -72,19 +72,19 @@ async function loadLiveSessions(userId) {
   });
 }
 
-function resolveListContext(input) {
+function resolveListContext(input: any) {
   if (typeof input === 'string') return { refreshToken: input };
   return input || {};
 }
 
-function leftoverScriptIds(rows, currentId, includeScripts) {
+function leftoverScriptIds(rows: any, currentId: any, includeScripts: any) {
   if (includeScripts) return [];
   return rows
-    .filter((row) => row.id !== currentId && isScriptUserAgent(row.userAgent))
-    .map((row) => row.id);
+    .filter((row: any) => row.id !== currentId && isScriptUserAgent(row.userAgent))
+    .map((row: any) => row.id);
 }
 
-export async function listActiveSessions(userId, input = null) {
+export async function listActiveSessions(userId: string, input: any = null) {
   const context = resolveListContext(input);
   const currentHash = context.refreshToken ? hashRefreshToken(context.refreshToken) : null;
   const rows = await loadLiveSessions(userId);
@@ -92,7 +92,7 @@ export async function listActiveSessions(userId, input = null) {
     rows.find((row) => isCurrentSession(row, currentHash, context.sessionId))?.id ||
     rows.find((row) => {
       if (!context.requestUserAgent) return false;
-      return deviceSessionKey(row.ip, row.userAgent) === deviceSessionKey(context.requestIp, context.requestUserAgent);
+      return deviceSessionKey(row.ip || '', row.userAgent || '') === deviceSessionKey(context.requestIp || '', context.requestUserAgent);
     })?.id ||
     null;
   const stale = [
@@ -108,7 +108,7 @@ export async function listActiveSessions(userId, input = null) {
     .sort((a, b) => Number(b.current) - Number(a.current));
 }
 
-export async function listAllActiveSessions(input = null) {
+export async function listAllActiveSessions(input: any = null) {
   const context = { includeScripts: true, ...resolveListContext(input) };
   const currentHash = context.refreshToken ? hashRefreshToken(context.refreshToken) : null;
   const now = new Date();
@@ -126,14 +126,14 @@ export async function listAllActiveSessions(input = null) {
   }));
 }
 
-export async function revokeAnySession(sessionId) {
+export async function revokeAnySession(sessionId: any) {
   const row = await prisma.refreshToken.findUnique({ where: { id: sessionId } });
   if (!row) throw new AppError(404, 'Сессия не найдена', 'NOT_FOUND');
   await prisma.refreshToken.delete({ where: { id: row.id } });
   return { ok: true, userId: row.userId };
 }
 
-export async function revokeAllUserSessions(userId) {
+export async function revokeAllUserSessions(userId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
   if (!user) throw new AppError(404, 'Пользователь не найден', 'NOT_FOUND');
   const result = await prisma.refreshToken.deleteMany({ where: { userId } });
@@ -199,7 +199,7 @@ export async function startSessionRevokeChallenge(
   };
 }
 
-async function consumeSessionRevokeCode(userId, code) {
+async function consumeSessionRevokeCode(userId: string, code: any) {
   const normalized = String(code ?? '').trim();
   if (!/^\d{6}$/.test(normalized)) {
     throw new AppError(400, 'Введите код из письма', 'OTP_REQUIRED');
@@ -260,7 +260,7 @@ export async function revokeOtherSessions(
       userId,
       ...(currentSessionId
         ? { NOT: { id: currentSessionId } }
-        : { NOT: { token: currentHash } }),
+        : { NOT: { token: currentHash || '' } }),
     },
   });
   return { ok: true, revoked: result.count };

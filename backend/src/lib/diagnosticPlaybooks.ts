@@ -1,10 +1,10 @@
 import { maxUrgency } from '../modules/consultations/consultationAi/quality.js';
 
-function norm(s) {
+function norm(s: any) {
   return String(s || '').toLowerCase();
 }
 
-function dedupeLines(items) {
+function dedupeLines(items: any) {
   const seen = new Set();
   const out = [];
   for (const raw of items || []) {
@@ -267,9 +267,9 @@ const PLAYBOOKS = [
  * @param ext
  * @param lastUserText
  */
-export function pickPlaybook(ext, lastUserText = '') {
+export function pickPlaybook(ext: any, lastUserText = '') {
   const text = `${ext?.symptoms || ''} ${ext?.problemConditions || ''} ${lastUserText || ''}`;
-  let best = null;
+  let best: any = null;
   for (const pb of PLAYBOOKS) {
     let score = 0;
     for (const k of pb.keywords) if (norm(text).includes(k)) score++;
@@ -279,11 +279,11 @@ export function pickPlaybook(ext, lastUserText = '') {
   return best.pb;
 }
 
-export function playbookUrgencyLevel(pb, text = '') {
+export function playbookUrgencyLevel(pb: any, text = '') {
   if (!pb) return 'low';
   const t = norm(text);
-  if (Array.isArray(pb.urgency?.now) && pb.urgency.now.some((k) => t.includes(norm(k)))) return 'critical';
-  if (Array.isArray(pb.urgency?.soon) && pb.urgency.soon.some((k) => t.includes(norm(k)))) return 'high';
+  if (Array.isArray(pb.urgency?.now) && pb.urgency.now.some((k: any) => t.includes(norm(k)))) return 'critical';
+  if (Array.isArray(pb.urgency?.soon) && pb.urgency.soon.some((k: any) => t.includes(norm(k)))) return 'high';
   if (!pb.urgency?.now?.length && !pb.urgency?.soon?.length) return 'low';
   return 'medium';
 }
@@ -291,7 +291,7 @@ export function playbookUrgencyLevel(pb, text = '') {
 /**
  * Добавляет гипотезы и проверки плейбука к rule-based слою, чтобы LLM не «забывала» типовой разбор.
  */
-export function enrichRuleBasedWithPlaybook(ruleBased, pb, text = '') {
+export function enrichRuleBasedWithPlaybook(ruleBased: any, pb: any, text = '') {
   const rb = ruleBased || {
     probable_causes: [],
     recommended_checks: [],
@@ -307,7 +307,7 @@ export function enrichRuleBasedWithPlaybook(ruleBased, pb, text = '') {
   };
 }
 
-export function playbookToAiHints(pb) {
+export function playbookToAiHints(pb: any) {
   if (!pb) return null;
   return {
     playbookId: pb.id,

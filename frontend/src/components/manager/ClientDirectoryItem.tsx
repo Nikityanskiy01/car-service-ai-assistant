@@ -1,5 +1,5 @@
 import { Copy, Phone } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '../../lib/toast';
 import { copyText } from '../../lib/clipboard';
 import {
   clientInitials,

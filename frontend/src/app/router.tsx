@@ -62,6 +62,9 @@ const ManagerWorkDeskPage = lazy(() =>
 const ManagerRequestsPage = lazy(() =>
   import('../pages/manager/ManagerRequestsPage').then((m) => ({ default: m.ManagerRequestsPage })),
 );
+const ManagerConversationsPage = lazy(() =>
+  import('../pages/manager/ManagerConversationsPage').then((m) => ({ default: m.ManagerConversationsPage })),
+);
 const ManagerRequestDetailPage = lazy(() =>
   import('../pages/manager/ManagerRequestDetailPage').then((m) => ({ default: m.ManagerRequestDetailPage })),
 );
@@ -104,6 +107,9 @@ const AdminAnalyticsPage = lazy(() =>
 const AdminAuditPage = lazy(() => import('../pages/admin/AdminAuditPage').then((m) => ({ default: m.AdminAuditPage })));
 const AdminSessionsPage = lazy(() =>
   import('../pages/admin/AdminSessionsPage').then((m) => ({ default: m.AdminSessionsPage })),
+);
+const AdminFeatureFlagsPage = lazy(() =>
+  import('../pages/admin/AdminFeatureFlagsPage').then((m) => ({ default: m.AdminFeatureFlagsPage })),
 );
 const AdminSiteItemsPage = lazy(() =>
   import('../pages/admin/site/AdminSiteItemsPage').then((m) => ({ default: m.AdminSiteItemsPage })),
@@ -195,6 +201,7 @@ const clientRoutes = [
 const managerRoutes = [
   { index: true, element: withSuspense(<ManagerWorkDeskPage />) },
   { path: 'requests', element: withSuspense(<ManagerRequestsPage />) },
+  { path: 'messages', element: withSuspense(<ManagerConversationsPage />) },
   { path: 'requests/:requestId', element: withSuspense(<ManagerRequestDetailPage />) },
   { path: 'calendar', element: withSuspense(<ManagerCalendarPage />) },
   { path: 'clients', element: withSuspense(<ManagerClientsPage />) },
@@ -209,6 +216,7 @@ const adminRoutes = [
   { index: true, element: withSuspense(<AdminOverviewPage />) },
   { path: 'analytics', element: withSuspense(<AdminAnalyticsPage />) },
   { path: 'operations/requests', element: withSuspense(<ManagerRequestsPage adminZone />) },
+  { path: 'operations/messages', element: withSuspense(<ManagerConversationsPage adminZone />) },
   { path: 'operations/requests/:requestId', element: withSuspense(<ManagerRequestDetailPage adminZone />) },
   { path: 'operations/bookings', element: withSuspense(<ManagerCalendarPage adminZone />) },
   { path: 'operations/clients', element: withSuspense(<ManagerClientsPage adminZone />) },
@@ -230,6 +238,7 @@ const adminRoutes = [
   { path: 'integrations/:connectionId', element: withSuspense(<AdminIntegrationDetailPage />) },
   { path: 'security/audit', element: withSuspense(<AdminAuditPage />) },
   { path: 'security/sessions', element: withSuspense(<AdminSessionsPage />) },
+  { path: 'site/flags', element: withSuspense(<AdminFeatureFlagsPage />) },
   { path: 'profile', element: withSuspense(<ProfilePage />) },
   { path: 'users', element: <Navigate to="/dashboard/admin/team/users" replace /> },
   { path: 'requests', element: <Navigate to="/dashboard/admin/operations/requests" replace /> },

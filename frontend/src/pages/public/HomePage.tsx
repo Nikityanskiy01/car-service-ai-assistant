@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
+import { cmsSiteItemListSchema } from '../../api/schemas';
 import { FaqAccordion } from '../../components/public/FaqAccordion';
 import { ServicesShowcase } from '../../components/services/ServicesShowcase';
 import { SiteImage } from '../../components/ui/SiteImage';
@@ -126,7 +127,7 @@ export function HomePage() {
   });
 
   const worksState = useAsyncState<CmsWork[]>(() =>
-    cachedPublicFetch('site-items:work', () => api<CmsWork[]>('/content/site-items?kind=work')).catch(
+    cachedPublicFetch('site-items:work', () => api('/content/site-items?kind=work', { schema: cmsSiteItemListSchema }) as Promise<CmsWork[]>).catch(
       (): CmsWork[] => fallbackWorks,
     ),
   );

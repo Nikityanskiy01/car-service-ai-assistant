@@ -3,7 +3,7 @@ import { getEnv } from '../config/env.js';
 import { dispatchOutbox, processPendingJobs } from '../modules/integrations/integrations.service.js';
 
 const CHECK_INTERVAL_MS = 3_000;
-let timer = null;
+let timer: any = null;
 let running = false;
 
 export async function runOutboxDrain() {

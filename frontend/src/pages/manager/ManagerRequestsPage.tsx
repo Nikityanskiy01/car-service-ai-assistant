@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from '../../lib/toast';
 import {
+  assignRequestToMe,
   bulkAssignRequests,
   bulkExportRequestsToCrm,
   bulkPatchRequestStatuses,
@@ -20,6 +21,7 @@ import {
   type SavedQueueFilter,
 } from '../../lib/savedQueueFilters';
 import { BulkActionBar } from '../../components/manager/BulkActionBar';
+import { ManualIntakeDialog } from '../../components/manager/ManualIntakeDialog';
 import { ManagerQueueFilters, type QueueFilterState } from '../../components/manager/ManagerQueueFilters';
 import { ManagerQueueTable } from '../../components/manager/ManagerQueueTable';
 import { QUEUE_STATUSES } from '../../lib/queueStatuses';
@@ -29,6 +31,7 @@ import { Button } from '../../components/console/ui/button';
 import { Skeleton } from '../../components/console/ui/skeleton';
 import { managerZonePaths } from '../../config/managerPaths';
 import { formatRequestNumber } from '../../lib/labels';
+import { rememberQueueIds } from '../../lib/requestStatus';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import type { ServiceRequest, ServiceRequestStatus } from '../../types/serviceRequest';
@@ -57,11 +60,13 @@ export function ManagerRequestsPage({ adminZone = false }: ManagerRequestsPagePr
   const page = Math.max(1, Number(searchParams.get('page') || '1') || 1);
   const urgencyFilter = searchParams.get('urgency') || '';
   const feedbackFilter = searchParams.get('feedback') || '';
+  const navigate = useNavigate();
   const slaFilter = searchParams.get('sla') || '';
+  const staleFilter = searchParams.get('stale') || '';
   const sourceFilter = searchParams.get('source') || '';
   const periodFilter = searchParams.get('period') || '';
   const hasDiagnosisFilter = searchParams.get('hasDiagnosis') || '';
-  const sort = (searchParams.get('sort') as SortKey | null) || 'createdAt';
+  const sort = (searchParams.get('sort') as SortKey | null) || 'attention';
   const dir = searchParams.get('dir') === 'asc' ? 'asc' : 'desc';
 
   const statuses = useMemo<ServiceRequestStatus[]>(() => {
@@ -92,6 +97,7 @@ export function ManagerRequestsPage({ adminZone = false }: ManagerRequestsPagePr
     urgencyFilter,
     feedbackFilter,
     slaFilter,
+    staleFilter,
     sourceFilter,
     periodFilter,
     hasDiagnosisFilter,
@@ -113,6 +119,7 @@ export function ManagerRequestsPage({ adminZone = false }: ManagerRequestsPagePr
         ? (feedbackFilter as 'none' | 'CORRECT' | 'PARTIAL' | 'INCORRECT')
         : undefined,
       sla: slaFilter === 'breached' ? 'breached' : undefined,
+      stale: staleFilter === '1' || staleFilter === 'true' ? '1' : undefined,
       source: sourceFilter ? (sourceFilter as 'guest' | 'registered' | 'contact') : undefined,
       period: periodFilter ? (periodFilter as 'today' | '7d' | 'all') : undefined,
       hasDiagnosis: hasDiagnosisFilter || undefined,
@@ -126,6 +133,7 @@ export function ManagerRequestsPage({ adminZone = false }: ManagerRequestsPagePr
       urgencyFilter,
       feedbackFilter,
       slaFilter,
+      staleFilter,
       sourceFilter,
       periodFilter,
       hasDiagnosisFilter,
@@ -155,13 +163,17 @@ export function ManagerRequestsPage({ adminZone = false }: ManagerRequestsPagePr
       setBoard(data.columns);
       setRequests([]);
       setTotal(data.total);
-      setSelectedIds([]);
+      const ids = Object.values(data.columns).flatMap((column) => column?.items.map((item) => item.id) || []);
+      rememberQueueIds(ids);
+      const visible = new Set(ids);
+      setSelectedIds((prev) => prev.filter((id) => visible.has(id)));
     } else {
       setRequests(data.items);
       setBoard({});
       setTotal(data.total);
       const visible = new Set(data.items.map((item) => item.id));
       setSelectedIds((prev) => prev.filter((id) => visible.has(id)));
+      rememberQueueIds(data.items.map((item) => item.id));
     }
     setLastUpdatedAt(new Date());
     setFirstLoad(false);
@@ -226,9 +238,43 @@ export function ManagerRequestsPage({ adminZone = false }: ManagerRequestsPagePr
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
   }
 
-  function toggleSelectAll() {
-    setSelectedIds((prev) => (prev.length === requests.length ? [] : requests.map((item) => item.id)));
+  function kanbanItems() {
+    return Object.values(board).flatMap((column) => column?.items || []);
   }
+
+  function toggleSelectAll() {
+    const pool = view === 'kanban' ? kanbanItems() : requests;
+    setSelectedIds((prev) => (prev.length === pool.length ? [] : pool.map((item) => item.id)));
+  }
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.target instanceof HTMLElement) {
+        const tag = event.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target.isContentEditable) return;
+      }
+      const pool = view === 'kanban' ? kanbanItems() : requests;
+      if (event.key === 'Enter') {
+        const id = selectedIds[0] || pool[0]?.id;
+        if (!id) return;
+        event.preventDefault();
+        navigate(`${paths.requests}/${id}`);
+      }
+      if (event.key === 't' || event.key === 'T') {
+        const id = selectedIds[0] || pool[0]?.id;
+        if (!id) return;
+        event.preventDefault();
+        void assignRequestToMe(id)
+          .then(() => {
+            toast.success('Заявка назначена на вас');
+            return load();
+          })
+          .catch((e) => toast.error(e instanceof Error ? e.message : 'Не удалось взять заявку'));
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [navigate, paths.requests, requests, selectedIds, view, board, load]);
 
   async function runBulk(
     action: () => Promise<unknown>,
@@ -314,6 +360,7 @@ export function ManagerRequestsPage({ adminZone = false }: ManagerRequestsPagePr
     urgency: urgencyFilter,
     feedback: feedbackFilter,
     sla: slaFilter,
+    stale: staleFilter,
     source: sourceFilter,
     period: periodFilter,
     hasDiagnosis: hasDiagnosisFilter,
@@ -327,6 +374,7 @@ export function ManagerRequestsPage({ adminZone = false }: ManagerRequestsPagePr
       urgencyFilter ||
       feedbackFilter ||
       slaFilter ||
+      staleFilter ||
       sourceFilter ||
       periodFilter ||
       hasDiagnosisFilter,
@@ -334,6 +382,9 @@ export function ManagerRequestsPage({ adminZone = false }: ManagerRequestsPagePr
 
   return (
     <div className="queue-page">
+      <div className="queue-page-create">
+        <ManualIntakeDialog adminZone={adminZone} />
+      </div>
       <ManagerQueueFilters
         state={filterState}
         total={total}
@@ -425,8 +476,10 @@ export function ManagerRequestsPage({ adminZone = false }: ManagerRequestsPagePr
       {!firstLoad && !error && total > 0 && view === 'kanban' ? (
         <ManagerKanban
           columns={board}
+          selectedIds={selectedIds}
           requestBasePath={paths.requests}
           loadingMore={loadingMore}
+          onToggleSelected={toggleSelected}
           onStatusChange={(item, status) => void onStatusChange(item, status)}
           onLoadMore={(status) => void onLoadMore(status)}
         />

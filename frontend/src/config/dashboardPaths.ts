@@ -68,7 +68,7 @@ export function resolveRedirectFor(
   role: UserRole | null | undefined,
 ): string {
   if (!target) return dashboardHomeFor(role);
-  const pathname = target.split('?')[0].split('#')[0];
+  const pathname = target.split('?')[0]?.split('#')[0] ?? '';
   if (role === 'ADMINISTRATOR' && pathname.startsWith('/dashboard/manager')) {
     return adminPathForManagerPath(target);
   }

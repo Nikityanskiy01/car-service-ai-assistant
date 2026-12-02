@@ -50,7 +50,7 @@ export {
 
 export { BOOTSTRAP_ASSISTANT_MESSAGE } from '../config/consultationFlow.config.js';
 
-function parseFlowState(raw) {
+function parseFlowState(raw: any) {
   if (raw == null) return null;
   if (typeof raw === 'object' && raw !== null && !Array.isArray(raw)) {
     const asked = Array.isArray(raw.asked_questions) ? raw.asked_questions : [];
@@ -60,8 +60,8 @@ function parseFlowState(raw) {
     else if (typeof raw.stage === 'string' && raw.stage) stage = raw.stage;
     return {
       asked_questions: asked
-        .filter((x) => x && typeof x === 'object')
-        .map((x) => ({ field: String(x.field || ''), question: String(x.question || '') })),
+        .filter((x: any) => x && typeof x === 'object')
+        .map((x: any) => ({ field: String(x.field || ''), question: String(x.question || '') })),
       stage,
       intent: raw.intent === 'service' || raw.intent === 'diagnostic' ? raw.intent : null,
       service_type: typeof raw.service_type === 'string' && raw.service_type ? raw.service_type : null,
@@ -77,7 +77,7 @@ const MAX_ASKS_PER_FIELD = 3;
  * @param userMessage
  * @param onProgress
  */
-export async function buildConsultationState(session, userMessage, onProgress) {
+export async function buildConsultationState(session: any, userMessage: any, onProgress: any) {
   const flow =
     parseFlowState(session?.flowState) || {
       asked_questions: [],
@@ -93,10 +93,10 @@ export async function buildConsultationState(session, userMessage, onProgress) {
     mileage: session?.extracted?.mileage ?? null,
     symptoms: session?.extracted?.symptoms ?? null,
     conditions: session?.extracted?.problemConditions ?? null,
-    urgency_signs: null,
+    urgency_signs: (null as any),
     obd_codes: session?.extracted?.obdCodes ?? null,
-    category: null,
-    intent: null,
+    category: (null as any),
+    intent: (null as any),
     service_type: flow.service_type ?? null,
   };
 
@@ -126,16 +126,16 @@ export async function buildConsultationState(session, userMessage, onProgress) {
       stage: 'COMPLETED',
       assistant_message: 'Консультация завершена. Нажмите «Новая сессия» для нового запроса.',
       extracted_data: merged,
-      diagnosis: null,
-      missing_fields: [],
+      diagnosis: (null as any),
+      missing_fields: ([] as any),
       flowState: flow,
     };
   }
 
   let missing = getMissingFields(merged);
 
-  const fieldAskCount = (field) =>
-    flow.asked_questions.filter((q) => q.field === field).length;
+  const fieldAskCount = (field: any) =>
+    flow.asked_questions.filter((q: any) => q.field === field).length;
   const exhausted = missing.filter((f) => fieldAskCount(f) >= MAX_ASKS_PER_FIELD);
   if (exhausted.length) {
     missing = missing.filter((f) => !exhausted.includes(f));
@@ -154,7 +154,7 @@ export async function buildConsultationState(session, userMessage, onProgress) {
         ? session.flowState.photo_observations
         : null;
     const photoObservations = Array.isArray(flowPhoto?.observations)
-      ? flowPhoto.observations.map((x) => String(x)).filter(Boolean).slice(0, 8)
+      ? flowPhoto.observations.map((x: any) => String(x)).filter(Boolean).slice(0, 8)
       : [];
 
     if (shouldUseAsyncDiagnosis()) {
@@ -179,9 +179,9 @@ export async function buildConsultationState(session, userMessage, onProgress) {
         assistant_message:
           'Спасибо, все ключевые данные получены. Запускаем интеллектуальный анализ — результат появится через несколько секунд.',
         extracted_data: merged,
-        diagnosis: null,
+        diagnosis: (null as any),
         diagnosis_payload: diagnosisPayload,
-        missing_fields: [],
+        missing_fields: ([] as any),
         service_type: st || merged.service_type || null,
         flowState: {
           asked_questions: flow.asked_questions,
@@ -203,7 +203,7 @@ export async function buildConsultationState(session, userMessage, onProgress) {
       assistant_message: formatDiagnosisChatMessage(diagnosis),
       extracted_data: merged,
       diagnosis,
-      missing_fields: [],
+      missing_fields: ([] as any),
       service_type: st || merged.service_type || null,
       flowState: {
         asked_questions: flow.asked_questions,
@@ -227,7 +227,7 @@ export async function buildConsultationState(session, userMessage, onProgress) {
     stage: deriveConsultationStage(merged, missing),
     assistant_message: finalMeta.question,
     extracted_data: merged,
-    diagnosis: null,
+    diagnosis: (null as any),
     missing_fields: missing,
     flowState: {
       asked_questions: newAsked,

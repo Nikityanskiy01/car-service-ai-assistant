@@ -95,10 +95,10 @@ export const OBD_CODE_CATALOG = {
 /**
  * @param codes
  */
-export function lookupObdCodes(codes) {
+export function lookupObdCodes(codes: any) {
   return codes
-    .map((code) => {
-      const entry = OBD_CODE_CATALOG[code];
+    .map((code: any) => {
+      const entry = (OBD_CODE_CATALOG as any)[code];
       if (!entry) {
         return { code, title: 'Код требует уточнения у мастера', plain: 'Расшифровка зависит от марки и года выпуска.', known: false };
       }
@@ -110,8 +110,8 @@ export function lookupObdCodes(codes) {
 /**
  * @param codes
  */
-export function formatObdForPrompt(codes) {
+export function formatObdForPrompt(codes: any) {
   const rows = lookupObdCodes(codes);
   if (!rows.length) return '';
-  return rows.map((r) => `${r.code}: ${r.title} — ${r.plain}`).join('\n');
+  return rows.map((r: any) => `${r.code}: ${r.title} — ${r.plain}`).join('\n');
 }

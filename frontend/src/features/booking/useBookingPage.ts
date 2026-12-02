@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api/client';
+import { createdBookingSchema } from '../../api/schemas';
 import { listServiceRequests } from '../../api/dashboard';
 import { formatVehicleTitle, listVehicles, type ClientVehicle } from '../../api/vehicles';
 import { useAuth } from '../../auth/AuthProvider';
@@ -12,7 +13,6 @@ import {
   BOOKING_STEPS,
   buildQuickSlots,
   type BookingPrefill,
-  type CreatedBooking,
   type GuestFieldErrors,
 } from './bookingWizard';
 
@@ -82,7 +82,8 @@ export function useBookingPage() {
         setVehicles(rows);
         setVehicleId((current) => {
           if (current) return current;
-          return rows.length === 1 ? rows[0].id : '';
+          const only = rows[0];
+          return rows.length === 1 && only ? only.id : '';
         });
       })
       .catch(() => setVehicles([]));
@@ -156,7 +157,7 @@ export function useBookingPage() {
     setStatusError(false);
     try {
       if (isClient) {
-        const booking = await api<CreatedBooking>('/bookings', {
+        const booking = await api('/bookings', {
           method: 'POST',
           headers: { 'Idempotency-Key': idempotencyKeyRef.current },
           body: {
@@ -165,6 +166,7 @@ export function useBookingPage() {
             serviceRequestId: serviceRequestId || null,
             vehicleId: vehicleId || null,
           },
+          schema: createdBookingSchema,
         });
         idempotencyKeyRef.current = crypto.randomUUID();
         navigate(`/dashboard/client/bookings/${booking.id}`, { replace: true });
@@ -185,6 +187,7 @@ export function useBookingPage() {
           consentPersonalData: true,
         },
         skipAuthRefresh: true,
+        schema: createdBookingSchema,
       });
       idempotencyKeyRef.current = crypto.randomUUID();
       setStatus('Запись отправлена. Мы свяжемся для подтверждения.');

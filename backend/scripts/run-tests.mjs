@@ -13,6 +13,7 @@ const env = {
   ...process.env,
   NODE_ENV: 'test',
   DATABASE_URL: databaseUrl,
+  DIRECT_URL: process.env.DIRECT_URL || databaseUrl,
 };
 
 run(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['prisma', 'migrate', 'deploy']);

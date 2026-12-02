@@ -13,18 +13,18 @@ export class GenericWebhookAdapter {
     };
   }
 
-  async validateConfiguration(config) {
-    const errors = [];
+  async validateConfiguration(config: any) {
+    const errors: any[] = [];
     validateHttpsUrl(pickUrl(config, ['webhookUrl', 'baseUrl']), errors, 'URL вебхука');
     return { ok: errors.length === 0, errors };
   }
 
-  async testConnection(config) {
+  async testConnection(config: any) {
     const url = pickUrl(config, ['webhookUrl', 'baseUrl']);
     return timedGet(url, {}, 10_000);
   }
 
-  async pushServiceRequest(request, context) {
+  async pushServiceRequest(request: any, context: any) {
     const config = context?.config || {};
     const url = pickUrl(config, ['webhookUrl', 'baseUrl']);
     const { res, text, parsed } = await timedPost(

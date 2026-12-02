@@ -5,9 +5,9 @@ import { formatWhenMsk, notifyClientSafe } from '../modules/notifications/client
 const CHECK_INTERVAL_MS = 5 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
-let timer = null;
+let timer: any = null;
 
-function bookingHref(id) {
+function bookingHref(id: string) {
   return `/dashboard/client/bookings/${id}`;
 }
 
@@ -41,7 +41,7 @@ export async function runBookingReminderCheck(now = new Date()) {
   let sent = 0;
   for (const booking of dayBookings) {
     const when = formatWhenMsk(booking.preferredAt);
-    const out = await notifyClientSafe(booking.clientId, {
+    const out = await notifyClientSafe(booking.clientId || '', {
       kind: 'BOOKING_REMINDER_DAY',
       title: 'Завтра запись в сервис',
       body: `Напоминаем: визит ${when}. Если планы изменились — перенесите или отмените запись.`,
@@ -53,7 +53,7 @@ export async function runBookingReminderCheck(now = new Date()) {
 
   for (const booking of hourBookings) {
     const when = formatWhenMsk(booking.preferredAt);
-    const out = await notifyClientSafe(booking.clientId, {
+    const out = await notifyClientSafe(booking.clientId || '', {
       kind: 'BOOKING_REMINDER_HOUR',
       title: 'Через час запись в сервис',
       body: `Визит в ${when}. Если вы уже в пути — мы вас ждём.`,

@@ -8,6 +8,7 @@ import { formatRequestNumber, formatUrgencyLabel, SERVICE_REQUEST_STATUS_LABELS,
 import { formatRelativeTime, getRequestUrgency } from '../../lib/managerRequestHelpers';
 import { QUEUE_STATUSES } from '../../lib/queueStatuses';
 import { slaLabel } from '../../lib/requestSla';
+import { allowedNextStatuses } from '../../lib/requestStatus';
 import { QUEUE_STATUS_HINTS } from '../../lib/managerGuide';
 import { HintTooltip } from '../manager/help/HintLabel';
 import type { ServiceRequest, ServiceRequestStatus } from '../../types/serviceRequest';
@@ -30,14 +31,18 @@ function urgencyVariant(urgency: string | null): 'secondary' | 'warning' | 'dest
 
 export function ManagerKanban({
   columns,
+  selectedIds = [],
   onStatusChange,
   onLoadMore,
+  onToggleSelected,
   loadingMore,
   requestBasePath = '/dashboard/manager/requests',
 }: {
   columns: Partial<Record<ServiceRequestStatus, RequestBoardColumn>>;
+  selectedIds?: string[];
   onStatusChange: (request: ServiceRequest, next: ServiceRequestStatus) => void;
   onLoadMore: (status: ServiceRequestStatus) => void;
+  onToggleSelected?: (id: string) => void;
   loadingMore?: Partial<Record<ServiceRequestStatus, boolean>>;
   requestBasePath?: string;
 }) {
@@ -127,7 +132,7 @@ export function ManagerKanban({
                 return (
                   <div
                     key={item.id}
-                    className={`kanban-card-wrap${draggingId === item.id ? ' is-dragging' : ''}`}
+                    className={`kanban-card-wrap${draggingId === item.id ? ' is-dragging' : ''}${selectedIds.includes(item.id) ? ' is-selected' : ''}`}
                     draggable
                     onDragStart={() => setDraggingId(item.id)}
                     onDragEnd={() => {
@@ -140,6 +145,16 @@ export function ManagerKanban({
                       className="kanban-card-link"
                     >
                       <span className="kanban-card-top">
+                        {onToggleSelected ? (
+                          <input
+                            type="checkbox"
+                            className="size-4 accent-[var(--brand-primary)]"
+                            aria-label={`Выбрать заявку №${formatRequestNumber(item.id)}`}
+                            checked={selectedIds.includes(item.id)}
+                            onChange={() => onToggleSelected(item.id)}
+                            onClick={(event) => event.stopPropagation()}
+                          />
+                        ) : null}
                         <strong>№{formatRequestNumber(item.id)}</strong>
                         {sla ? <Badge variant="destructive">{sla}</Badge> : null}
                       </span>
@@ -178,11 +193,13 @@ export function ManagerKanban({
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {QUEUE_STATUSES.map((nextStatus) => (
-                            <SelectItem key={nextStatus} value={nextStatus}>
-                              {SERVICE_REQUEST_STATUS_LABELS[nextStatus]}
-                            </SelectItem>
-                          ))}
+                          {[item.status, ...allowedNextStatuses(item.status).filter((status) => status !== item.status)].map(
+                            (nextStatus) => (
+                              <SelectItem key={nextStatus} value={nextStatus}>
+                                {SERVICE_REQUEST_STATUS_LABELS[nextStatus]}
+                              </SelectItem>
+                            ),
+                          )}
                         </SelectContent>
                       </Select>
                     </div>

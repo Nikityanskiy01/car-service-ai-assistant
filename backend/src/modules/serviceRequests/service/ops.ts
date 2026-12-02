@@ -2,7 +2,7 @@ import prisma from '../../../lib/prisma.js';
 import { AppError } from '../../../lib/errors.js';
 import { exportRequestToConnection } from '../../integrations/integrations.service.js';
 
-export async function listActivity(user, { limit = 15 }: any = {}) {
+export async function listActivity(user: any, { limit = 15 }: any = {}) {
   if (user.role !== 'MANAGER' && user.role !== 'ADMINISTRATOR') {
     throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');
   }
@@ -26,7 +26,7 @@ export async function listActivity(user, { limit = 15 }: any = {}) {
       take,
       include: {
         request: { select: { id: true } },
-        author: { select: { fullName: true } },
+        author: { select: { fullName: true, role: true } },
       },
     }),
     prisma.consultationFeedback.findMany({
@@ -77,7 +77,9 @@ export async function listActivity(user, { limit = 15 }: any = {}) {
       id: `msg-${m.id}`,
       type: 'MESSAGE_SENT',
       at: m.createdAt.toISOString(),
-      title: `Сообщение клиенту · ${m.author?.fullName || 'Менеджер'}`,
+      title: m.author?.role === 'CLIENT'
+        ? `Сообщение клиента · ${m.author?.fullName || 'Клиент'}`
+        : `Сообщение клиенту · ${m.author?.fullName || 'Сотрудник'}`,
       requestId: m.request?.id,
     });
   }
@@ -121,11 +123,11 @@ export async function listActivity(user, { limit = 15 }: any = {}) {
   };
 }
 
-export async function bulkExportToCrm(user, { ids, connectionId }: any) {
+export async function bulkExportToCrm(user: any, { ids, connectionId }: any) {
   if (user.role !== 'MANAGER' && user.role !== 'ADMINISTRATOR') {
     throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');
   }
-  const uniqueIds = Array.from(new Set((ids || []).map((v) => String(v))));
+  const uniqueIds = Array.from(new Set((ids || []).map((v: any) => String(v))));
   if (!uniqueIds.length) throw new AppError(400, 'Нужно передать список заявок', 'BAD_REQUEST');
 
   let connId = connectionId;

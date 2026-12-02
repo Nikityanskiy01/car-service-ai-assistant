@@ -1,6 +1,12 @@
 import prisma from '../../lib/prisma.js';
 import { AppError } from '../../lib/errors.js';
 import { createTtlCache } from '../../lib/ttlCache.js';
+import {
+  clampServiceBays,
+  clampSlaMinutes,
+  DEFAULT_SERVICE_BAYS,
+  DEFAULT_SLA_MINUTES,
+} from '../../lib/opsSettings.js';
 
 const SETTINGS_ID = 'default';
 const settingsCache = createTtlCache(60_000);
@@ -11,7 +17,7 @@ export const DEFAULT_SITE_SETTINGS = {
   productName: 'Автосервис',
   shortName: 'Автосервис',
   description: 'Ремонт, ТО и онлайн ИИ-диагностика автомобиля',
-  logoUrl: null,
+  logoUrl: (null as any),
   supportEmail: 'info@autoservice-demo.zernov.online',
   phone: '+7 (999) 000-00-00',
   address: 'Москва',
@@ -19,6 +25,8 @@ export const DEFAULT_SITE_SETTINGS = {
   mapUrl: 'https://yandex.ru/maps/?text=Москва',
   assistantName: 'ИИ-ассистент',
   footerCaption: 'Онлайн-запись, консультации и личный кабинет.',
+  slaMinutes: DEFAULT_SLA_MINUTES,
+  serviceBays: DEFAULT_SERVICE_BAYS,
   theme: {
     primary: '#EA580C',
     secondary: '#0B0D12',
@@ -33,11 +41,11 @@ export const DEFAULT_SITE_SETTINGS = {
   },
 };
 
-function isHexColor(value) {
+function isHexColor(value: any) {
   return typeof value === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.trim());
 }
 
-function mergeSettings(base, patch) {
+function mergeSettings(base: any, patch: any) {
   const next = structuredClone(base);
   const scalarKeys = [
     'productName',
@@ -66,6 +74,8 @@ function mergeSettings(base, patch) {
       ...(patch.theme.accent && isHexColor(patch.theme.accent) ? { accent: patch.theme.accent } : {}),
     };
   }
+  if (patch.slaMinutes !== undefined) next.slaMinutes = clampSlaMinutes(patch.slaMinutes);
+  if (patch.serviceBays !== undefined) next.serviceBays = clampServiceBays(patch.serviceBays);
   if (patch.legal) {
     next.legal = { ...next.legal };
     for (const key of ['legalName', 'ogrn', 'inn', 'legalAddress', 'privacyEmail']) {
@@ -92,7 +102,7 @@ export async function getSiteSettings() {
   return value;
 }
 
-export async function patchSiteSettings(actorId, patch) {
+export async function patchSiteSettings(actorId: any, patch: any) {
   settingsCache.del(SETTINGS_CACHE_KEY);
   const current = await getSiteSettings();
   const merged = mergeSettings(current, patch);
@@ -125,7 +135,7 @@ export async function patchSiteSettings(actorId, patch) {
   return result;
 }
 
-export function validateSiteSettingsPatch(patch) {
+export function validateSiteSettingsPatch(patch: any) {
   if (!patch || typeof patch !== 'object') {
     throw new AppError(400, 'Пустое тело запроса', 'BAD_REQUEST');
   }

@@ -1,10 +1,11 @@
 import prisma from '../lib/prisma.js';
 import { logger } from '../lib/logger.js';
-import { isSlaBreached } from '../lib/requestSla.js';
+import { getSlaMs, isSlaBreached } from '../lib/requestSla.js';
 import { notifySlaBreached } from '../modules/notifications/telegram.service.js';
+import { notifyRequestAudience } from '../modules/notifications/staffNotify.service.js';
 
 const CHECK_INTERVAL_MS = 60 * 1000;
-let timer = null;
+let timer: any = null;
 
 export async function runSlaEscalationCheck() {
   const candidates = await prisma.serviceRequest.findMany({
@@ -20,11 +21,18 @@ export async function runSlaEscalationCheck() {
     orderBy: { createdAt: 'asc' },
   });
 
+  const slaMs = await getSlaMs();
   let escalated = 0;
   for (const sr of candidates) {
-    if (!isSlaBreached({ ...sr, createdAt: sr.createdAt.toISOString() })) continue;
+    if (!isSlaBreached({ ...sr, createdAt: sr.createdAt.toISOString() }, slaMs)) continue;
     try {
       await notifySlaBreached(sr);
+      await notifyRequestAudience(sr, {
+        kind: 'SLA_BREACH',
+        title: 'Заявка без ответа',
+        body: 'Клиент ждёт первый ответ дольше нормы сервиса.',
+        dedupeKey: `staff-sla:${sr.id}`,
+      });
       await prisma.serviceRequest.update({
         where: { id: sr.id },
         data: { slaNotifiedAt: new Date() },

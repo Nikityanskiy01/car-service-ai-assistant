@@ -119,6 +119,43 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  "/admin/feature-flags":
+    get:
+      tags: [Admin]
+      summary: Получить feature-flags
+      operationId: get_admin_feature_flags
+      responses:
+        '200':
+          description: OK
+        '4XX':
+          description: Problem Details (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  "/admin/feature-flags/{key}":
+    patch:
+      tags: [Admin]
+      summary: "Обновить {key}"
+      operationId: patch_admin_feature_flags_key
+      parameters:
+        - in: path
+          name: key
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: OK
+        '4XX':
+          description: Problem Details (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   "/admin/integration-conflicts":
     get:
       tags: [Admin]
@@ -1544,7 +1581,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
     post:
       tags: [Bookings]
-      summary: Клиент создаёт свою запись; менеджер — слот по заявке (PENDING, нужно согласовать)
+      summary: Создать/выполнить bookings
       operationId: post_bookings
       requestBody:
         content:
@@ -2047,6 +2084,20 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  "/content/feature-flags":
+    get:
+      tags: [Content]
+      summary: Получить feature-flags
+      operationId: get_content_feature_flags
+      responses:
+        '200':
+          description: OK
+        '4XX':
+          description: Problem Details (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   "/content/site-items":
     get:
       tags: [Content]
@@ -2368,6 +2419,20 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  "/service-requests/board":
+    get:
+      tags: [ServiceRequests]
+      summary: Получить board
+      operationId: get_service_requests_board
+      responses:
+        '200':
+          description: OK
+        '4XX':
+          description: Problem Details (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   "/service-requests/bulk/assign":
     post:
       tags: [ServiceRequests]
@@ -2441,6 +2506,34 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  "/service-requests/clients":
+    get:
+      tags: [ServiceRequests]
+      summary: Получить clients
+      operationId: get_service_requests_clients
+      responses:
+        '200':
+          description: OK
+        '4XX':
+          description: Problem Details (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  "/service-requests/events/stream":
+    get:
+      tags: [ServiceRequests]
+      summary: Получить stream
+      operationId: get_service_requests_events_stream
+      responses:
+        '200':
+          description: OK
+        '4XX':
+          description: Problem Details (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   "/service-requests/guest-dossier/{phone}":
     get:
       tags: [ServiceRequests]
@@ -2451,6 +2544,29 @@ paths:
           name: phone
           required: true
           schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '4XX':
+          description: Problem Details (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  "/service-requests/guest-dossier/{phone}/attach-client":
+    post:
+      tags: [ServiceRequests]
+      summary: Создать/выполнить attach-client
+      operationId: post_service_requests_guest_dossier_phone_attach_client
+      parameters:
+        - in: path
+          name: phone
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
       responses:
         '200':
           description: OK

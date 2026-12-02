@@ -44,7 +44,7 @@ export function validateVehiclePhotoInput({ mimeType, contentBase64 }: any) {
   };
 }
 
-export async function saveVehiclePhotoFile(buffer, ext) {
+export async function saveVehiclePhotoFile(buffer: Buffer, ext: any) {
   const id = randomUUID();
   const dir = path.join(UPLOAD_ROOT, id.slice(0, 2));
   await fs.mkdir(dir, { recursive: true });
@@ -54,12 +54,12 @@ export async function saveVehiclePhotoFile(buffer, ext) {
   return storageKey;
 }
 
-export async function readVehiclePhotoFile(storageKey) {
+export async function readVehiclePhotoFile(storageKey: any) {
   const fullPath = resolveUploadPath(UPLOAD_ROOT, storageKey);
   return fs.readFile(fullPath);
 }
 
-export async function deleteVehiclePhotoFile(storageKey) {
+export async function deleteVehiclePhotoFile(storageKey: any) {
   if (!storageKey) return;
   const fullPath = resolveUploadPath(UPLOAD_ROOT, storageKey);
   try {
@@ -69,7 +69,7 @@ export async function deleteVehiclePhotoFile(storageKey) {
   }
 }
 
-export function vehiclePhotoMimeFromKey(storageKey) {
+export function vehiclePhotoMimeFromKey(storageKey: any) {
   if (storageKey?.endsWith('.png')) return 'image/png';
   if (storageKey?.endsWith('.webp')) return 'image/webp';
   return 'image/jpeg';

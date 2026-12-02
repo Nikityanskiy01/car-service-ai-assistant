@@ -5,7 +5,7 @@ import { AppError } from './errors.js';
 const MAX_EDGE = 1920;
 const JPEG_QUALITY = 85;
 
-function downsample(decoded, maxEdge) {
+function downsample(decoded: any, maxEdge: any) {
   const width = decoded.width;
   const height = decoded.height;
   const edge = Math.max(width, height);
@@ -30,13 +30,14 @@ function downsample(decoded, maxEdge) {
   return { data: out, width: nw, height: nh };
 }
 
-function stripJpegAppSegments(buffer) {
+function stripJpegAppSegments(buffer: Buffer) {
   if (buffer.length < 4 || buffer[0] !== 0xff || buffer[1] !== 0xd8) return buffer;
-  const out = [Buffer.from([0xff, 0xd8])];
+  const out: any[] = [Buffer.from([0xff, 0xd8])];
   let i = 2;
   while (i + 3 < buffer.length) {
     if (buffer[i] !== 0xff) break;
     const marker = buffer[i + 1];
+    if (marker == null) break;
     if (marker === 0xda) {
       out.push(buffer.subarray(i));
       break;
@@ -64,7 +65,7 @@ function stripJpegAppSegments(buffer) {
   return Buffer.concat(out);
 }
 
-function sanitizePng(buffer) {
+function sanitizePng(buffer: Buffer) {
   try {
     const decoded = PNG.sync.read(buffer);
     const scaled = downsample(
@@ -81,7 +82,7 @@ function sanitizePng(buffer) {
 
 const WEBP_KEEP = new Set(['VP8 ', 'VP8L', 'VP8X', 'ALPH', 'ANIM', 'ANMF']);
 
-function stripWebpExif(buffer) {
+function stripWebpExif(buffer: Buffer) {
   if (buffer.length < 12) return buffer;
   if (buffer.subarray(0, 4).toString('ascii') !== 'RIFF') return buffer;
   if (buffer.subarray(8, 12).toString('ascii') !== 'WEBP') return buffer;
@@ -105,7 +106,7 @@ function stripWebpExif(buffer) {
   return out;
 }
 
-function sanitizeJpeg(buffer) {
+function sanitizeJpeg(buffer: Buffer) {
   try {
     const decoded = JPEG.decode(buffer, { maxMemoryUsageInMB: 64, formatAsRGBA: true });
     const scaled = downsample(decoded, MAX_EDGE);
@@ -124,7 +125,7 @@ function sanitizeJpeg(buffer) {
  * @param buffer
  * @param mimeType
  */
-export function sanitizeImageBuffer(buffer, mimeType) {
+export function sanitizeImageBuffer(buffer: Buffer, mimeType: any) {
   const mime = String(mimeType || '').toLowerCase();
   if (!Buffer.isBuffer(buffer) || !buffer.length) {
     throw new AppError(400, 'Пустой файл', 'BAD_REQUEST');
@@ -142,7 +143,7 @@ export function sanitizeImageBuffer(buffer, mimeType) {
 }
 
 /** После magic-bytes: JPEG/PNG/WebP чистим, GIF/PDF оставляем. */
-export function sanitizeUploadedImage(buffer, mimeType) {
+export function sanitizeUploadedImage(buffer: Buffer, mimeType: any) {
   const mime = String(mimeType || '').toLowerCase();
   if (mime === 'image/jpeg' || mime === 'image/jpg' || mime === 'image/png' || mime === 'image/webp') {
     const clean = sanitizeImageBuffer(buffer, mime);
@@ -156,12 +157,13 @@ export function sanitizeUploadedImage(buffer, mimeType) {
   return { buffer, mimeType: mime, sizeBytes: buffer.length };
 }
 
-export function jpegHasExif(buffer) {
+export function jpegHasExif(buffer: Buffer) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 6) return false;
   let i = 2;
   while (i + 4 < buffer.length) {
     if (buffer[i] !== 0xff) break;
     const marker = buffer[i + 1];
+    if (marker == null) break;
     if (marker === 0xda || marker === 0xd9) break;
     if (marker === 0xe1) {
       const size = buffer.readUInt16BE(i + 2);

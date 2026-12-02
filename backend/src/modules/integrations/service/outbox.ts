@@ -24,7 +24,7 @@ export async function enqueueOutboxEvent({ eventType, entityType, entityId, payl
   return { queued: created.count };
 }
 
-export async function dispatchOutbox(connectionId = null) {
+export async function dispatchOutbox(connectionId: any = null) {
   const where = {
     status: 'PENDING',
     ...(connectionId ? { connectionId } : {}),
@@ -44,7 +44,7 @@ export async function dispatchOutbox(connectionId = null) {
           entityId: event.entityId,
           idempotencyKey: event.idempotencyKey,
           status: 'PENDING',
-          payloadJson: event.payloadJson || null,
+          payloadJson: (event.payloadJson || null) as any,
         },
       }),
       prisma.integrationOutboxEvent.update({
@@ -56,7 +56,7 @@ export async function dispatchOutbox(connectionId = null) {
   return { dispatched: outboxItems.length };
 }
 
-async function pushRequestJob(job) {
+async function pushRequestJob(job: any) {
   const connection = await prisma.integrationConnection.findUnique({
     where: { id: job.connectionId },
     include: { credentials: true },
@@ -82,7 +82,7 @@ async function pushRequestJob(job) {
   });
   if (!request) throw new Error('REQUEST_NOT_FOUND');
   const canonical = toCanonicalServiceRequest(request);
-  const ext = await adapter.pushServiceRequest(canonical, {
+  const ext = await adapter.pushServiceRequest(canonical as any, {
     idempotencyKey: job.idempotencyKey,
     config,
   });

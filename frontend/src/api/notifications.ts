@@ -1,4 +1,9 @@
 import { api } from './client';
+import {
+  inboxListResponseSchema,
+  notificationPreferencesSchema,
+  unreadCountSchema,
+} from './schemas';
 
 export type InboxNotification = {
   id: string;
@@ -42,11 +47,11 @@ export type NotificationPreferences = {
 };
 
 export function listInboxNotifications(limit = 30) {
-  return api<InboxListResponse>(`/users/me/notifications?limit=${limit}`);
+  return api(`/users/me/notifications?limit=${limit}`, { schema: inboxListResponseSchema });
 }
 
 export function getInboxUnreadCount() {
-  return api<{ unreadCount: number }>('/users/me/notifications/unread-count');
+  return api('/users/me/notifications/unread-count', { schema: unreadCountSchema });
 }
 
 export function markInboxRead(ids?: string[]) {
@@ -57,7 +62,7 @@ export function markInboxRead(ids?: string[]) {
 }
 
 export function getNotificationPreferences() {
-  return api<NotificationPreferences>('/users/me/notification-preferences');
+  return api('/users/me/notification-preferences', { schema: notificationPreferencesSchema });
 }
 
 export function patchNotificationPreferences(
@@ -68,8 +73,9 @@ export function patchNotificationPreferences(
     >
   >,
 ) {
-  return api<NotificationPreferences>('/users/me/notification-preferences', {
+  return api('/users/me/notification-preferences', {
     method: 'PATCH',
     body,
+    schema: notificationPreferencesSchema,
   });
 }

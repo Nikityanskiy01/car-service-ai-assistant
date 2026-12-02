@@ -12,7 +12,7 @@ export const PASSWORD_POLICY_MESSAGE =
 /**
  * @param value
  */
-export function passwordMeetsPolicy(value) {
+export function passwordMeetsPolicy(value: any) {
   const s = String(value || '');
   if (s.length < 12) return false;
   if (HAS_CYRILLIC.test(s)) return false;

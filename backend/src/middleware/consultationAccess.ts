@@ -16,7 +16,7 @@ export async function consultationSessionAccess(req: Request, res: Response, nex
     return sendProblem(res, { status: 404, detail: apiMessages.common.sessionNotFound, code: 'NOT_FOUND' });
   }
 
-  const u = req.user;
+  const u = req.user!;
   if (u?.role === 'MANAGER' || u?.role === 'ADMINISTRATOR') {
     req.consultationActor = { kind: 'staff', user: u };
     return next();

@@ -1,7 +1,7 @@
 import { coerceDiagnosisLine } from './coerce.js';
 import { isGenericDiagnosisText, isManualStatus, maxUrgency, safeDiagnosisFallback } from './quality.js';
 
-function normalizeDiagnosis(raw) {
+function normalizeDiagnosis(raw: any) {
   const fallback = safeDiagnosisFallback();
   const obj = raw && typeof raw === 'object' ? raw : {};
   const urgency = ['low', 'medium', 'high', 'critical'].includes(String(obj.urgency || ''))
@@ -10,20 +10,20 @@ function normalizeDiagnosis(raw) {
   const conf = Number(obj.confidence);
   const confidence = Number.isFinite(conf) ? Math.max(0, Math.min(1, conf)) : fallback.confidence;
   const causes = Array.isArray(obj.probable_causes)
-    ? obj.probable_causes.map((x) => coerceDiagnosisLine(x)).filter(Boolean).slice(0, 5)
+    ? obj.probable_causes.map((x: any) => coerceDiagnosisLine(x)).filter(Boolean).slice(0, 5)
     : [];
   const checks = Array.isArray(obj.recommended_checks)
-    ? obj.recommended_checks.map((x) => coerceDiagnosisLine(x)).filter(Boolean).slice(0, 5)
+    ? obj.recommended_checks.map((x: any) => coerceDiagnosisLine(x)).filter(Boolean).slice(0, 5)
     : [];
-  const cleanedCauses = causes.filter((x) => !isGenericDiagnosisText(x));
-  const cleanedChecks = checks.filter((x) => !isGenericDiagnosisText(x));
+  const cleanedCauses = causes.filter((x: any) => !isGenericDiagnosisText(x));
+  const cleanedChecks = checks.filter((x: any) => !isGenericDiagnosisText(x));
   const cost = obj.estimated_cost_from == null ? null : Number(obj.estimated_cost_from);
   return {
     probable_causes: cleanedCauses,
     recommended_checks: cleanedChecks,
     urgency,
     confidence,
-    estimated_cost_from: Number.isFinite(cost) ? Math.max(0, Math.round(cost)) : null,
+    estimated_cost_from: Number.isFinite(cost) && cost != null ? Math.max(0, Math.round(cost)) : null,
     summary: String(obj.summary || '').trim(),
     disclaimer:
       String(obj.disclaimer || '').trim() ||
@@ -38,7 +38,7 @@ function normalizeDiagnosis(raw) {
  * Краткий итог по списку причин из rule-based + merge (первые 3 в текст).
  * @param probableCauses
  */
-export function buildRuleBasedSummary(probableCauses) {
+export function buildRuleBasedSummary(probableCauses: any) {
   if (!probableCauses?.length) {
     return 'По текущим симптомам требуется дополнительная диагностика автомобиля в сервисе.';
   }
@@ -54,7 +54,7 @@ export function buildRuleBasedSummary(probableCauses) {
  * Слишком короткий или «отписка» LLM — лучше заменить на rule-based summary.
  * @param summary
  */
-export function isWeakSummary(summary) {
+export function isWeakSummary(summary: any) {
   if (!summary || typeof summary !== 'string') return true;
   const s = summary.toLowerCase().trim();
 
@@ -74,7 +74,7 @@ export function isWeakSummary(summary) {
 }
 
 /** Дедупликация строк без учёта регистра; порядок — как в входном массиве (LLM первым). */
-function dedupeStringsPreserveOrder(arr) {
+function dedupeStringsPreserveOrder(arr: any) {
   const seen = new Set();
   const out = [];
   for (const x of arr) {
@@ -92,7 +92,7 @@ function dedupeStringsPreserveOrder(arr) {
  * Финальная нормализация объекта диагноза после merge.
  * @param result
  */
-export function normalizeDiagnosisResult(result) {
+export function normalizeDiagnosisResult(result: any) {
   if (isManualStatus(result?.status) || result?.analysis_available === false) {
     return {
       ...safeDiagnosisFallback(),
@@ -106,11 +106,11 @@ export function normalizeDiagnosisResult(result) {
   const urgency = ['low', 'medium', 'high', 'critical'].includes(urgencyRaw) ? urgencyRaw : 'low';
 
   let probable_causes = Array.isArray(result?.probable_causes)
-    ? result.probable_causes.map((x) => coerceDiagnosisLine(x)).filter(Boolean)
+    ? result.probable_causes.map((x: any) => coerceDiagnosisLine(x)).filter(Boolean)
     : [];
   probable_causes = probable_causes.slice(0, 5);
   let recommended_checks = Array.isArray(result?.recommended_checks)
-    ? result.recommended_checks.map((x) => coerceDiagnosisLine(x)).filter(Boolean)
+    ? result.recommended_checks.map((x: any) => coerceDiagnosisLine(x)).filter(Boolean)
     : [];
   recommended_checks = recommended_checks.slice(0, 5);
 
@@ -136,7 +136,7 @@ export function normalizeDiagnosisResult(result) {
     summary,
     status: 'SUCCESS',
     analysis_available: true,
-    reason: null,
+    reason: (null as any),
     disclaimer:
       String(result?.disclaimer || '').trim() ||
       'Результат предварительный и не заменяет техническую диагностику автомобиля специалистом.',
@@ -150,7 +150,7 @@ export function normalizeDiagnosisResult(result) {
  * @param ruleBased
  * @param llmDiagnosis
  */
-export function mergeDiagnosis(ruleBased, llmDiagnosis) {
+export function mergeDiagnosis(ruleBased: any, llmDiagnosis: any) {
   const base = normalizeDiagnosis(llmDiagnosis);
   const rb = ruleBased || {
     probable_causes: [],

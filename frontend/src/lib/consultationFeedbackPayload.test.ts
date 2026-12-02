@@ -17,8 +17,14 @@ const initial: ConsultationFeedback = {
 };
 
 describe('toFeedbackPayload', () => {
-  it('returns null without a verdict', () => {
-    expect(toFeedbackPayload(null, { worksDone: 'Замена масла' })).toBeNull();
+  it('saves repair facts without an AI verdict', () => {
+    expect(toFeedbackPayload(null, { worksDone: 'Замена масла' })).toMatchObject({
+      worksDone: 'Замена масла',
+    });
+  });
+
+  it('returns null without verdict and without repair facts', () => {
+    expect(toFeedbackPayload(null, { actualCause: 'Причина' })).toBeNull();
   });
 
   it('keeps repair fields when saving only a verdict', () => {

@@ -33,7 +33,7 @@ export function serializeExtracted(extracted: {
   };
 }
 
-export function findFullServiceRequest(id) {
+export function findFullServiceRequest(id: string) {
   return prisma.serviceRequest.findUnique({
     where: { id },
     include: {

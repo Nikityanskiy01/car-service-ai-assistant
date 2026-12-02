@@ -1,6 +1,7 @@
 import prisma from '../../lib/prisma.js';
+import { managerShiftSnapshot } from './analytics.shift.js';
 
-function buildFunnelSteps(counts) {
+function buildFunnelSteps(counts: any) {
   const funnelSteps = [
     { key: 'consultations', label: 'Консультации', count: counts.consultationsTotal },
     { key: 'requests', label: 'Заявки', count: counts.requestsTotal },
@@ -8,16 +9,19 @@ function buildFunnelSteps(counts) {
     { key: 'completed', label: 'Завершено', count: counts.completedRequests },
   ];
 
-  let biggestDropOff = null;
+  let biggestDropOff: any = null;
   for (let i = 0; i < funnelSteps.length - 1; i += 1) {
-    const from = funnelSteps[i].count;
-    const to = funnelSteps[i + 1].count;
+    const fromStep = funnelSteps.at(i);
+    const toStep = funnelSteps.at(i + 1);
+    if (!fromStep || !toStep) continue;
+    const from = fromStep.count;
+    const to = toStep.count;
     if (from > 0) {
       const drop = Math.round(((from - to) / from) * 100);
       if (!biggestDropOff || drop > biggestDropOff.dropPercent) {
         biggestDropOff = {
-          from: funnelSteps[i].label,
-          to: funnelSteps[i + 1].label,
+          from: fromStep.label,
+          to: toStep.label,
           dropPercent: drop,
         };
       }
@@ -27,7 +31,7 @@ function buildFunnelSteps(counts) {
   return { steps: funnelSteps, biggestDropOff };
 }
 
-function periodSince(days) {
+function periodSince(days: any) {
   const periodDays = Math.min(Math.max(1, Number(days) || 30), 90);
   const since = new Date();
   since.setDate(since.getDate() - periodDays);
@@ -133,7 +137,7 @@ export async function kpiDashboard({ days }: any = {}) {
   };
 }
 
-export async function managerKpiDashboard(user, { days = 7 }: any = {}) {
+export async function managerKpiDashboard(user: any, { days = 7 }: any = {}) {
   const periodDays = Math.min(Math.max(1, Number(days) || 7), 90);
   const since = new Date();
   since.setDate(since.getDate() - periodDays);
@@ -150,6 +154,7 @@ export async function managerKpiDashboard(user, { days = 7 }: any = {}) {
     myActiveRequests,
     myMessages,
     contactsConverted,
+    shift,
   ] = await Promise.all([
     prisma.consultationSession.count({ where: { createdAt: { gte: since } } }),
     prisma.serviceRequest.count({ where: requestWhere }),
@@ -168,6 +173,7 @@ export async function managerKpiDashboard(user, { days = 7 }: any = {}) {
     prisma.contactSubmission.count({
       where: { status: 'CONVERTED', processedAt: { gte: since } },
     }),
+    managerShiftSnapshot(user),
   ]);
 
   const conversionConsultationToRequest = consultationsTotal
@@ -209,6 +215,7 @@ export async function managerKpiDashboard(user, { days = 7 }: any = {}) {
       steps: funnelSteps,
       biggestDropOff,
     },
+    shift,
   };
 }
 
@@ -231,7 +238,7 @@ export async function kpiCsv({ days }: any = {}) {
 
 export { getAiFeedbackReport, getAiFeedbackCsv } from '../../services/consultationFeedback.service.js';
 
-function sanitize(v) {
+function sanitize(v: any) {
   return String(v || 'unknown')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')

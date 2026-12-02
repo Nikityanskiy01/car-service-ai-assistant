@@ -16,12 +16,12 @@ function loadScenarios() {
   return JSON.parse(raw);
 }
 
-function urgencyRank(level) {
+function urgencyRank(level: any) {
   const order = { low: 0, medium: 1, high: 2, critical: 3 };
-  return order[String(level || '').toLowerCase()] ?? -1;
+  return (order as any)[String(level || '').toLowerCase()] ?? -1;
 }
 
-export function evaluateScenario(scenario) {
+export function evaluateScenario(scenario: any) {
   const input = scenario.input || {};
   const expect = scenario.expect || {};
   const result = preAnalyzeSymptoms({
@@ -106,14 +106,14 @@ export function runConsultationEval() {
   const data = loadScenarios();
   const scenarioResults = data.scenarios.map(evaluateScenario);
   const promptCheck = evaluatePromptContracts();
-  const failed = scenarioResults.filter((r) => !r.ok);
+  const failed = scenarioResults.filter((r: any) => !r.ok);
   const ok = failed.length === 0 && promptCheck.ok;
 
   return {
     ok,
     total: scenarioResults.length,
     passed: scenarioResults.length - failed.length,
-    failed: failed.map((f) => ({ id: f.id, issues: f.issues })),
+    failed: failed.map((f: any) => ({ id: f.id, issues: f.issues })),
     promptIssues: promptCheck.issues,
     checkedAt: new Date().toISOString(),
   };

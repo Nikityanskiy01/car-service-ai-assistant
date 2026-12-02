@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Car } from 'lucide-react';
+import { Car, PanelLeft } from 'lucide-react';
 import type { DashboardNavItem } from '../../config/dashboardNav';
 import { useProductConfig } from '../../config/ProductConfigProvider';
+import { useI18n } from '../../i18n/I18nProvider';
 
 type ManagerSidebarProps = {
   items: DashboardNavItem[];
@@ -12,6 +14,38 @@ type ManagerSidebarProps = {
 
 export function ManagerSidebar({ items, badges = {}, mobileOpen, onMobileClose }: ManagerSidebarProps) {
   const productConfig = useProductConfig();
+  const { t } = useI18n();
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('managerSidebarCollapsed') === '1');
+  const primary = items.filter((item) => item.group !== 'dashGroupMore');
+  const secondary = items.filter((item) => item.group === 'dashGroupMore');
+
+  function toggleCollapsed() {
+    setCollapsed((value) => {
+      localStorage.setItem('managerSidebarCollapsed', value ? '0' : '1');
+      return !value;
+    });
+  }
+
+  function renderLink(item: (typeof items)[number]) {
+    const Icon = item.icon;
+    const badge = badges[item.id] ?? item.badge;
+    return (
+      <NavLink
+        key={item.id}
+        to={item.to}
+        end={item.to === '/dashboard/manager'}
+        onClick={onMobileClose}
+        title={t(item.label)}
+        className={({ isActive }) => `dashboard-sidebar-link${isActive ? ' active' : ''}`}
+      >
+        <span className="dashboard-sidebar-link-icon">
+          <Icon size={18} aria-hidden />
+        </span>
+        <span className="dashboard-sidebar-label">{t(item.label)}</span>
+        {badge ? <span className="dashboard-sidebar-badge">{badge > 99 ? '99+' : badge}</span> : null}
+      </NavLink>
+    );
+  }
 
   return (
     <>
@@ -21,8 +55,8 @@ export function ManagerSidebar({ items, badges = {}, mobileOpen, onMobileClose }
         aria-hidden={!mobileOpen}
       />
       <aside
-        className={`dashboard-sidebar${mobileOpen ? ' mobile-open' : ''}`}
-        aria-label="Навигация кабинета менеджера"
+        className={`dashboard-sidebar${mobileOpen ? ' mobile-open' : ''}${collapsed ? ' collapsed' : ''}`}
+        aria-label={t('managerNav')}
       >
         <div className="dashboard-sidebar-brand">
           <NavLink
@@ -38,29 +72,16 @@ export function ManagerSidebar({ items, badges = {}, mobileOpen, onMobileClose }
           </NavLink>
         </div>
 
-        <nav className="dashboard-sidebar-nav" aria-label="Разделы кабинета">
-          {items.map((item) => {
-            const Icon = item.icon;
-            const badge = badges[item.id] ?? item.badge;
-            return (
-              <NavLink
-                key={item.id}
-                to={item.to}
-                end={item.to === '/dashboard/manager'}
-                onClick={onMobileClose}
-                className={({ isActive }) => `dashboard-sidebar-link${isActive ? ' active' : ''}`}
-              >
-                <span className="dashboard-sidebar-link-icon">
-                  <Icon size={18} aria-hidden />
-                </span>
-                <span className="dashboard-sidebar-label">{item.label}</span>
-                {badge ? (
-                  <span className="dashboard-sidebar-badge">{badge > 99 ? '99+' : badge}</span>
-                ) : null}
-              </NavLink>
-            );
-          })}
+        <nav className="dashboard-sidebar-nav" aria-label={t('cabinetSections')}>
+          <p className="dashboard-sidebar-group-title">{t('dashGroupWork')}</p>
+          {primary.map(renderLink)}
+          {secondary.length ? <p className="dashboard-sidebar-group-title">{t('dashGroupMore')}</p> : null}
+          {secondary.map(renderLink)}
         </nav>
+        <button type="button" className="manager-sidebar-collapse" onClick={toggleCollapsed} aria-pressed={collapsed}>
+          <PanelLeft size={16} aria-hidden />
+          <span>{collapsed ? 'Развернуть' : 'Свернуть'}</span>
+        </button>
       </aside>
     </>
   );

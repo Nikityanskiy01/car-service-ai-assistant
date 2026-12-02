@@ -71,8 +71,7 @@ const otpVerifySchema = z.object({
 
 function requestAuthMeta(req: Request): SessionMeta {
   const forwarded = String(req.headers['x-forwarded-for'] || '')
-    .split(',')[0]
-    .trim();
+    .split(',')[0]?.trim();
   return {
     ip: forwarded || req.ip || null,
     userAgent: req.get('user-agent') || null,

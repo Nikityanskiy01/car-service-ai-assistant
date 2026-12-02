@@ -1,24 +1,24 @@
 import { maxUrgency } from './quality.js';
 
-export function preAnalyzeSymptoms(data) {
+export function preAnalyzeSymptoms(data: any) {
   const symptoms = String(data?.symptoms || '').toLowerCase();
   const conditions = String(data?.conditions || data?.problemConditions || '').toLowerCase();
   const joined = `${symptoms} ${conditions}`.trim();
 
-  const causes = [];
-  const checks = [];
+  const causes: any[] = [];
+  const checks: any[] = [];
   let urgency = 'low';
   let rulesMatched = 0;
 
-  const pushCause = (x) => {
+  const pushCause: any = (x: any) => {
     const s = String(x).trim();
     if (s && !causes.some((c) => c.toLowerCase() === s.toLowerCase())) causes.push(s);
   };
-  const pushCheck = (x) => {
+  const pushCheck: any = (x: any) => {
     const s = String(x).trim();
     if (s && !checks.some((c) => c.toLowerCase() === s.toLowerCase())) checks.push(s);
   };
-  const raiseUrgency = (lvl) => {
+  const raiseUrgency = (lvl: any) => {
     urgency = maxUrgency(urgency, lvl);
   };
 

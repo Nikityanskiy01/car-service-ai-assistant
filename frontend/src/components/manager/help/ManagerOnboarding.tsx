@@ -1,4 +1,4 @@
-import { CalendarDays, ClipboardList, LayoutDashboard, Wrench, X } from 'lucide-react';
+import { BrainCircuit, CalendarDays, ClipboardList, LayoutDashboard, MessageSquare, Wrench, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -11,6 +11,8 @@ const ICONS: Record<(typeof MANAGER_ONBOARDING_STEPS)[number]['accent'], LucideI
   queue: ClipboardList,
   request: Wrench,
   calendar: CalendarDays,
+  contacts: MessageSquare,
+  ai: BrainCircuit,
 };
 
 type Props = {
@@ -25,7 +27,8 @@ export function ManagerOnboarding({ open, onClose, onOpenHelp }: Props) {
   if (!open) return null;
 
   const current = MANAGER_ONBOARDING_STEPS[step];
-  const Icon = ICONS[current.accent];
+  if (!current) return null;
+  const Icon = ICONS[current.accent] ?? LayoutDashboard;
   const isFirst = step === 0;
   const isLast = step === MANAGER_ONBOARDING_STEPS.length - 1;
   const progress = ((step + 1) / MANAGER_ONBOARDING_STEPS.length) * 100;

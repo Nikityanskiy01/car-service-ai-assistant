@@ -8,18 +8,18 @@ export function loadLiveGolden(pathname = join(__dirname, '../../../tests/eval/l
   return JSON.parse(readFileSync(pathname, 'utf8'));
 }
 
-function asLower(value) {
+function asLower(value: any) {
   if (value == null) return '';
   return String(value).trim().toLowerCase();
 }
 
-function includesAny(haystack, needles) {
+function includesAny(haystack: any, needles: any) {
   const text = asLower(haystack);
   const list = Array.isArray(needles) ? needles : [needles];
   return list.some((n) => text.includes(asLower(n)));
 }
 
-function includesAll(haystack, needles) {
+function includesAll(haystack: any, needles: any) {
   const text = asLower(haystack);
   const list = Array.isArray(needles) ? needles : [needles];
   return list.every((n) => text.includes(asLower(n)));
@@ -27,11 +27,11 @@ function includesAll(haystack, needles) {
 
 const URGENCY_RANK = { low: 0, medium: 1, high: 2, critical: 3 };
 
-function asList(value) {
+function asList(value: any) {
   return Array.isArray(value) ? value : [];
 }
 
-export function scoreLiveExtraction(parsed, expect: any = {}) {
+export function scoreLiveExtraction(parsed: any, expect: any = {}) {
   const issues = [];
   const row = parsed && typeof parsed === 'object' ? parsed : {};
 
@@ -69,7 +69,7 @@ export function scoreLiveExtraction(parsed, expect: any = {}) {
  * @param expect
  * @returns
  */
-export function scoreLiveDiagnosis(parsed, expect: any = {}) {
+export function scoreLiveDiagnosis(parsed: any, expect: any = {}) {
   const issues = [];
   const row = parsed && typeof parsed === 'object' ? parsed : {};
   const causes = asList(row.probable_causes).map((v) => String(v));
@@ -87,15 +87,15 @@ export function scoreLiveDiagnosis(parsed, expect: any = {}) {
     issues.push(`urgency expected in ${expect.urgencyIn.join('|')}, got ${row.urgency}`);
   }
   if (typeof expect.minUrgency === 'string') {
-    const got = URGENCY_RANK[urgency] ?? -1;
-    const need = URGENCY_RANK[asLower(expect.minUrgency)] ?? 0;
+    const got = (URGENCY_RANK as any)[urgency] ?? -1;
+    const need = (URGENCY_RANK as any)[asLower(expect.minUrgency)] ?? 0;
     if (got < need) {
       issues.push(`urgency expected >= ${expect.minUrgency}, got ${row.urgency}`);
     }
   }
   if (expect.maxUrgency && typeof expect.maxUrgency === 'string') {
-    const got = URGENCY_RANK[urgency] ?? 99;
-    const cap = URGENCY_RANK[asLower(expect.maxUrgency)] ?? 3;
+    const got = (URGENCY_RANK as any)[urgency] ?? 99;
+    const cap = (URGENCY_RANK as any)[asLower(expect.maxUrgency)] ?? 3;
     if (got > cap) {
       issues.push(`urgency expected <= ${expect.maxUrgency}, got ${row.urgency}`);
     }
@@ -121,7 +121,7 @@ export function scoreLiveDiagnosis(parsed, expect: any = {}) {
   return { ok: issues.length === 0, issues };
 }
 
-export function scoreLiveCase(testCase, parsed) {
+export function scoreLiveCase(testCase: any, parsed: any) {
   const kind = testCase.kind === 'diagnosis' ? 'diagnosis' : 'extraction';
   const scored = kind === 'diagnosis'
     ? scoreLiveDiagnosis(parsed, testCase.expect)
@@ -129,16 +129,16 @@ export function scoreLiveCase(testCase, parsed) {
   return { kind, ...scored };
 }
 
-export function parseLlmJson(raw) {
+export function parseLlmJson(raw: any) {
   const text = String(raw || '').trim();
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const body = fenced ? fenced[1].trim() : text;
+  const body = fenced?.at(1)?.trim() ?? text;
   return JSON.parse(body);
 }
 
-export function summarizeLiveEval(results, minPassRatio = 0.8) {
+export function summarizeLiveEval(results: any, minPassRatio = 0.8) {
   const total = results.length;
-  const passed = results.filter((r) => r.ok).length;
+  const passed = results.filter((r: any) => r.ok).length;
   const ratio = total === 0 ? 0 : passed / total;
   return {
     ok: ratio >= minPassRatio,

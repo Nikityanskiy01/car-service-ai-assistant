@@ -13,7 +13,7 @@ export function createAbuseChallenge() {
   return { nonce, issuedAt, difficulty: DIFFICULTY, sig };
 }
 
-export function abuseChallengeFromRequest(req) {
+export function abuseChallengeFromRequest(req: any) {
   const headers = req?.headers || {};
   const query = req?.query || {};
   return {
@@ -25,7 +25,7 @@ export function abuseChallengeFromRequest(req) {
   };
 }
 
-export function toAbuseHttpHeaders(challenge) {
+export function toAbuseHttpHeaders(challenge: any) {
   return {
     'X-Abuse-Nonce': String(challenge.nonce || ''),
     'X-Abuse-Issued': String(challenge.issuedAt ?? ''),
@@ -35,7 +35,7 @@ export function toAbuseHttpHeaders(challenge) {
   };
 }
 
-export function solveAbuseChallenge(challenge, maxAttempts = 4_000_000) {
+export function solveAbuseChallenge(challenge: any, maxAttempts = 4_000_000) {
   const difficulty = Math.max(0, Number(challenge.difficulty) || 0);
   const prefix = '0'.repeat(difficulty);
   const nonce = String(challenge.nonce || '');
@@ -49,7 +49,7 @@ export function solveAbuseChallenge(challenge, maxAttempts = 4_000_000) {
   throw new Error('Не удалось пройти проверку антибота');
 }
 
-export function isValidAbuseSolution({ nonce, issuedAt, difficulty, sig, solution }, now = Date.now()) {
+export function isValidAbuseSolution({ nonce, issuedAt, difficulty, sig, solution }: any, now = Date.now()) {
   const n = String(nonce || '');
   const ts = Number(issuedAt);
   const diff = Number(difficulty);
@@ -62,7 +62,7 @@ export function isValidAbuseSolution({ nonce, issuedAt, difficulty, sig, solutio
   return hash.startsWith('0'.repeat(diff));
 }
 
-async function consumeNonce(nonce) {
+async function consumeNonce(nonce: any) {
   const key = `pow:${nonce}`;
   const redis = getRedis();
   if (redis) {
@@ -78,7 +78,7 @@ async function consumeNonce(nonce) {
   return true;
 }
 
-export async function verifyAbuseChallenge(fields) {
+export async function verifyAbuseChallenge(fields: any) {
   if (process.env.NODE_ENV === 'test') return true;
   if (!isValidAbuseSolution(fields)) return false;
   return consumeNonce(String(fields.nonce || ''));

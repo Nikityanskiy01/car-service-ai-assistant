@@ -1,23 +1,23 @@
-function truncate(value, max) {
+function truncate(value: any, max: any) {
   if (!value || value.length <= max) return value || '';
   return `${value.slice(0, max - 3)}...`;
 }
 
-function vehicleFromConsultation(c) {
+function vehicleFromConsultation(c: any) {
   const make = c.make ?? c.extracted?.make ?? null;
   const model = c.model ?? c.extracted?.model ?? null;
   return [make, model].filter(Boolean).join(' ');
 }
 
-function symptomsFromConsultation(c) {
+function symptomsFromConsultation(c: any) {
   return c.symptoms ?? c.extracted?.symptoms ?? '';
 }
 
-function vehicleFromRequest(r) {
+function vehicleFromRequest(r: any) {
   return [r.snapshotMake, r.snapshotModel].filter(Boolean).join(' ');
 }
 
-function computeProgress(kind, requestStatus, consultationStatus, hasBooking = false) {
+function computeProgress(kind: any, requestStatus: any, consultationStatus: any, hasBooking = false) {
   if (kind === 'draft') {
     if (consultationStatus === 'COMPLETED') {
       return { stage: 'diagnosis', percent: 50, label: 'Диагностика завершена' };
@@ -40,7 +40,7 @@ function computeProgress(kind, requestStatus, consultationStatus, hasBooking = f
   return { stage: 'request', percent: 40, label: 'Заявка принята' };
 }
 
-function getUrgencyFromSession(session) {
+function getUrgencyFromSession(session: any) {
   if (!session?.flowState || typeof session.flowState !== 'object') return null;
   const diagnosis = session.flowState.diagnosis;
   return diagnosis?.urgency ?? null;
@@ -51,7 +51,7 @@ function getUrgencyFromSession(session) {
  * @param requests
  * @param {Array<import('@prisma/client').ServiceBooking & { serviceRequest?: { id: string, status: string } | null }>} bookings
  */
-export function buildClientCasesFromDb(consultations, requests, bookings) {
+export function buildClientCasesFromDb(consultations: any, requests: any, bookings: any) {
   const cases = [];
   const linkedConsultationIds = new Set();
 
@@ -128,7 +128,7 @@ export function buildClientCasesFromDb(consultations, requests, bookings) {
   );
 }
 
-export function serializeClientCase(caseRow) {
+export function serializeClientCase(caseRow: any) {
   return {
     id: caseRow.id,
     kind: caseRow.kind,

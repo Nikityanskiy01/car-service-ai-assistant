@@ -11,6 +11,7 @@ const schema = z.object({
     .default('true')
     .transform((v) => v === 'true' || v === '1'),
   DATABASE_URL: z.string().min(1),
+  DIRECT_URL: z.string().optional(),
   JWT_SECRET: z.string().min(32),
   JWT_EXPIRES_IN: z.string().default('8h'),
   REFRESH_TOKEN_EXPIRES_DAYS: z.coerce.number().default(7),

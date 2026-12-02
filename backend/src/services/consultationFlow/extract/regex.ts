@@ -1,4 +1,4 @@
-export function extractMileageRegex(t, base: any = {}) {
+export function extractMileageRegex(t: any, base: any = {}) {
   const low = t.toLowerCase();
   const normalized = low.replace(/\s+/g, ' ').trim();
   const explicitUnknown = /(не\s+знаю|неизвест|без\s+пробега|пробег\s+не\s+указан)/i.test(normalized);
@@ -41,7 +41,7 @@ export function extractMileageRegex(t, base: any = {}) {
   return n;
 }
 
-export function extractYearRegex(t) {
+export function extractYearRegex(t: any) {
   const matches = [...String(t || '').matchAll(/\b(19[7-9]\d|20[0-3]\d)\b/g)];
   for (const m of matches) {
     const year = Number(m[1]);

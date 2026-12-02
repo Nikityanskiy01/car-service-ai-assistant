@@ -38,7 +38,7 @@ export function localizeApiError(
   const raw = String(payload.error || payload.detail || fallbackStatusText || '').trim();
   const rawLower = raw.toLowerCase();
 
-  const byCode: Record<string, string> = {
+  const byCode = {
     UNAUTHORIZED: 'Требуется авторизация.',
     FORBIDDEN: 'Недостаточно прав для выполнения действия.',
     CONSULTATION_FORBIDDEN: 'Нет доступа к сохранённой консультации. Начните новую сессию.',
@@ -66,9 +66,11 @@ export function localizeApiError(
     TOTP_SETUP_REQUIRED: 'Включите двухфакторную защиту, чтобы продолжить.',
     PDF_FONT_MISSING:
       'Экспорт в PDF временно недоступен: на сервере не настроен шрифт с кириллицей. Обратитесь к администратору.',
+    RESPONSE_SCHEMA_ERROR: 'Сервер вернул некорректные данные. Обновите страницу.',
+    FEATURE_DISABLED: 'Эта функция временно отключена.',
   };
 
-  const byRaw: Record<string, string> = {
+  const byRaw = {
     'too many attempts, please try again later': byCode.RATE_LIMITED,
     'too many registration attempts, please try again later':
       'Слишком много попыток регистрации. Подождите и попробуйте снова.',
@@ -95,8 +97,10 @@ export function localizeApiError(
   }
 
   if (raw && hasCyrillic(raw)) return raw;
-  if (code && byCode[code]) return byCode[code];
-  if (rawLower && byRaw[rawLower]) return byRaw[rawLower];
+  const byCodeHit = code ? byCode[code as keyof typeof byCode] : undefined;
+  if (byCodeHit) return byCodeHit;
+  const byRawHit = rawLower ? byRaw[rawLower as keyof typeof byRaw] : undefined;
+  if (byRawHit) return byRawHit;
   if (rawLower.includes('too many')) return byCode.RATE_LIMITED;
 
   if (status >= 500) return 'Временная ошибка сервера. Попробуйте еще раз чуть позже.';

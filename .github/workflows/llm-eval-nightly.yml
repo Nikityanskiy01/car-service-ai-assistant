@@ -22,12 +22,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - run: npm --prefix backend ci
+          cache-dependency-path: package-lock.json
+      - run: npm ci
       - name: Live extraction + diagnosis golden set
         env:
           NODE_ENV: test
           DATABASE_URL: postgresql://car_service_app:change-me@127.0.0.1:5432/car_service_test
+          DIRECT_URL: postgresql://car_service_app:change-me@127.0.0.1:5432/car_service_test
           JWT_SECRET: ci-test-jwt-secret-min-32-chars-long!!
           LLM_ENABLED: 'true'
           LLM_PROVIDER: openai
@@ -43,7 +44,7 @@ jobs:
             echo "::error::Repository secret LLM_API_KEY is required for nightly live eval (Settings → Secrets → Actions)."
             exit 1
           fi
-          npm --prefix backend run test:eval:live
+          npm run test:eval:live -w car-service-ai-assistant-api
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -417,3 +417,53 @@
 .user-menu-item.is-danger {
   color: var(--color-danger, #dc2626);
 }
+
+.locale-switcher {
+  display: inline-flex;
+  align-items: stretch;
+  height: 2.75rem;
+  padding: 3px;
+  gap: 1px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-secondary);
+  flex-shrink: 0;
+}
+
+.locale-switcher-btn {
+  min-width: 2.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  border-radius: calc(var(--radius-sm) - 2px);
+  cursor: pointer;
+  padding: 0 0.5rem;
+}
+
+.locale-switcher-btn:hover {
+  color: var(--color-text-primary);
+}
+
+.locale-switcher-btn.is-active {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+.locale-switcher-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.locale-switcher-btn:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .locale-switcher-btn:active {
+    transform: none;
+  }
+}

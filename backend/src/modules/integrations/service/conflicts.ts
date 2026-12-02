@@ -1,7 +1,7 @@
 import prisma from '../../../lib/prisma.js';
 import { AppError } from '../../../lib/errors.js';
 
-export async function listConflicts(connectionId = undefined) {
+export async function listConflicts(connectionId: any = undefined) {
   const rows = await prisma.integrationConflict.findMany({
     where: connectionId ? { connectionId } : undefined,
     orderBy: { createdAt: 'desc' },
@@ -22,14 +22,14 @@ export async function listConflicts(connectionId = undefined) {
   }));
 }
 
-export async function resolveConflict(conflictId, resolution, note) {
+export async function resolveConflict(conflictId: any, resolution: any, note: any) {
   const statusMap = {
     KEEP_LOCAL: 'RESOLVED_LOCAL',
     ACCEPT_EXTERNAL: 'RESOLVED_EXTERNAL',
     MERGE: 'RESOLVED_MERGED',
     POSTPONE: 'POSTPONED',
   };
-  const status = statusMap[String(resolution || '').toUpperCase()];
+  const status = (statusMap as any)[String(resolution || '').toUpperCase()];
   if (!status) throw new AppError(400, 'Некорректный вариант разрешения конфликта', 'BAD_REQUEST');
   return prisma.integrationConflict.update({
     where: { id: conflictId },
@@ -41,7 +41,7 @@ export async function resolveConflict(conflictId, resolution, note) {
   });
 }
 
-export async function listAuditLogs(connectionId) {
+export async function listAuditLogs(connectionId: any) {
   return prisma.integrationAuditEvent.findMany({
     where: connectionId ? { connectionId } : undefined,
     orderBy: { createdAt: 'desc' },

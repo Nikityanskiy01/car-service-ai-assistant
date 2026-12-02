@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw, Search } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '../../lib/toast';
 import {
+  attachGuestToClient,
   getClientDossier,
   getGuestDossier,
   listClients,
@@ -13,9 +14,9 @@ import {
 } from '../../api/dashboard';
 import { ClientDirectoryItem } from '../../components/manager/ClientDirectoryItem';
 import { ClientDossierPanel, type ClientDossierTab } from '../../components/manager/ClientDossierPanel';
+import { AssignBookingDrawer } from '../../components/requests/AssignBookingDrawer';
 import { managerZonePaths } from '../../config/managerPaths';
 import { HintTooltip } from '../../components/manager/help/HintLabel';
-import { prefillBookingFromConsultation } from '../../features/services/prefill';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { copyText } from '../../lib/clipboard';
@@ -52,19 +53,21 @@ export function ManagerClientsPage({ adminZone = false }: { adminZone?: boolean 
     description: 'Гараж, заявки, записи и история клиента в одном кабинете.',
   });
   const paths = managerZonePaths(adminZone);
-  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const dossierSeq = useRef(0);
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<ManagerClientFilter>('all');
   const [sort, setSort] = useState<ManagerClientSort>('activity');
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(searchParams.get('key'));
+  const [bookOpen, setBookOpen] = useState(false);
   const [dossier, setDossier] = useState<ClientDossier | null>(null);
   const [guestDossier, setGuestDossier] = useState<GuestDossier | null>(null);
   const [dossierLoading, setDossierLoading] = useState(false);
   const [dossierError, setDossierError] = useState<string | null>(null);
   const [clientTab, setClientTab] = useState<ClientDossierTab>('history');
+  const [attaching, setAttaching] = useState(false);
 
   const debouncedSearch = useDebouncedValue(search, 200);
 
@@ -107,6 +110,11 @@ export function ManagerClientsPage({ adminZone = false }: { adminZone?: boolean 
   const openClient = useCallback(async (client: ManagerClientRow) => {
     const seq = ++dossierSeq.current;
     setSelectedKey(client.key);
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('key', client.key);
+      return next;
+    }, { replace: true });
     setDossierLoading(true);
     setDossierError(null);
     setDossier(null);
@@ -131,11 +139,22 @@ export function ManagerClientsPage({ adminZone = false }: { adminZone?: boolean 
     } finally {
       if (seq === dossierSeq.current) setDossierLoading(false);
     }
-  }, []);
+  }, [setSearchParams]);
+
+  useEffect(() => {
+    if (!selectedKey || dossierLoading || dossier || guestDossier || dossierError || !clients.length) return;
+    const row = clients.find((item) => item.key === selectedKey);
+    if (row) void openClient(row);
+  }, [clients, selectedKey, dossier, guestDossier, dossierLoading, dossierError, openClient]);
 
   function closeDossier() {
     dossierSeq.current += 1;
     setSelectedKey(null);
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete('key');
+      return next;
+    }, { replace: true });
     setDossier(null);
     setGuestDossier(null);
     setDossierError(null);
@@ -146,6 +165,24 @@ export function ManagerClientsPage({ adminZone = false }: { adminZone?: boolean 
     const ok = await copyText(phone);
     if (ok) toast.success('Телефон скопирован');
     else toast.error('Не удалось скопировать номер');
+  }
+
+  async function attachMatchedClient(clientId: string) {
+    const phone = selected?.guestPhone || guestDossier?.profile.phone;
+    if (!phone) return;
+    setAttaching(true);
+    try {
+      await attachGuestToClient(phone, clientId);
+      toast.success('Обращения привязаны к кабинету');
+      const next = await getClientDossier(clientId);
+      setGuestDossier(null);
+      setDossier(next);
+      void listQuery.refetch();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Не удалось привязать обращения');
+    } finally {
+      setAttaching(false);
+    }
   }
 
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -294,16 +331,18 @@ export function ManagerClientsPage({ adminZone = false }: { adminZone?: boolean 
           onTab={setClientTab}
           onBack={closeDossier}
           onCopyPhone={(phone) => void copyPhone(phone)}
-          onBook={() => {
-            prefillBookingFromConsultation({
-              detail: null,
-              fullName: view?.name,
-              phone: view?.phone || undefined,
-            });
-            void navigate('/booking');
-          }}
+          onBook={() => setBookOpen(true)}
+          onAttach={(clientId) => void attachMatchedClient(clientId)}
+          attaching={attaching}
         />
       </div>
+      <AssignBookingDrawer
+        open={bookOpen}
+        request={null}
+        seedQuery={view?.phone || view?.name || ''}
+        onClose={() => setBookOpen(false)}
+        onCreated={() => setBookOpen(false)}
+      />
     </div>
   );
 }

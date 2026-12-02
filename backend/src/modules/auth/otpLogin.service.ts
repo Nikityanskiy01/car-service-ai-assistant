@@ -81,7 +81,7 @@ export async function startLoginOtp({ channel, email, phone }: StartLoginOtpInpu
   let methodEnabled = false;
 
   if (channel === 'email') {
-    const normalized = normalizeAuthEmail(email);
+    const normalized = normalizeAuthEmail(email || '');
     if (!normalized) throw new AppError(400, 'Укажите email', 'BAD_REQUEST');
     user = await prisma.user.findUnique({ where: { email: normalized } });
     destination = normalized;

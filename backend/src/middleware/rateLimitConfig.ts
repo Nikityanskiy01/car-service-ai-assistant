@@ -29,7 +29,7 @@ function attachStore(opts: Record<string, unknown>, prefix = 'rl:') {
 }
 
 export function isOperationalApiPath(req: { originalUrl?: string; url?: string }) {
-  const url = String(req.originalUrl || req.url || '').split('?')[0];
+  const url = String(req.originalUrl || req.url || '').split('?')[0] ?? '';
   const path = url.replace(/^\/api\/v1(?=\/|$)/, '/api');
   return path === '/api/health' || path === '/api/live' || path === '/api/ready' || path === '/api/metrics';
 }

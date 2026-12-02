@@ -5,6 +5,7 @@ import { validateBody } from '../../middleware/validate.js';
 import { createPublicWriteLimiter } from '../../middleware/publicWriteLimiter.js';
 import { optionalAuthJwt } from '../../middleware/authJwt.js';
 import { logger } from '../../lib/logger.js';
+import prisma from '../../lib/prisma.js';
 
 const ALLOWED_EVENTS = new Set([
   'consult_started',
@@ -41,6 +42,18 @@ productEventsRouter.post(
         },
         'product_event',
       );
+      try {
+        await prisma.productEvent.create({
+          data: {
+            name,
+            props: req.validatedBody.props ?? undefined,
+            userId: req.user?.id || null,
+            role: req.user?.role || null,
+          },
+        });
+      } catch (err) {
+        logger.warn({ err, event: name }, 'product_event persist failed');
+      }
     }
     res.status(204).end();
   }),

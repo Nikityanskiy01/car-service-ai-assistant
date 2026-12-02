@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 process.env.NODE_ENV ||= 'test';
 process.env.DATABASE_URL ||= 'postgresql://car_service_app:change-me@127.0.0.1:5432/car_service_test';
+process.env.DIRECT_URL ||= process.env.DATABASE_URL;
 process.env.JWT_SECRET ||= 'ci-test-jwt-secret-min-32-chars-long!!';
 process.env.LLM_ENABLED ||= 'false';
 

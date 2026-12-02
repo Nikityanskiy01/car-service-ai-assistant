@@ -16,7 +16,7 @@ export function AdminSiteAppearancePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState<Pick<ProductConfig, 'productName' | 'shortName' | 'description' | 'assistantName' | 'phone' | 'address' | 'workingHours' | 'mapUrl' | 'supportEmail' | 'footerCaption' | 'theme'>>({
+  const [form, setForm] = useState<Pick<ProductConfig, 'productName' | 'shortName' | 'description' | 'assistantName' | 'phone' | 'address' | 'workingHours' | 'mapUrl' | 'supportEmail' | 'footerCaption' | 'theme' | 'slaMinutes' | 'serviceBays'>>({
     productName: live.productName,
     shortName: live.shortName,
     description: live.description,
@@ -27,6 +27,8 @@ export function AdminSiteAppearancePage() {
     mapUrl: live.mapUrl || '',
     supportEmail: live.supportEmail || '',
     footerCaption: live.footerCaption,
+    slaMinutes: live.slaMinutes,
+    serviceBays: live.serviceBays,
     theme: { ...live.theme },
   });
 
@@ -44,6 +46,8 @@ export function AdminSiteAppearancePage() {
           mapUrl: data.mapUrl || '',
           supportEmail: data.supportEmail || '',
           footerCaption: data.footerCaption,
+          slaMinutes: data.slaMinutes ?? 15,
+          serviceBays: data.serviceBays ?? 2,
           theme: { ...data.theme },
         });
       })
@@ -99,6 +103,28 @@ export function AdminSiteAppearancePage() {
               placeholder="Короткий слоган в футере (не юридический текст)"
               aria-label="Слоган в футере"
             />
+            <label>
+              Порог «без ответа», мин
+              <input
+                type="number"
+                min={5}
+                max={120}
+                value={form.slaMinutes}
+                onChange={(e) => setForm((f) => ({ ...f, slaMinutes: Number(e.target.value) }))}
+                aria-label="Порог без ответа в минутах"
+              />
+            </label>
+            <label>
+              Постов в сервисе
+              <input
+                type="number"
+                min={1}
+                max={12}
+                value={form.serviceBays}
+                onChange={(e) => setForm((f) => ({ ...f, serviceBays: Number(e.target.value) }))}
+                aria-label="Число постов"
+              />
+            </label>
             <div className="admin-color-row">
               <label>
                 Primary

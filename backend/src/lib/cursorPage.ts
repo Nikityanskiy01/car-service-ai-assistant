@@ -4,7 +4,7 @@ export function encodeCursor(payload: { id: string; t: string }) {
   return Buffer.from(JSON.stringify({ id: payload.id, t: payload.t }), 'utf8').toString('base64url');
 }
 
-export function decodeCursor(raw) {
+export function decodeCursor(raw: any) {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(Buffer.from(String(raw), 'base64url').toString('utf8'));
@@ -17,7 +17,7 @@ export function decodeCursor(raw) {
   }
 }
 
-export function nextCursorFromPage(items, { limit, getCursor }) {
+export function nextCursorFromPage(items: any, { limit, getCursor }: any) {
   if (!Array.isArray(items) || items.length < Number(limit)) return null;
   const last = items[items.length - 1];
   if (!last) return null;

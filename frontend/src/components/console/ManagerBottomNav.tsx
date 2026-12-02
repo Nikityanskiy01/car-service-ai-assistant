@@ -6,6 +6,7 @@ import {
   CircleHelp,
   ClipboardList,
   Home,
+  Inbox,
   LayoutDashboard,
   LogOut,
   MessageSquare,
@@ -15,6 +16,8 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthProvider';
+import { useI18n } from '../../i18n/I18nProvider';
+import { LocaleSwitcher } from '../layout/LocaleSwitcher';
 import { cn } from '../../lib/utils';
 import { Button } from './ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './ui/sheet';
@@ -22,16 +25,18 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 type NavBadges = Record<string, number>;
 
 const MAIN_TABS = [
-  { id: 'desk', label: 'Стол', to: '/dashboard/manager', icon: LayoutDashboard, end: true },
-  { id: 'requests', label: 'Очередь', to: '/dashboard/manager/requests', icon: ClipboardList },
-  { id: 'calendar', label: 'Календарь', to: '/dashboard/manager/calendar', icon: CalendarDays },
-  { id: 'clients', label: 'Клиенты', to: '/dashboard/manager/clients', icon: Users },
+  { id: 'desk', label: 'dashMgrDesk', short: 'tabDeskShort', to: '/dashboard/manager', icon: LayoutDashboard, end: true },
+  { id: 'requests', label: 'dashMgrQueue', short: 'tabQueueShort', to: '/dashboard/manager/requests', icon: ClipboardList },
+  { id: 'messages', label: 'dashMgrMessages', short: 'tabMessagesShort', to: '/dashboard/manager/messages', icon: MessageSquare },
+  { id: 'calendar', label: 'dashMgrCalendar', short: 'tabCalendarShort', to: '/dashboard/manager/calendar', icon: CalendarDays },
 ] as const;
 
 const MORE_LINKS = [
-  { id: 'contacts', label: 'Сообщения с сайта', to: '/dashboard/manager/contacts', icon: MessageSquare },
-  { id: 'ai-quality', label: 'Качество ИИ', to: '/dashboard/manager/ai-quality', icon: BrainCircuit },
-  { id: 'manager-profile', label: 'Профиль', to: '/dashboard/manager/profile', icon: User },
+  { id: 'clients', label: 'dashMgrClients', to: '/dashboard/manager/clients', icon: Users },
+  { id: 'contacts', label: 'dashMgrContacts', to: '/dashboard/manager/contacts', icon: Inbox },
+  { id: 'ai-quality', label: 'dashMgrAi', to: '/dashboard/manager/ai-quality', icon: BrainCircuit },
+  { id: 'help', label: 'dashMgrHelp', to: '/dashboard/manager/help', icon: CircleHelp },
+  { id: 'manager-profile', label: 'dashMgrProfile', to: '/dashboard/manager/profile', icon: User },
 ] as const;
 
 function formatBadge(value?: number) {
@@ -51,17 +56,18 @@ export function ManagerBottomNav({
   const location = useLocation();
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const { t } = useI18n();
   const [moreOpen, setMoreOpen] = useState(false);
 
   const moreRouteActive = MORE_LINKS.some((item) => location.pathname.startsWith(item.to));
-  const moreBadgeCount = (badges.contacts || 0) + (badges['ai-quality'] || 0);
+  const moreBadgeCount = (badges.contacts || 0) + (badges['ai-quality'] || 0) + (badges.clients || 0);
   const moreBadge = formatBadge(moreBadgeCount);
 
   return (
     <>
       <nav
         className="pointer-events-none fixed inset-x-0 bottom-0 z-40 hidden max-[920px]:flex"
-        aria-label="Основные разделы"
+        aria-label={t('managerTabs')}
       >
         <div
           data-manager-tabbar=""
@@ -76,10 +82,11 @@ export function ManagerBottomNav({
                 key={item.id}
                 to={item.to}
                 end={'end' in item ? item.end : false}
+                aria-label={t(item.label)}
                 onClick={() => setMoreOpen(false)}
                 className={({ isActive }) =>
                   cn(
-                    'relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] leading-none text-muted-foreground no-underline transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]',
+                    'relative flex min-h-11 min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] leading-none text-muted-foreground no-underline transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]',
                     isActive && 'font-semibold text-primary',
                   )
                 }
@@ -97,7 +104,9 @@ export function ManagerBottomNav({
                         </span>
                       ) : null}
                     </span>
-                    <span className="max-w-full truncate">{item.label}</span>
+                    <span data-tab-label="" className="max-w-full whitespace-nowrap text-center">
+                      {t(item.short)}
+                    </span>
                   </>
                 )}
               </NavLink>
@@ -106,9 +115,10 @@ export function ManagerBottomNav({
           <button
             type="button"
             className={cn(
-              'relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1 text-[11px] leading-none text-muted-foreground transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]',
+              'relative flex min-h-11 min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-0.5 text-[11px] leading-none text-muted-foreground transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]',
               (moreOpen || moreRouteActive) && 'font-semibold text-primary',
             )}
+            aria-label={t('more')}
             aria-expanded={moreOpen}
             aria-controls="manager-more-sheet"
             onClick={() => setMoreOpen(true)}
@@ -124,7 +134,9 @@ export function ManagerBottomNav({
                 </span>
               ) : null}
             </span>
-            <span>Ещё</span>
+            <span data-tab-label="" className="max-w-full whitespace-nowrap text-center">
+              {t('more')}
+            </span>
           </button>
         </div>
       </nav>
@@ -137,7 +149,7 @@ export function ManagerBottomNav({
         >
           <div className="mx-auto mb-1 h-1 w-10 rounded-full bg-border" aria-hidden />
           <SheetHeader className="p-0 pb-1">
-            <SheetTitle>Ещё</SheetTitle>
+            <SheetTitle>{t('more')}</SheetTitle>
             <SheetDescription className="sr-only">Сообщения с сайта, качество ИИ, профиль и выход</SheetDescription>
           </SheetHeader>
           <div className="flex flex-col gap-0.5">
@@ -156,7 +168,7 @@ export function ManagerBottomNav({
                   )}
                 >
                   <Icon size={18} className={cn('shrink-0 text-muted-foreground', active && 'text-primary')} aria-hidden />
-                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>
                   {badge ? (
                     <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
                       {badge}
@@ -175,7 +187,7 @@ export function ManagerBottomNav({
                 }}
               >
                 <CircleHelp size={18} className="shrink-0 text-muted-foreground" aria-hidden />
-                Справка
+                {t('help')}
               </button>
             ) : null}
             {onCommandPalette ? (
@@ -188,7 +200,7 @@ export function ManagerBottomNav({
                 }}
               >
                 <Search size={18} className="shrink-0 text-muted-foreground" aria-hidden />
-                Поиск
+                {t('search')}
               </button>
             ) : null}
             <Link
@@ -197,8 +209,12 @@ export function ManagerBottomNav({
               className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-foreground no-underline transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.98]"
             >
               <Home size={18} className="shrink-0 text-muted-foreground" aria-hidden />
-              На сайт
+              {t('toSite')}
             </Link>
+            <div className="flex min-h-11 items-center justify-between gap-3 px-3">
+              <span className="text-sm text-foreground">{t('langSwitcher')}</span>
+              <LocaleSwitcher />
+            </div>
             <Button
               type="button"
               variant="ghost"
@@ -209,7 +225,7 @@ export function ManagerBottomNav({
               }}
             >
               <LogOut />
-              Выйти
+              {t('logout')}
             </Button>
           </div>
         </SheetContent>

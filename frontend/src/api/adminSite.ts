@@ -1,6 +1,7 @@
 import type { ProductConfig } from '../config/productConfig';
 import { cachedPublicFetch } from '../lib/publicContentCache';
 import { api } from './client';
+import { cmsSiteItemListSchema, cmsSiteItemSchema, siteSettingsSchema } from './schemas';
 
 export type SiteCmsItem = {
   id: string;
@@ -43,31 +44,31 @@ export type SiteContentBlock = {
 export type SiteSettings = ProductConfig & { updatedAt?: string | null };
 
 export function getPublicSiteSettings() {
-  return cachedPublicFetch('site-settings', () => api<SiteSettings>('/content/site-settings'));
+  return cachedPublicFetch('site-settings', () => api('/content/site-settings', { schema: siteSettingsSchema }));
 }
 
 export function getAdminSiteSettings() {
-  return api<SiteSettings>('/admin/site-settings');
+  return api('/admin/site-settings', { schema: siteSettingsSchema });
 }
 
 export function patchAdminSiteSettings(body: Partial<ProductConfig>) {
-  return api<SiteSettings>('/admin/site-settings', { method: 'PATCH', body });
+  return api('/admin/site-settings', { method: 'PATCH', body, schema: siteSettingsSchema });
 }
 
 export function listSiteItems(kind?: SiteCmsItem['kind']) {
   const qs = kind ? `?kind=${encodeURIComponent(kind)}` : '';
-  return api<SiteCmsItem[]>(`/admin/site-items${qs}`);
+  return api(`/admin/site-items${qs}`, { schema: cmsSiteItemListSchema }) as Promise<SiteCmsItem[]>;
 }
 
 export function createSiteItem(body: Omit<SiteCmsItem, 'id' | 'orderIndex' | 'createdAt' | 'updatedAt'> & { kind: SiteCmsItem['kind'] }) {
-  return api<SiteCmsItem>('/admin/site-items', { method: 'POST', body });
+  return api('/admin/site-items', { method: 'POST', body, schema: cmsSiteItemSchema });
 }
 
 export function updateSiteItem(
   id: string,
   body: Partial<SiteCmsItem> & { kind?: SiteCmsItem['kind'] },
 ) {
-  return api<SiteCmsItem>(`/admin/site-items/${id}`, { method: 'PATCH', body });
+  return api(`/admin/site-items/${id}`, { method: 'PATCH', body, schema: cmsSiteItemSchema });
 }
 
 export function deleteSiteItem(id: string) {
@@ -75,7 +76,7 @@ export function deleteSiteItem(id: string) {
 }
 
 export function reorderSiteItems(kind: SiteCmsItem['kind'], ids: string[]) {
-  return api<SiteCmsItem[]>('/admin/site-items/reorder', { method: 'POST', body: { kind, ids } });
+  return api('/admin/site-items/reorder', { method: 'POST', body: { kind, ids }, schema: cmsSiteItemListSchema }) as Promise<SiteCmsItem[]>;
 }
 
 export function listSiteContentBlocks(section?: string) {

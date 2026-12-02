@@ -12,14 +12,14 @@ import {
   ensureVerticalSpace,
 } from './pdfLayout.js';
 
-function truncate(s, max) {
+function truncate(s: any, max: any) {
   const t = String(s ?? '');
   return t.length <= max ? t : `${t.slice(0, max - 1)}…`;
 }
 
-function senderRu(s) {
+function senderRu(s: any) {
   const m = { USER: 'Клиент', ASSISTANT: 'Ассистент', SYSTEM: 'Система' };
-  return m[s] || s;
+  return (m as any)[s] || s;
 }
 
 /**
@@ -27,7 +27,7 @@ function senderRu(s) {
  * @param user
  * @returns
  */
-export async function buildServiceRequestPdfBuffer(requestId, user) {
+export async function buildServiceRequestPdfBuffer(requestId: any, user: any) {
   const row = await serviceRequestsService.getRequest(requestId, user);
   const followUps = await prisma.requestFollowUpMessage.findMany({
     where: { requestId },
@@ -49,7 +49,7 @@ export async function buildServiceRequestPdfBuffer(requestId, user) {
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ margin: 50, size: 'A4' });
-    const chunks = [];
+    const chunks: any[] = [];
     doc.on('data', (c) => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);

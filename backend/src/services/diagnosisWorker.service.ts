@@ -15,9 +15,9 @@ import {
 } from './diagnosisJob.service.js';
 
 /** @type */
-let worker = null;
+let worker: any = null;
 
-async function processDiagnosisJob(bullJob) {
+async function processDiagnosisJob(bullJob: any) {
   const { jobId, sessionId } = bullJob.data || {};
   if (!jobId || !sessionId) {
     throw new Error('Invalid diagnosis job payload');
@@ -70,7 +70,7 @@ export function startDiagnosisWorker() {
     concurrency: Math.max(1, env.DIAGNOSIS_QUEUE_CONCURRENCY),
   });
 
-  worker.on('failed', (job, err) => {
+  worker.on('failed', (job: any, err: any) => {
     const jobId = job?.data?.jobId;
     const sessionId = job?.data?.sessionId;
     logger.error(
@@ -82,7 +82,7 @@ export function startDiagnosisWorker() {
     }
   });
 
-  worker.on('error', (err) => {
+  worker.on('error', (err: any) => {
     logger.error({ err: err instanceof Error ? err.message : String(err) }, 'diagnosis worker error');
   });
 

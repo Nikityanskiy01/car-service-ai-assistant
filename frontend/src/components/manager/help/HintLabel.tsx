@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../console/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../console/ui/tooltip';
 
 export function HintTooltip({
   hint,
@@ -13,12 +13,14 @@ export function HintTooltip({
   if (!hint) return children;
 
   return (
-    <Tooltip disableHoverableContent>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent variant="hint" side={side} collisionPadding={8}>
-        {hint}
-      </TooltipContent>
-    </Tooltip>
+    <TooltipProvider delayDuration={300}>
+      <Tooltip disableHoverableContent>
+        <TooltipTrigger asChild>{children}</TooltipTrigger>
+        <TooltipContent variant="hint" side={side} collisionPadding={8}>
+          {hint}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 

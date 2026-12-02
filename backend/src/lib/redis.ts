@@ -3,7 +3,7 @@ import { getEnv } from '../config/env.js';
 import { logger } from './logger.js';
 
 /** @type */
-let client = null;
+let client: any = null;
 
 export function getRedisUrl() {
   return String(getEnv().REDIS_URL || '').trim() || null;
@@ -17,7 +17,7 @@ export function getRedis() {
       maxRetriesPerRequest: null,
       enableReadyCheck: true,
     });
-    client.on('error', (err) => {
+    client.on('error', (err: any) => {
       logger.warn({ err }, 'redis error');
     });
   }

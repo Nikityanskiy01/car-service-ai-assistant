@@ -29,7 +29,7 @@ export function registerConsultationsStreamRoutes(
       const requestId = req.id || req.headers['x-request-id'] || null;
       const sessionId = req.params.sessionId;
       let closed = false;
-      let firstProgressAt = null;
+      let firstProgressAt: any = null;
 
       res.writeHead(200, {
         'Content-Type': 'text/event-stream',
@@ -38,7 +38,7 @@ export function registerConsultationsStreamRoutes(
         'X-Accel-Buffering': 'no',
       });
 
-      const send = (event, data) => {
+      const send = (event: any, data: any) => {
         if (closed || res.writableEnded || res.destroyed) return;
         res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
         if (typeof res.flush === 'function') res.flush();
@@ -73,7 +73,7 @@ export function registerConsultationsStreamRoutes(
           sessionId,
           req.consultationActor,
           req.validatedBody.content,
-          (progress) => {
+          (progress: any) => {
             if (!firstProgressAt) {
               firstProgressAt = Date.now();
               logger.info(

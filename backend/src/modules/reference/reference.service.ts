@@ -1,7 +1,7 @@
 import prisma from '../../lib/prisma.js';
 import { AppError } from '../../lib/errors.js';
 
-function slugify(s) {
+function slugify(s: any) {
   return String(s)
     .toLowerCase()
     .trim()
@@ -34,14 +34,14 @@ export async function createScenario({ title, description }: any) {
   });
 }
 
-export async function listQuestions(scenarioId) {
+export async function listQuestions(scenarioId: any) {
   return prisma.consultationQuestion.findMany({
     where: { scenarioId },
     orderBy: { order: 'asc' },
   });
 }
 
-export async function createQuestion(scenarioId, { text, order }: any) {
+export async function createQuestion(scenarioId: any, { text, order }: any) {
   const sc = await prisma.consultationScenario.findUnique({ where: { id: scenarioId } });
   if (!sc) throw new AppError(404, 'Scenario not found', 'NOT_FOUND');
   return prisma.consultationQuestion.create({
@@ -49,14 +49,14 @@ export async function createQuestion(scenarioId, { text, order }: any) {
   });
 }
 
-export async function listHints(scenarioId) {
+export async function listHints(scenarioId: any) {
   return prisma.hint.findMany({
     where: { scenarioId },
     orderBy: { order: 'asc' },
   });
 }
 
-export async function createHint(scenarioId, { text, order }: any) {
+export async function createHint(scenarioId: any, { text, order }: any) {
   return prisma.hint.create({
     data: { scenarioId: scenarioId || null, text, order: order ?? 0 },
   });
@@ -79,7 +79,7 @@ export async function createReferenceMaterial({ title, body, categoryId }: any) 
   });
 }
 
-export async function updateCategory(id, { name, description }: any) {
+export async function updateCategory(id: string, { name, description }: any) {
   const row = await prisma.serviceCategory.findUnique({ where: { id } });
   if (!row) throw new AppError(404, 'Category not found', 'NOT_FOUND');
   const slug = name != null ? slugify(name) || row.slug : row.slug;
@@ -92,7 +92,7 @@ export async function updateCategory(id, { name, description }: any) {
   });
 }
 
-export async function deleteCategory(id) {
+export async function deleteCategory(id: string) {
   try {
     await prisma.serviceCategory.delete({ where: { id } });
   } catch {
@@ -100,7 +100,7 @@ export async function deleteCategory(id) {
   }
 }
 
-export async function updateScenario(id, { title, description, active }: any) {
+export async function updateScenario(id: string, { title, description, active }: any) {
   const row = await prisma.consultationScenario.findUnique({ where: { id } });
   if (!row) throw new AppError(404, 'Scenario not found', 'NOT_FOUND');
   return prisma.consultationScenario.update({
@@ -113,11 +113,11 @@ export async function updateScenario(id, { title, description, active }: any) {
   });
 }
 
-export async function deleteScenario(id) {
+export async function deleteScenario(id: string) {
   await prisma.consultationScenario.delete({ where: { id } });
 }
 
-export async function updateQuestion(id, { text, order }: any) {
+export async function updateQuestion(id: string, { text, order }: any) {
   const row = await prisma.consultationQuestion.findUnique({ where: { id } });
   if (!row) throw new AppError(404, 'Question not found', 'NOT_FOUND');
   return prisma.consultationQuestion.update({
@@ -129,11 +129,11 @@ export async function updateQuestion(id, { text, order }: any) {
   });
 }
 
-export async function deleteQuestion(id) {
+export async function deleteQuestion(id: string) {
   await prisma.consultationQuestion.delete({ where: { id } });
 }
 
-export async function updateHint(id, { text, order, scenarioId }: any) {
+export async function updateHint(id: string, { text, order, scenarioId }: any) {
   const row = await prisma.hint.findUnique({ where: { id } });
   if (!row) throw new AppError(404, 'Hint not found', 'NOT_FOUND');
   return prisma.hint.update({
@@ -146,11 +146,11 @@ export async function updateHint(id, { text, order, scenarioId }: any) {
   });
 }
 
-export async function deleteHint(id) {
+export async function deleteHint(id: string) {
   await prisma.hint.delete({ where: { id } });
 }
 
-export async function updateReferenceMaterial(id, { title, body, categoryId }: any) {
+export async function updateReferenceMaterial(id: string, { title, body, categoryId }: any) {
   const row = await prisma.referenceMaterial.findUnique({ where: { id } });
   if (!row) throw new AppError(404, 'Material not found', 'NOT_FOUND');
   return prisma.referenceMaterial.update({
@@ -163,7 +163,7 @@ export async function updateReferenceMaterial(id, { title, body, categoryId }: a
   });
 }
 
-export async function deleteReferenceMaterial(id) {
+export async function deleteReferenceMaterial(id: string) {
   await prisma.referenceMaterial.delete({ where: { id } });
 }
 

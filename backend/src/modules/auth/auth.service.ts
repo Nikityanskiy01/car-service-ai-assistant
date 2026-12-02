@@ -28,7 +28,7 @@ export { issueSession } from './auth.shared.js';
 
 export async function login({ identifier, email, password }: LoginCredentials, meta: SessionMeta = {}): Promise<LoginResult> {
   const rawIdentifier = String(identifier || email || '').trim();
-  let user = null;
+  let user: any = null;
 
   if (rawIdentifier.includes('@')) {
     const normalizedEmail = normalizeAuthEmail(rawIdentifier);

@@ -13,7 +13,7 @@ import { getLlmMetricsSnapshot } from './llmMetrics.service.js';
 /**
  * @param env
  */
-export function resolveLlmModels(env) {
+export function resolveLlmModels(env: any) {
   const main = String(env.LLM_MODEL || '').trim();
   const extraction = String(env.LLM_EXTRACTION_MODEL || '').trim() || main;
   const diagnosis = String(env.LLM_DIAGNOSIS_MODEL || '').trim() || main;
@@ -25,7 +25,7 @@ export function resolveLlmModels(env) {
  * @param env
  * @returns
  */
-export function deriveLlmHealthState(env) {
+export function deriveLlmHealthState(env: any) {
   if (!env.LLM_ENABLED) return 'disabled';
   if (env.LLM_FALLBACK_ENABLED) return 'degraded';
   return 'ok';

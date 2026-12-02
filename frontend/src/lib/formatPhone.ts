@@ -41,6 +41,6 @@ const CURSOR_AFTER_DIGIT = [4, 5, 6, 7, 10, 11, 12, 14, 15, 17, 18, 19] as const
 export function nationalDigitIndexToCursor(digitIndex: number, formatted: string): number {
   if (!formatted) return 0;
   const clamped = Math.max(0, Math.min(digitIndex, CURSOR_AFTER_DIGIT.length - 1));
-  const pos = CURSOR_AFTER_DIGIT[clamped];
+  const pos = CURSOR_AFTER_DIGIT[clamped] ?? formatted.length;
   return Math.min(pos, formatted.length);
 }

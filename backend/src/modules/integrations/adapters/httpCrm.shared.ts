@@ -1,6 +1,6 @@
 import { assertSafeOutboundUrl, fetchSafeOutbound } from '../../../lib/safeOutboundUrl.js';
 
-export function safeJsonParse(value) {
+export function safeJsonParse(value: any) {
   if (!value) return null;
   try {
     return JSON.parse(String(value));
@@ -9,12 +9,12 @@ export function safeJsonParse(value) {
   }
 }
 
-export function normalizeError(err) {
+export function normalizeError(err: any) {
   const msg = err instanceof Error ? err.message : String(err || 'unknown');
   return msg.slice(0, 300);
 }
 
-export function pickUrl(config, keys, fallback = '') {
+export function pickUrl(config: any, keys: any, fallback = '') {
   for (const key of keys) {
     const value = String(config?.[key] || '').trim();
     if (value) return value.replace(/\/+$/, '');
@@ -22,11 +22,11 @@ export function pickUrl(config, keys, fallback = '') {
   return fallback;
 }
 
-export function pickToken(config) {
+export function pickToken(config: any) {
   return String(config?.token || config?.apiToken || config?.webhookToken || '').trim();
 }
 
-export function validateHttpsUrl(url, errors, label = 'URL') {
+export function validateHttpsUrl(url: any, errors: any, label = 'URL') {
   if (!url) {
     errors.push(`Укажите ${label}`);
     return;
@@ -38,7 +38,7 @@ export function validateHttpsUrl(url, errors, label = 'URL') {
   }
 }
 
-export async function timedGet(url, headers, timeoutMs) {
+export async function timedGet(url: any, headers: any, timeoutMs: any) {
   const startedAt = Date.now();
   try {
     const res = await fetchSafeOutbound(
@@ -69,7 +69,7 @@ export async function timedGet(url, headers, timeoutMs) {
   }
 }
 
-export async function timedPost(url, headers, body, timeoutMs) {
+export async function timedPost(url: any, headers: any, body: any, timeoutMs: any) {
   const isRaw = typeof body === 'string';
   const res = await fetchSafeOutbound(
     url,

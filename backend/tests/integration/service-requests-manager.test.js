@@ -208,4 +208,30 @@ describe('service requests manager', () => {
     expect(board.body.columns.IN_PROGRESS.items).toHaveLength(1);
     expect(board.body.total).toBe(4);
   });
+
+  it('rejects COMPLETED → NEW', async () => {
+    await seedManager();
+    const session = await prisma.consultationSession.create({
+      data: { guestName: 'Готово', guestPhone: '79990001122', status: 'COMPLETED', progressPercent: 100 },
+    });
+    const row = await prisma.serviceRequest.create({
+      data: {
+        guestName: 'Готово',
+        guestPhone: '79990001122',
+        consultationSessionId: session.id,
+        status: 'COMPLETED',
+        version: 1,
+      },
+    });
+    const mgrLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'mgr2@test.local', password: 'Password123!ab' });
+    const mt = mgrLogin.body.accessToken;
+    const patch = await request(app)
+      .patch(`/api/service-requests/${row.id}`)
+      .set('Authorization', `Bearer ${mt}`)
+      .send({ status: 'NEW', expectedVersion: 1 });
+    expect(patch.status).toBe(400);
+    expect(patch.body.code).toBe('INVALID_STATUS_TRANSITION');
+  });
 });

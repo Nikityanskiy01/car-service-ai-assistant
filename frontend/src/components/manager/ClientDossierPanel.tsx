@@ -31,6 +31,8 @@ type ClientDossierPanelProps = {
   onBack: () => void;
   onCopyPhone: (phone: string) => void;
   onBook: () => void;
+  onAttach?: (clientId: string) => void;
+  attaching?: boolean;
 };
 
 function writeChannel(view: ClientDossierView) {
@@ -56,6 +58,8 @@ export function ClientDossierPanel({
   onBack,
   onCopyPhone,
   onBook,
+  onAttach,
+  attaching,
 }: ClientDossierPanelProps) {
   if (loading) {
     return (
@@ -112,6 +116,26 @@ export function ClientDossierPanel({
       <button type="button" className="manager-dossier-back" onClick={onBack}>
         К списку
       </button>
+
+      {view.isGuest && view.matchedClient && onAttach ? (
+        <Alert>
+          <AlertTitle>Есть кабинет с этим телефоном</AlertTitle>
+          <AlertDescription className="flex flex-col gap-2">
+            <span>
+              {view.matchedClient.fullName}
+              {view.matchedClient.email ? ` · ${view.matchedClient.email}` : ''}
+            </span>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={attaching}
+              onClick={() => onAttach(view.matchedClient!.id)}
+            >
+              {attaching ? 'Привязываем…' : 'Привязать обращения к кабинету'}
+            </button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       <header className="manager-dossier-head">
         <div className="manager-dossier-head-top">

@@ -1,6 +1,6 @@
 import { managerZonePaths, type ManagerZonePaths } from '../config/managerPaths';
 import { formatRequestNumber, SERVICE_REQUEST_STATUS_LABELS } from './labels';
-import { SLA_OVERDUE_LABEL } from './requestSla';
+import { FEEDBACK_PENDING_HOURS, STALE_HOURS } from './requestStatus';
 import type { ContactSubmission, ServiceBooking } from '../types/dashboard';
 import type { ConsultationDiagnosis, ServiceRequest, ServiceRequestDetail, ServiceRequestStatus } from '../types/serviceRequest';
 
@@ -79,8 +79,14 @@ export function getRequestConfidence(session?: SessionLike | null): number | nul
 }
 
 export function getRequestUrgency(session?: SessionLike | null): string | null {
-  const diagnosis = getSessionDiagnosis(session);
-  return diagnosis?.urgency ?? null;
+  const diagnosis = getSessionDiagnosis(session) as (ConsultationDiagnosis & {
+    analysis_available?: boolean;
+    status?: string;
+  }) | null;
+  if (!diagnosis) return null;
+  if (diagnosis.analysis_available === false) return null;
+  if (diagnosis.status === 'NOT_APPLICABLE' || diagnosis.status === 'MANUAL_REVIEW_REQUIRED') return null;
+  return diagnosis.urgency ?? null;
 }
 
 export function formatRelativeTime(dateIso: string) {
@@ -94,14 +100,39 @@ export function formatRelativeTime(dateIso: string) {
   return `${days} дн назад`;
 }
 
-export function requestNeedsFeedback(request: ServiceRequest, minHours = 0) {
+export function requestNeedsFeedback(request: ServiceRequest, minHours = FEEDBACK_PENDING_HOURS) {
   if (!['IN_PROGRESS', 'SCHEDULED', 'COMPLETED'].includes(request.status)) return false;
   const session = request.consultationSession;
   if (!session || session.feedback?.id) return false;
+  const source = (session.flowState as { source?: string } | null | undefined)?.source;
+  if (source === 'manual_intake' || source === 'contact_form') return false;
   if (minHours > 0) {
     const hours = (Date.now() - new Date(request.createdAt).getTime()) / 3600000;
     if (hours < minHours) return false;
   }
+  return true;
+}
+
+export function attentionScore(item: Pick<AttentionItem, 'kind' | 'urgency' | 'status' | 'historical'>): number {
+  const urgency = String(item.urgency || '').toLowerCase();
+  let score = 0;
+  if (urgency === 'critical') score += 500;
+  else if (urgency === 'high') score += 400;
+  if (item.kind === 'sla') score += 200;
+  if (item.status === 'NEW' && item.kind !== 'contact') score += 80;
+  if (item.kind === 'stale') score += 40;
+  if (item.kind === 'contact') score += 10;
+  if (item.historical && urgency !== 'critical' && urgency !== 'high') score -= 100;
+  return score;
+}
+
+export function matchesOwner(
+  item: Pick<AttentionItem, 'assigneeId'>,
+  filter: 'all' | 'mine' | 'unassigned',
+  managerId?: string,
+) {
+  if (filter === 'mine') return Boolean(managerId) && item.assigneeId === managerId;
+  if (filter === 'unassigned') return !item.assigneeId;
   return true;
 }
 
@@ -130,42 +161,78 @@ export type AttentionItem = {
   bookingId?: string;
   version?: number;
   status?: ServiceRequest['status'];
+  customer?: string;
+  vehicle?: string;
+  assignee?: string;
+  assigneeId?: string;
+  historical?: boolean;
+  contactId?: string;
+  sourceLabel?: string;
+  complaint?: string;
+  waitLabel?: string;
+  timeDetail?: string;
+  marker?: string;
+  createdLabel?: string;
 };
 
 const CLOSED_STATUSES = new Set(['COMPLETED', 'CANCELLED']);
+
+function requestSourceLabel(session?: { flowState?: unknown } | null) {
+  const source = (session?.flowState as { source?: string } | null | undefined)?.source;
+  if (source === 'manual_intake') return 'Приём без ИИ';
+  if (source === 'contact_form') return 'Из обращения с сайта';
+  if (source === 'ai') return 'Консультация ИИ';
+  return undefined;
+}
+
+export function formatElapsed(iso: string, now = Date.now()) {
+  const start = new Date(iso).getTime();
+  if (Number.isNaN(start)) return '';
+  const ms = Math.max(0, now - start);
+  const minutes = Math.floor(ms / 60000);
+  if (minutes < 60) return `${Math.max(1, minutes)} мин`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours} ч`;
+  const days = Math.floor(hours / 24);
+  return `${days} дн.`;
+}
 
 export function buildAttentionItems(
   requests: ServiceRequest[],
   bookings: ServiceBooking[],
   contacts: ContactSubmission[],
   paths: ManagerZonePaths = managerZonePaths(false),
-): AttentionItem[] {
+): { items: AttentionItem[]; total: number } {
   const items: AttentionItem[] = [];
   const now = Date.now();
 
   for (const request of requests) {
     const session = request.consultationSession;
-    const diagnosis = getSessionDiagnosis(session);
-    const urgency = diagnosis?.urgency ?? null;
-    const car =
-      `${request.snapshotMake || ''} ${request.snapshotModel || ''}`.trim() || 'Авто не указано';
+    const urgency = getRequestUrgency(session);
+    const namedCar = `${request.snapshotMake || ''} ${request.snapshotModel || ''}`.trim();
     const client = request.client?.fullName || request.guestName || 'Гость';
     const phone = request.client?.phone || request.guestPhone || undefined;
-    const symptoms = request.snapshotSymptoms?.slice(0, 48) || 'без описания';
+    const symptoms = (request.snapshotSymptoms || '').trim();
     const reasons: { kind: AttentionKind; reason: string; priority: number }[] = [];
 
     if (request.slaBreached && !CLOSED_STATUSES.has(request.status)) {
-      reasons.push({ kind: 'sla', reason: SLA_OVERDUE_LABEL, priority: 95 + urgencyScore(urgency) });
+      const ageHours = (now - new Date(request.createdAt).getTime()) / 3600000;
+      const historical = ageHours > 48;
+      reasons.push({
+        kind: 'sla',
+        reason: 'Ожидает ответа',
+        priority: (historical ? 62 : 95) + urgencyScore(urgency),
+      });
     }
     if (request.status === 'NEW') {
-      reasons.push({ kind: 'request', reason: 'Новое без ответа', priority: 80 + urgencyScore(urgency) });
+      reasons.push({ kind: 'request', reason: 'Ожидает ответа', priority: 80 + urgencyScore(urgency) });
     }
     if (request.status === 'IN_PROGRESS') {
-      const hours = (now - new Date(request.createdAt).getTime()) / 3600000;
-      if (hours > 4) {
+      const hours = (now - new Date(request.updatedAt || request.createdAt).getTime()) / 3600000;
+      if (hours > STALE_HOURS) {
         reasons.push({
           kind: 'stale',
-          reason: `Без движения ${Math.floor(hours)} ч`,
+          reason: 'Нет активности',
           priority: 60 + urgencyScore(urgency),
         });
       }
@@ -181,11 +248,50 @@ export function buildAttentionItems(
     if (!reasons.length) continue;
     reasons.sort((a, b) => b.priority - a.priority);
     const top = reasons[0];
+    if (!top) continue;
+    const ageHours = (now - new Date(request.createdAt).getTime()) / 3600000;
+    const safety = urgency === 'critical' || urgency === 'high';
+    const inactiveAt = request.updatedAt || request.createdAt;
+    const createdAge = formatElapsed(request.createdAt, now);
+    const inactiveAge = formatElapsed(inactiveAt, now);
+    const unanswered =
+      !CLOSED_STATUSES.has(request.status) &&
+      !request.firstResponseAt &&
+      (request.slaBreached || request.status === 'NEW');
+    const inactive = reasons.some((entry) => entry.kind === 'stale');
+    const createdStamp = new Date(request.createdAt).toLocaleString('ru-RU');
+    const inactiveStamp = new Date(inactiveAt).toLocaleString('ru-RU');
+    const waitLabel = unanswered
+      ? `Без ответа ${createdAge}`
+      : inactive
+        ? `Нет активности ${inactiveAge}`
+        : `Создана ${createdAge} назад`;
+    const timeDetail = unanswered
+      ? `Создана ${createdStamp}. Без ответа ${createdAge}.`
+      : inactive
+        ? `Создана ${createdStamp}. Последняя активность ${inactiveStamp}.`
+        : `Создана ${createdStamp}.`;
+    const createdLabel =
+      unanswered && inactive
+        ? `Нет активности ${inactiveAge}`
+        : inactive && createdAge !== inactiveAge
+          ? `Создана ${createdAge} назад`
+          : undefined;
     items.push({
       id: request.id,
-      title: `№${formatRequestNumber(request.id)}, ${car}`,
-      reason: reasons.map((entry) => entry.reason).join(', '),
-      meta: `${client}, ${symptoms}`,
+      title: `№${formatRequestNumber(request.id)}, ${namedCar || 'без авто'}`,
+      customer: client,
+      vehicle: namedCar || symptoms || 'Авто не указано',
+      assignee: request.assignedManager?.fullName || undefined,
+      assigneeId: request.assignedManager?.id,
+      historical: ageHours > 48 && !safety,
+      reason: top.reason,
+      complaint: namedCar ? symptoms : '',
+      waitLabel,
+      timeDetail,
+      createdLabel,
+      marker: top.reason,
+      meta: symptoms,
       to: `${paths.requests}/${request.id}`,
       phone,
       urgency,
@@ -195,6 +301,7 @@ export function buildAttentionItems(
       requestId: request.id,
       version: request.version,
       status: request.status,
+      sourceLabel: requestSourceLabel(session),
     });
   }
 
@@ -214,21 +321,38 @@ export function buildAttentionItems(
     }
   }
 
-  for (const contact of contacts.filter((c) => !c.status || c.status === 'NEW').slice(0, 5)) {
-    const ageMin = (now - new Date(contact.createdAt || now).getTime()) / 60000;
+  for (const contact of contacts.filter((c) => !c.status || c.status === 'NEW')) {
+    const created = contact.createdAt || new Date(now).toISOString();
+    const ageMin = (now - new Date(created).getTime()) / 60000;
+    const message = (contact.message || '').trim();
     items.push({
       id: `contact-${contact.id}`,
-      title: contact.fullName,
-      reason: 'Пишет с сайта',
-      meta: contact.message?.slice(0, 60) || contact.phone,
+      title: message || contact.fullName,
+      reason: 'Обращение с сайта',
+      vehicle: message || contact.fullName,
+      customer: contact.fullName,
+      assignee: contact.assignedManager?.fullName || undefined,
+      assigneeId: contact.assignedManager?.id,
+      status: contact.status === 'IN_PROGRESS' ? 'IN_PROGRESS' : 'NEW',
+      sourceLabel: 'Форма сайта',
+      complaint: '',
+      waitLabel: `Поступило ${formatElapsed(created, now)} назад`,
+      timeDetail: `Поступило ${new Date(created).toLocaleString('ru-RU')}.`,
+      marker: 'Обращение с сайта',
+      historical: false,
+      meta: message || contact.phone,
       to: paths.contacts,
       phone: contact.phone,
-      priority: 55 - Math.min(ageMin, 30),
+      priority: 70 - Math.min(ageMin, 30),
       kind: 'contact',
+      contactId: contact.id,
     });
   }
 
-  return items.sort((a, b) => b.priority - a.priority).slice(0, 12);
+  const itemsSorted = items.sort(
+    (a, b) => attentionScore(b) - attentionScore(a) || b.priority - a.priority || a.id.localeCompare(b.id),
+  );
+  return { items: itemsSorted, total: itemsSorted.length };
 }
 
 export function buildDiagnosisRecommendations(request: ServiceRequestDetail) {

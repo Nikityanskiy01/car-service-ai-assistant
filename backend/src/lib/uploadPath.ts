@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { AppError } from './errors.js';
 
-export function resolveUploadPath(root, storageKey) {
+export function resolveUploadPath(root: any, storageKey: any) {
   const base = path.resolve(root);
   const full = path.resolve(base, String(storageKey || ''));
   const prefix = base.endsWith(path.sep) ? base : `${base}${path.sep}`;

@@ -2,12 +2,12 @@ import { Telegraf } from 'telegraf';
 import { getEnv } from '../../config/env.js';
 import prisma from '../../lib/prisma.js';
 import { logger } from '../../lib/logger.js';
-import { SLA_MINUTES, formatWaitSinceCreated } from '../../lib/requestSla.js';
+import { formatWaitSinceCreated, getSlaMinutes } from '../../lib/requestSla.js';
 
 /**
  * @param sr
  */
-export async function notifyNewServiceRequest(sr) {
+export async function notifyNewServiceRequest(sr: any) {
   const name = sr.client?.fullName || sr.guestName || '—';
   const phone = sr.client?.phone || sr.guestPhone || '—';
   const payload = {
@@ -83,7 +83,7 @@ export async function notifyNewServiceRequest(sr) {
 /**
  * @param sr
  */
-export async function notifySlaBreached(sr) {
+export async function notifySlaBreached(sr: any) {
   const name = sr.client?.fullName || sr.guestName || '—';
   const phone = sr.client?.phone || sr.guestPhone || '—';
   const minutes = Math.max(1, Math.floor((Date.now() - new Date(sr.createdAt).getTime()) / 60000));
@@ -129,7 +129,7 @@ export async function notifySlaBreached(sr) {
 
   const bot = new Telegraf(env.TELEGRAM_BOT_TOKEN);
   const text = [
-    `⚠️ Без ответа больше ${SLA_MINUTES} мин`,
+    `⚠️ Без ответа больше ${await getSlaMinutes()} мин`,
     `Заявка: ${sr.id.slice(0, 8)}`,
     `Клиент: ${name}`,
     `Тел.: ${phone}`,

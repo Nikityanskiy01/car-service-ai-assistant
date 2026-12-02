@@ -13,8 +13,10 @@
 | `backend` | Express, Prisma migrate при старте; без фоновых jobs | `127.0.0.1:3000` |
 | `worker` | BullMQ-диагноз, outbox, SLA, reminders | нет HTTP |
 | `db` | PostgreSQL 16 + pgvector (образ `docker/postgres`) | только внутренняя сеть |
+| `pgbouncer` | Пул соединений, transaction mode | только внутренняя сеть `:6432` |
 | `redis` | BullMQ | только внутренняя сеть |
 | `mailpit` | Перехват SMTP на демо | `127.0.0.1:1025` / UI `:8025` |
+| `otel-collector` | OTLP HTTP 4318 | `127.0.0.1:4318` |
 
 Ollama в Compose **нет**. LLM — облачный OpenAI-compatible endpoint в `backend/.env`.
 
@@ -108,7 +110,7 @@ sudo cp deploy/ops/logrotate-car-service /etc/logrotate.d/car-service
 ## Чеклист после выката
 
 - HTTPS (или HTTP за edge) открывает SPA, `/api/health` отвечает `ok`.
-- `docker compose --env-file .env.proxmox ps` — healthy у frontend/backend/worker/db/redis.
+- `docker compose --env-file .env.proxmox ps` — healthy у frontend/backend/worker/db/pgbouncer/redis.
 - `STAFF_2FA_REQUIRED=true` — менеджер и админ без TOTP не получают кабинет, только настройку 2FA.
 - Логин seed/prod-пользователем, консультация, заявка.
 - После `sudo reboot` стек поднимается (`restart: unless-stopped`).

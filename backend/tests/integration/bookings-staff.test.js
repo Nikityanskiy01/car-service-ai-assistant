@@ -131,4 +131,29 @@ describe('staff bookings API', () => {
       });
     expect(res.status).toBe(400);
   });
+
+  it('rejects a slot when all service bays are taken', async () => {
+    const { email } = await registerClient({ email: 'cl-slot-full@t.test' });
+    const { requestId } = await createClientRequest(email);
+    const mt = await seedManager();
+    const preferredAt = new Date('2026-09-20T12:00:00.000Z').toISOString();
+
+    const first = await request(app)
+      .post('/api/bookings')
+      .set('Authorization', `Bearer ${mt}`)
+      .send({ preferredAt, serviceRequestId: requestId });
+    const second = await request(app)
+      .post('/api/bookings')
+      .set('Authorization', `Bearer ${mt}`)
+      .send({ preferredAt, serviceRequestId: requestId });
+    const third = await request(app)
+      .post('/api/bookings')
+      .set('Authorization', `Bearer ${mt}`)
+      .send({ preferredAt, serviceRequestId: requestId });
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    expect(third.status).toBe(409);
+    expect(third.body.code).toBe('SLOT_FULL');
+  });
 });

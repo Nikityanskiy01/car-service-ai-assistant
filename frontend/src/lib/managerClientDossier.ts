@@ -54,6 +54,7 @@ export type ClientDossierView = {
   contacts: GuestDossier['contacts'];
   serviceRecords: DossierServiceRecord[];
   metrics?: DossierMetrics;
+  matchedClient?: GuestDossier['matchedClient'];
 };
 
 export function preferredContactLabel(value?: string | null) {
@@ -140,7 +141,9 @@ export function vehicleLine(vehicle: ManagerClientVehicle | DossierVehicle) {
 export function rosterVehicleSummary(client: ManagerClientRow) {
   const vehicles = client.vehicles || [];
   if (!vehicles.length) return null;
-  const first = vehicleLine(vehicles[0]);
+  const firstVehicle = vehicles[0];
+  if (!firstVehicle) return null;
+  const first = vehicleLine(firstVehicle);
   if (!first) return null;
   if (vehicles.length === 1) return first;
   return `${first} +${vehicles.length - 1}`;
@@ -149,8 +152,11 @@ export function rosterVehicleSummary(client: ManagerClientRow) {
 export function clientInitials(name: string) {
   const parts = name.replace(/^Гость\s+/i, '').trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';
-  const first = parts[0][0] || '';
-  const second = parts.length > 1 ? parts[parts.length - 1][0] || '' : parts[0][1] || '';
+  const firstPart = parts[0];
+  if (!firstPart) return '?';
+  const lastPart = parts[parts.length - 1];
+  const first = firstPart.charAt(0) || '';
+  const second = parts.length > 1 ? lastPart?.charAt(0) || '' : firstPart.charAt(1) || '';
   return `${first}${second}`.toUpperCase();
 }
 
@@ -184,6 +190,7 @@ export function buildClientDossierView(
     contacts: guestDossier?.contacts || [],
     serviceRecords: dossier?.serviceRecords || guestDossier?.serviceRecords || [],
     metrics: dossier?.metrics || guestDossier?.metrics,
+    matchedClient: guestDossier?.matchedClient || null,
   };
 }
 

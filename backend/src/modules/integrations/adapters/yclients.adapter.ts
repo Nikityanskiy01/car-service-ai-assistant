@@ -63,7 +63,7 @@ export class YClientsAdapter {
     return {
       externalEntityType: 'record',
       externalEntityId: id,
-      externalUrl: null,
+      externalUrl: (null as any),
     };
   }
 

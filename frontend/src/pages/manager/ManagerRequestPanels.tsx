@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ConsultationPhotoGallery } from '../../components/consultation/ConsultationPhotoGallery';
 import { ConsultationStagesTimeline } from '../../components/consultation/ConsultationStagesTimeline';
 import { AssistantMessage } from '../../components/consultation/AssistantMessage';
@@ -47,15 +48,18 @@ export function ManagerRequestPanels({ d }: { d: LoadedManagerRequest }) {
   return (
     <>
       {d.tab === 'summary' && (
-        <RequestSummaryPanel
-          request={request}
-          integrations={d.integrations}
-          calendarPath={d.paths.calendar}
-          phone={d.phone}
-          onBook={() => d.openBooking()}
-          onOpenMessages={() => d.setTab('messages')}
-          onOpenConsultation={() => d.setTab('consultation')}
-        />
+        <>
+          <RequestStaffOps d={d} />
+          <RequestSummaryPanel
+            request={request}
+            integrations={d.integrations}
+            calendarPath={d.paths.calendar}
+            phone={d.phone}
+            onBook={() => d.openBooking()}
+            onOpenMessages={() => d.setTab('messages')}
+            onOpenConsultation={() => d.setTab('consultation')}
+          />
+        </>
       )}
 
       {d.tab === 'consultation' &&
@@ -191,5 +195,54 @@ export function ManagerRequestPanels({ d }: { d: LoadedManagerRequest }) {
 
       {d.tab === 'history' && <ManagerRequestHistoryTab d={d} />}
     </>
+  );
+}
+
+const CALL_LABELS = {
+  DID_NOT_REACH: 'Не дозвон',
+  AGREED: 'Договорились',
+  RESCHEDULE: 'Перенос',
+} as const;
+
+function RequestStaffOps({ d }: { d: LoadedManagerRequest }) {
+  const [note, setNote] = useState(d.request.staffNote || '');
+  const log = d.request.callLog || [];
+  return (
+    <section className="request-staff-ops" aria-label="Заметка и звонок">
+      <div className="request-staff-calls">
+        <p>Исход звонка</p>
+        <div className="row gap-sm">
+          {(Object.keys(CALL_LABELS) as Array<keyof typeof CALL_LABELS>).map((outcome) => (
+            <Button key={outcome} type="button" variant="outline" size="sm" onClick={() => void d.logCall(outcome)}>
+              {CALL_LABELS[outcome]}
+            </Button>
+          ))}
+        </div>
+        {log.length ? (
+          <ul className="muted">
+            {log.slice(-3).map((entry, index) => (
+              <li key={`${entry.at}-${index}`}>
+                {CALL_LABELS[entry.outcome as keyof typeof CALL_LABELS] || entry.outcome} ·{' '}
+                {new Date(entry.at).toLocaleString('ru-RU')}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      <label>
+        Внутренняя заметка
+        <textarea
+          className="textarea"
+          rows={3}
+          maxLength={4000}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          onBlur={() => {
+            if (note !== (d.request.staffNote || '')) void d.saveStaffNote(note);
+          }}
+          placeholder="Видно только сотрудникам"
+        />
+      </label>
+    </section>
   );
 }

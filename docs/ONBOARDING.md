@@ -35,7 +35,7 @@ sudo docker compose --env-file .env.proxmox ps
 | API напрямую | http://127.0.0.1:3000/api/health |
 | Mailpit (письма, только demo/dev) | http://127.0.0.1:8025 |
 
-Контейнеры: `frontend`, `backend`, `db`, `redis`, `mailpit`. PostgreSQL и Redis **не** публикуются на хост — к ним ходит только backend внутри сети Compose.
+Контейнеры: `frontend`, `backend`, `worker`, `db`, `pgbouncer`, `redis`, `mailpit`, `otel-collector`. PostgreSQL и Redis **не** публикуются на хост — к ним ходит backend через PgBouncer внутри сети Compose.
 
 Пользователей после первого подъёма:
 
@@ -59,8 +59,8 @@ Email по умолчанию: `client@example.local`, `manager@example.local`, 
 Нужен, когда правите UI и хотите HMR. API берётся из Docker-backend на `:3000`.
 
 ```bash
-npm --prefix frontend install
-npm --prefix frontend run dev
+npm ci
+npm run dev:frontend
 ```
 
 Открыть: http://127.0.0.1:5173  
@@ -70,15 +70,15 @@ npm --prefix frontend run dev
 
 ## 3. Локальный backend без Docker (редко)
 
-Compose **не** пробрасывает Postgres на `localhost:5433`. Локальный `npm --prefix backend run dev` заработает, только если вы сами поднимите PostgreSQL и пропишете `DATABASE_URL` в `backend/.env`.
+Compose **не** пробрасывает Postgres на `localhost:5433`. Локальный `npm run dev:backend` заработает, только если вы сами поднимите PostgreSQL и пропишете `DATABASE_URL` / `DIRECT_URL` в `backend/.env`.
 
 Для обычной разработки это не нужно: правьте код и пересобирайте контейнеры (см. ниже).
 
 ```bash
 cp backend/.env.example backend/.env
-npm --prefix backend install
-npm --prefix backend run db:setup   # migrate + seed, нужен доступный Postgres
-npm --prefix backend run dev
+npm ci
+npm run db:setup -w car-service-ai-assistant-api   # migrate + seed, нужен доступный Postgres
+npm run dev:backend
 ```
 
 Если Vite должен ходить в этот процесс, а не в Docker:
@@ -174,7 +174,7 @@ LLM_DIAGNOSIS_MODEL=qwen2.5:7b
 
 Из контейнера backend `127.0.0.1` — это сам контейнер. Для Ollama на хосте используйте IP шлюза Docker или публикуйте Ollama так, чтобы контейнер до него достучался. Проверка: `npm --prefix backend run llm:check` или `GET /api/admin/llm-status` под админом.
 
-При сбое модели консультация **не падает**: rule-based fallback (гибрид правил + LLM).
+При сбое модели консультация **не падает**: rule-based fallback (гибрид правил + LLM). Как устроен пайплайн — [ai-consultation-flow.md](./ai-consultation-flow.md).
 
 ---
 

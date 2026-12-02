@@ -52,7 +52,7 @@ export function validateAttachmentInput({ fileName, mimeType, contentBase64 }: a
   };
 }
 
-export async function saveAttachmentFile(buffer, attachmentId) {
+export async function saveAttachmentFile(buffer: Buffer, attachmentId: any) {
   const dir = path.join(UPLOAD_ROOT, attachmentId.slice(0, 2));
   await fs.mkdir(dir, { recursive: true });
   const storageKey = path.join(attachmentId.slice(0, 2), attachmentId);
@@ -61,12 +61,12 @@ export async function saveAttachmentFile(buffer, attachmentId) {
   return storageKey;
 }
 
-export async function readAttachmentFile(storageKey) {
+export async function readAttachmentFile(storageKey: any) {
   const fullPath = resolveUploadPath(UPLOAD_ROOT, storageKey);
   return fs.readFile(fullPath);
 }
 
-export function serializeAttachment(row, requestId) {
+export function serializeAttachment(row: any, requestId: any) {
   return {
     id: row.id,
     fileName: row.originalName,

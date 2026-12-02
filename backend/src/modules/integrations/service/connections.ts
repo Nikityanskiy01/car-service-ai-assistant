@@ -12,7 +12,7 @@ export async function listConnections() {
   return rows.map((x) => mapConnection(x, x.credentials));
 }
 
-export async function createConnection(payload) {
+export async function createConnection(payload: any) {
   const provider = String(payload?.provider || '').toUpperCase();
   const adapter = getAdapter(provider);
   if (!adapter) {
@@ -53,12 +53,14 @@ export async function createConnection(payload) {
       },
     });
     if (payload?.credentials && typeof payload.credentials === 'object') {
-      const entries = Object.entries(payload.credentials)
-        .map(([key, value]) => [String(key), value == null ? '' : String(value)])
-        .filter(([, value]) => value.trim().length > 0);
+      const entries = Object.entries(payload.credentials).flatMap(([rawKey, rawValue]) => {
+        const value = rawValue == null ? '' : String(rawValue);
+        if (!value.trim()) return [];
+        return [{ key: String(rawKey), value }];
+      });
       if (entries.length) {
         await tx.integrationCredential.createMany({
-          data: entries.map(([key, value]) => ({
+          data: entries.map(({ key, value }) => ({
             connectionId: created.id,
             key,
             encryptedValue: encryptSecret(value),
@@ -71,7 +73,7 @@ export async function createConnection(payload) {
   });
 }
 
-export async function patchConnection(connectionId, payload) {
+export async function patchConnection(connectionId: any, payload: any) {
   const current = await getConnectionOrThrow(connectionId);
   const data: any = {};
   if (payload?.name !== undefined) data.name = String(payload.name || '').trim() || current.name;
@@ -83,10 +85,12 @@ export async function patchConnection(connectionId, payload) {
       await tx.integrationConnection.update({ where: { id: connectionId }, data });
     }
     if (payload?.credentials && typeof payload.credentials === 'object') {
-      const entries = Object.entries(payload.credentials)
-        .map(([key, value]) => [String(key), value == null ? '' : String(value)])
-        .filter(([, value]) => value.trim().length > 0);
-      for (const [key, value] of entries) {
+      const entries = Object.entries(payload.credentials).flatMap(([rawKey, rawValue]) => {
+        const value = rawValue == null ? '' : String(rawValue);
+        if (!value.trim()) return [];
+        return [{ key: String(rawKey), value }];
+      });
+      for (const { key, value } of entries) {
         await tx.integrationCredential.upsert({
           where: { connectionId_key: { connectionId, key } },
           create: {
@@ -116,12 +120,12 @@ export async function patchConnection(connectionId, payload) {
   return getConnectionOrThrow(connectionId);
 }
 
-export async function deleteConnection(connectionId) {
+export async function deleteConnection(connectionId: any) {
   await getConnectionOrThrow(connectionId);
   await prisma.integrationConnection.delete({ where: { id: connectionId } });
 }
 
-export async function setConnectionEnabled(connectionId, enabled) {
+export async function setConnectionEnabled(connectionId: any, enabled: boolean) {
   await getConnectionOrThrow(connectionId);
   const row = await prisma.integrationConnection.update({
     where: { id: connectionId },
@@ -131,12 +135,12 @@ export async function setConnectionEnabled(connectionId, enabled) {
   return mapConnection(row, row.credentials);
 }
 
-export async function getCapabilities(connectionId) {
+export async function getCapabilities(connectionId: any) {
   const row = await getConnectionOrThrow(connectionId);
   return row.capabilitiesJson || null;
 }
 
-export async function testConnection(connectionId) {
+export async function testConnection(connectionId: any) {
   const row = await getConnectionOrThrow(connectionId);
   const adapter = getAdapter(row.provider);
   if (!adapter) throw new AppError(400, 'Тест подключения для провайдера пока недоступен', 'UNSUPPORTED_PROVIDER');

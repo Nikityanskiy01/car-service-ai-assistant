@@ -15,7 +15,7 @@ import { invalidateAuthUserCache } from '../../middleware/authJwt.js';
 import { isValidPhoneDigits, normalizePhone } from '../contact/contact.service.js';
 import { assertSensitiveAction } from './security.service.js';
 
-export async function startPhoneVerification(userId) {
+export async function startPhoneVerification(userId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user || user.blocked) throw new AppError(404, 'Запрошенные данные не найдены.', 'NOT_FOUND');
   if (!user.emailVerifiedAt) {
@@ -71,7 +71,7 @@ export async function startPhoneVerification(userId) {
   };
 }
 
-export async function confirmPhoneVerification(userId, { code }: any) {
+export async function confirmPhoneVerification(userId: string, { code }: any) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user || user.blocked) throw new AppError(404, 'Запрошенные данные не найдены.', 'NOT_FOUND');
 
@@ -111,7 +111,7 @@ export async function confirmPhoneVerification(userId, { code }: any) {
   return { ok: true, phoneVerified: true };
 }
 
-export async function startTelegramLink(userId) {
+export async function startTelegramLink(userId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user || user.blocked) throw new AppError(404, 'Запрошенные данные не найдены.', 'NOT_FOUND');
   if (!user.phoneVerifiedAt) {
@@ -193,7 +193,7 @@ export async function completeTelegramLinkFromBot({ code, chatId, username }: an
   return { ok: true };
 }
 
-export async function unlinkTelegram(userId, verification) {
+export async function unlinkTelegram(userId: string, verification: any) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user || user.blocked) throw new AppError(404, 'Запрошенные данные не найдены.', 'NOT_FOUND');
   await assertSensitiveAction(user, verification);
@@ -213,7 +213,7 @@ export async function unlinkTelegram(userId, verification) {
   return { ok: true };
 }
 
-export async function updateLoginMethods(userId, patch) {
+export async function updateLoginMethods(userId: string, patch: any) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user || user.blocked) throw new AppError(404, 'Запрошенные данные не найдены.', 'NOT_FOUND');
 
@@ -247,7 +247,7 @@ export async function updateLoginMethods(userId, patch) {
   return { ok: true };
 }
 
-function maskPhoneLocal(digits) {
+function maskPhoneLocal(digits: any) {
   const d = String(digits || '');
   if (d.length === 11 && d.startsWith('7')) {
     return `+7 (•••) ••-••-${d.slice(-2)}`;

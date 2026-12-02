@@ -7,26 +7,26 @@ import { detectConsultationIntent } from '../consultationIntent.service.js';
 /** @typedef SymptomCategory */
 
 export const EMPTY_CONSULTATION_STATE = {
-  car_make: null,
-  car_model: null,
-  year: null,
-  mileage: null,
-  symptoms: null,
-  conditions: null,
-  urgency_signs: null,
-  obd_codes: null,
-  category: null,
+  car_make: (null as any),
+  car_model: (null as any),
+  year: (null as any),
+  mileage: (null as any),
+  symptoms: (null as any),
+  conditions: (null as any),
+  urgency_signs: (null as any),
+  obd_codes: (null as any),
+  category: (null as any),
   /** @type */
-  intent: null,
+  intent: (null as any),
   /** @type */
-  service_type: null,
+  service_type: (null as any),
 };
 
 /**
  * @param currentData
  * @param newData
  */
-export function mergeExtractedData(currentData, newData) {
+export function mergeExtractedData(currentData: any, newData: any) {
   const out = { ...EMPTY_CONSULTATION_STATE, ...currentData };
   for (const key of Object.keys(EMPTY_CONSULTATION_STATE)) {
     if (key === 'category') continue;
@@ -42,7 +42,7 @@ export function mergeExtractedData(currentData, newData) {
  * @param field
  * @param value
  */
-export function isFieldFilled(field, value) {
+export function isFieldFilled(field: any, value: any) {
   if (value === undefined || value === null) return false;
   if (field === 'year' || field === 'mileage') {
     const n = Number(value);
@@ -51,7 +51,7 @@ export function isFieldFilled(field, value) {
   return String(value).trim().length > 0;
 }
 
-export function isCriticalSafetySymptom(symptoms) {
+export function isCriticalSafetySymptom(symptoms: any) {
   const text = String(symptoms || '').toLowerCase();
   return (
     (text.includes('педаль тормоза') && (text.includes('провал') || text.includes('тормозит хуже'))) ||
@@ -66,7 +66,7 @@ export function isCriticalSafetySymptom(symptoms) {
 /**
  * @param text
  */
-export function normalizeConditions(text) {
+export function normalizeConditions(text: any) {
   const src = String(text || '').trim();
   if (!src) return src;
   const low = src.toLowerCase();
@@ -100,7 +100,7 @@ export function normalizeConditions(text) {
 /**
  * @param text
  */
-export function normalizeSymptoms(text) {
+export function normalizeSymptoms(text: any) {
   let s = String(text || '').trim();
   if (!s) return s;
   s = s.replace(/не\s+заводит(?:ся)?/gi, 'не запускается');
@@ -117,7 +117,7 @@ export function normalizeSymptoms(text) {
  * @param symptoms
  * @returns
  */
-export function detectSymptomCategory(symptoms) {
+export function detectSymptomCategory(symptoms: any) {
   const text = String(symptoms || '').toLowerCase();
   if (!text.trim()) return 'unknown';
   let best = { category: /** @type */ ('unknown'), score: 0 };
@@ -141,7 +141,7 @@ export function detectSymptomCategory(symptoms) {
  * Пробег — желательное поле, но не всегда блокирует анализ.
  * @param data
  */
-export function getMissingFields(data) {
+export function getMissingFields(data: any) {
   const base = ['car_make', 'car_model', 'symptoms'];
   const missing = base.filter((k) => !isFieldFilled(k, data[k]));
   if (missing.length) return missing;

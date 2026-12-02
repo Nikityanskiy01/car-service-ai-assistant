@@ -17,8 +17,9 @@ export type FollowUpMessage = {
   deliveryStatus?: 'sent' | 'read' | null;
 };
 
-export function listRequestMessages(requestId: string) {
-  return api<FollowUpMessage[]>(`/service-requests/${requestId}/messages`);
+export function listRequestMessages(requestId: string, opts?: { markRead?: boolean }) {
+  const qs = opts?.markRead ? '?markRead=1' : '';
+  return api<FollowUpMessage[]>(`/service-requests/${requestId}/messages${qs}`);
 }
 
 export function sendRequestMessage(
@@ -32,7 +33,7 @@ export function sendRequestMessage(
 }
 
 export type ConsultationFeedbackInput = {
-  verdict: 'CORRECT' | 'PARTIAL' | 'INCORRECT';
+  verdict?: 'CORRECT' | 'PARTIAL' | 'INCORRECT';
   actualCause?: string;
   worksDone?: string;
   repairAmountMinor?: number | null;
@@ -45,7 +46,7 @@ export type ConsultationFeedbackInput = {
 export type ConsultationFeedbackRecord = {
   id: string;
   sessionId?: string;
-  verdict: 'CORRECT' | 'PARTIAL' | 'INCORRECT';
+  verdict?: 'CORRECT' | 'PARTIAL' | 'INCORRECT';
   actualCause?: string | null;
   worksDone?: string | null;
   repairAmountMinor?: number | null;

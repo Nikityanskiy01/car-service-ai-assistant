@@ -18,7 +18,7 @@ import { preExtractFromRules } from './rules.js';
  * @param message
  * @param currentState
  */
-export async function extractConsultationData(message, currentState: any = {}) {
+export async function extractConsultationData(message: any, currentState: any = {}) {
   const msg = String(message || '').trim();
   const base = mergeExtractedData(EMPTY_CONSULTATION_STATE, currentState);
   const pre = preExtractFromRules(msg, base);

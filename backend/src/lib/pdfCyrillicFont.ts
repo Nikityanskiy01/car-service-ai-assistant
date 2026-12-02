@@ -22,7 +22,7 @@ export function resolvePdfBodyFontPath() {
 
   for (const p of candidates) {
     try {
-      if (fs.existsSync(p)) return p;
+      if (p && fs.existsSync(p)) return p;
     } catch {
       /* ignore */
     }

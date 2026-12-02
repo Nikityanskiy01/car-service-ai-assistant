@@ -15,10 +15,28 @@ import { useBookingPage } from '../../features/booking/useBookingPage';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { formatBookingRequestSummary } from '../../lib/bookingDisplay';
 import { formatVehicleTitle } from '../../api/vehicles';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { isPublicFlagOn, usePublicFeatureFlags } from '../../hooks/usePublicFeatureFlags';
 
 export function BookingPage() {
-  const productConfig = useProductConfig();
   usePageMeta({ title: 'Записаться в сервис', description: 'Онлайн-запись на ремонт и ТО.' });
+  const flags = usePublicFeatureFlags();
+  const disabled = !flags.loading && !isPublicFlagOn(flags.data?.flags, 'booking_public');
+  if (disabled) {
+    return (
+      <div className="fm-page">
+        <EmptyState
+          title="Онлайн-запись временно недоступна"
+          description="Форма записи сейчас выключена. Позвоните в сервис, чтобы согласовать визит."
+        />
+      </div>
+    );
+  }
+  return <BookingPageReady />;
+}
+
+function BookingPageReady() {
+  const productConfig = useProductConfig();
   const page = useBookingPage();
 
   let stepContent = null;
@@ -122,8 +140,8 @@ export function BookingPage() {
               <p className="booking-step-eyebrow">
                 Шаг {page.step} из {BOOKING_STEPS.length}
               </p>
-              <h2 id="booking-step-title">{page.currentStep.title}</h2>
-              <p className="booking-step-lead">{page.currentStep.description}</p>
+              <h2 id="booking-step-title">{page.currentStep?.title}</h2>
+              <p className="booking-step-lead">{page.currentStep?.description}</p>
             </header>
 
             <form className="fm-form booking-form stack" onSubmit={page.onSubmit} noValidate>

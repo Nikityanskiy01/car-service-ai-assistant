@@ -29,7 +29,7 @@ export const CATEGORY_TITLES = {
  * @param text
  * @returns
  */
-export function inferCategoryFromText(text) {
+export function inferCategoryFromText(text: any) {
   const low = String(text || '').toLowerCase();
   if (!low.trim()) return 'other';
   if (low.includes('масл')) return 'oil_change';
@@ -45,7 +45,7 @@ export function inferCategoryFromText(text) {
  * @param [months]
  * @returns
  */
-export function addMonths(performedAt, months = OIL_CHANGE.months) {
+export function addMonths(performedAt: any, months = OIL_CHANGE.months) {
   const d = new Date(performedAt);
   const result = new Date(d);
   result.setMonth(result.getMonth() + months);
@@ -55,7 +55,7 @@ export function addMonths(performedAt, months = OIL_CHANGE.months) {
 /**
  * @param input
  */
-export function computeOilChangeDue(input) {
+export function computeOilChangeDue(input: any) {
   const now = input.now ? new Date(input.now) : new Date();
   const performedAt = new Date(input.performedAt);
   const nextDueAt = addMonths(performedAt, OIL_CHANGE.months);
@@ -102,8 +102,8 @@ export function computeOilChangeDue(input) {
  * @param records
  * @param [opts]
  */
-export function buildOilMaintenancePlan(records, opts: any = {}) {
-  const oilRecords = (records || []).filter((r) => {
+export function buildOilMaintenancePlan(records: any, opts: any = {}) {
+  const oilRecords = (records || []).filter((r: any) => {
     if (r.category === 'oil_change') return true;
     const blob = `${r.title || ''} ${r.worksDone || ''}`.toLowerCase();
     return blob.includes('масл');
@@ -116,8 +116,8 @@ export function buildOilMaintenancePlan(records, opts: any = {}) {
       intervalMonths: OIL_CHANGE.months,
       status: 'unknown',
       message: 'Нет записей о замене масла',
-      lastRecord: null,
-      plan: null,
+      lastRecord: (null as any),
+      plan: (null as any),
     };
   }
 

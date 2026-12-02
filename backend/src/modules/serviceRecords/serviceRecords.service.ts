@@ -12,7 +12,7 @@ import {
   buildServiceRecordPdfBuffer,
 } from '../../lib/pdf/serviceRecordPdf.js';
 
-function serializeRecord(row) {
+function serializeRecord(row: any) {
   return {
     id: row.id,
     vehicleId: row.vehicleId,
@@ -33,7 +33,7 @@ function serializeRecord(row) {
   };
 }
 
-async function getOwnedVehicle(vehicleId, clientId) {
+async function getOwnedVehicle(vehicleId: any, clientId: any) {
   const vehicle = await prisma.clientVehicle.findFirst({
     where: { id: vehicleId, clientId },
   });
@@ -41,7 +41,7 @@ async function getOwnedVehicle(vehicleId, clientId) {
   return vehicle;
 }
 
-async function bumpVehicleMileage(vehicleId, mileageKm) {
+async function bumpVehicleMileage(vehicleId: any, mileageKm: any) {
   if (mileageKm == null || !Number.isFinite(Number(mileageKm))) return;
   const km = Math.round(Number(mileageKm));
   if (km < 0) return;
@@ -57,13 +57,13 @@ async function bumpVehicleMileage(vehicleId, mileageKm) {
   });
 }
 
-function normalizeCategory(category, title, worksDone) {
+function normalizeCategory(category: any, title: any, worksDone: any) {
   const raw = String(category || '').trim();
   if (SERVICE_RECORD_CATEGORIES.includes(raw)) return raw;
   return inferCategoryFromText(`${title || ''} ${worksDone || ''}`);
 }
 
-function normalizeCreateInput(data) {
+function normalizeCreateInput(data: any) {
   const title = String(data.title || '').trim();
   const worksDone = String(data.worksDone || '').trim();
   if (!title && !worksDone) {
@@ -75,7 +75,7 @@ function normalizeCreateInput(data) {
     throw new AppError(400, 'Некорректная дата работ', 'VALIDATION_ERROR');
   }
 
-  let mileageKm = null;
+  let mileageKm: any = null;
   if (data.mileageKm != null && data.mileageKm !== '') {
     const parsed = Number(data.mileageKm);
     if (!Number.isFinite(parsed) || parsed < 0 || parsed > 2_000_000) {
@@ -84,7 +84,7 @@ function normalizeCreateInput(data) {
     mileageKm = Math.round(parsed);
   }
 
-  let amountMinor = null;
+  let amountMinor: any = null;
   if (data.amountMinor != null && data.amountMinor !== '') {
     const parsed = Number(data.amountMinor);
     if (!Number.isFinite(parsed) || parsed < 0) {
@@ -94,7 +94,7 @@ function normalizeCreateInput(data) {
   }
 
   const category = normalizeCategory(data.category, title, worksDone);
-  const resolvedTitle = title || CATEGORY_TITLES[category] || 'Выполненные работы';
+  const resolvedTitle = title || (CATEGORY_TITLES as any)[category] || 'Выполненные работы';
 
   return {
     title: resolvedTitle.slice(0, 200),
@@ -107,7 +107,7 @@ function normalizeCreateInput(data) {
   };
 }
 
-export async function listServiceRecords(clientId, vehicleId) {
+export async function listServiceRecords(clientId: any, vehicleId: any) {
   await getOwnedVehicle(vehicleId, clientId);
   const rows = await prisma.vehicleServiceRecord.findMany({
     where: { vehicleId, clientId },
@@ -116,7 +116,7 @@ export async function listServiceRecords(clientId, vehicleId) {
   return rows.map(serializeRecord);
 }
 
-export async function createServiceRecord(clientId, vehicleId, data, { createdById, source = 'client_manual' }: any = {}) {
+export async function createServiceRecord(clientId: any, vehicleId: any, data: any, { createdById, source = 'client_manual' }: any = {}) {
   await getOwnedVehicle(vehicleId, clientId);
   const input = normalizeCreateInput(data);
 
@@ -140,7 +140,7 @@ export async function createServiceRecord(clientId, vehicleId, data, { createdBy
   return serializeRecord(row);
 }
 
-export async function updateServiceRecord(clientId, recordId, data) {
+export async function updateServiceRecord(clientId: any, recordId: any, data: any) {
   const existing = await prisma.vehicleServiceRecord.findFirst({
     where: { id: recordId, clientId },
   });
@@ -177,7 +177,7 @@ export async function updateServiceRecord(clientId, recordId, data) {
   return serializeRecord(row);
 }
 
-export async function deleteServiceRecord(clientId, recordId) {
+export async function deleteServiceRecord(clientId: any, recordId: any) {
   const existing = await prisma.vehicleServiceRecord.findFirst({
     where: { id: recordId, clientId },
   });
@@ -188,7 +188,7 @@ export async function deleteServiceRecord(clientId, recordId) {
   await prisma.vehicleServiceRecord.delete({ where: { id: recordId } });
 }
 
-export async function getMaintenancePlan(clientId, vehicleId) {
+export async function getMaintenancePlan(clientId: any, vehicleId: any) {
   const vehicle = await getOwnedVehicle(vehicleId, clientId);
   const records = await prisma.vehicleServiceRecord.findMany({
     where: { vehicleId, clientId },
@@ -214,7 +214,7 @@ export async function getMaintenancePlan(clientId, vehicleId) {
   };
 }
 
-export async function getMaintenancePlanSummaryForClient(clientId) {
+export async function getMaintenancePlanSummaryForClient(clientId: any) {
   const vehicles = await prisma.clientVehicle.findMany({
     where: { clientId },
     orderBy: [{ updatedAt: 'desc' }],
@@ -249,7 +249,7 @@ export async function getMaintenancePlanSummaryForClient(clientId) {
   return results;
 }
 
-async function loadRecordForClient(clientId, recordId) {
+async function loadRecordForClient(clientId: any, recordId: any) {
   const row = await prisma.vehicleServiceRecord.findFirst({
     where: { id: recordId, clientId },
     include: { vehicle: true },
@@ -258,17 +258,17 @@ async function loadRecordForClient(clientId, recordId) {
   return row;
 }
 
-export async function exportRecordPdf(clientId, recordId) {
+export async function exportRecordPdf(clientId: any, recordId: any) {
   const row = await loadRecordForClient(clientId, recordId);
   return buildServiceRecordPdfBuffer({ record: row, vehicle: row.vehicle });
 }
 
-export async function exportRecordJpeg(clientId, recordId) {
+export async function exportRecordJpeg(clientId: any, recordId: any) {
   const row = await loadRecordForClient(clientId, recordId);
   return buildServiceRecordJpegBuffer({ record: row, vehicle: row.vehicle });
 }
 
-export async function exportHistoryPdf(clientId, vehicleId) {
+export async function exportHistoryPdf(clientId: any, vehicleId: any) {
   const vehicle = await getOwnedVehicle(vehicleId, clientId);
   const records = await prisma.vehicleServiceRecord.findMany({
     where: { vehicleId, clientId },
@@ -299,14 +299,14 @@ export async function upsertFromManagerFeedback({
   const resolvedCategory = normalizeCategory(category, title, worksDone);
   const resolvedTitle =
     String(title || '').trim() ||
-    CATEGORY_TITLES[resolvedCategory] ||
+    (CATEGORY_TITLES as any)[resolvedCategory] ||
     String(worksDone || '').trim().slice(0, 200) ||
     'Выполненные работы';
 
   let date = performedAt ? new Date(performedAt) : new Date();
   if (Number.isNaN(date.getTime())) date = new Date();
 
-  let km = null;
+  let km: any = null;
   if (mileageKm != null && mileageKm !== '') {
     const parsed = Number(mileageKm);
     if (Number.isFinite(parsed) && parsed >= 0) km = Math.round(parsed);
@@ -343,7 +343,7 @@ export async function upsertFromManagerFeedback({
 export async function findOilHistoryForLookup({ clientId, vehicleId }: any) {
   if (!clientId) return null;
 
-  let vehicle = null;
+  let vehicle: any = null;
   if (vehicleId) {
     vehicle = await prisma.clientVehicle.findFirst({
       where: { id: vehicleId, clientId },
@@ -357,7 +357,7 @@ export async function findOilHistoryForLookup({ clientId, vehicleId }: any) {
     });
     vehicle = vehicles[0] || null;
   }
-  if (!vehicle) return { vehicle: null, plan: null };
+  if (!vehicle) return { vehicle: (null as any), plan: (null as any) };
 
   const records = await prisma.vehicleServiceRecord.findMany({
     where: { vehicleId: vehicle.id, clientId },

@@ -21,6 +21,10 @@ export interface ServiceRequest {
   assignedManager?: { id: string; fullName: string } | null;
   firstResponseAt?: string | null;
   slaBreached?: boolean;
+  unreadFromClient?: number;
+  updatedAt?: string;
+  staffNote?: string | null;
+  callLog?: Array<{ at: string; outcome: string; actorId?: string }>;
   unreadCount?: number;
   consultationSession?: {
     feedback?: { id: string; verdict?: ConsultationFeedbackVerdict } | null;
@@ -57,7 +61,7 @@ export type ConsultationFeedbackVerdict = 'CORRECT' | 'PARTIAL' | 'INCORRECT';
 
 export type ConsultationFeedback = {
   id: string;
-  verdict: ConsultationFeedbackVerdict;
+  verdict?: ConsultationFeedbackVerdict;
   actualCause?: string | null;
   worksDone?: string | null;
   repairAmountMinor?: number | null;

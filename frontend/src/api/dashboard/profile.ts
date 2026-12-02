@@ -1,4 +1,5 @@
 import { api } from '../client';
+import { userProfileSchema } from '../schemas';
 
 export type UserProfile = {
   id: string;
@@ -15,7 +16,7 @@ export type UserProfile = {
 };
 
 export function getProfile() {
-  return api<UserProfile>('/users/me');
+  return api('/users/me', { schema: userProfileSchema });
 }
 
 export function getClientDashboardSummary() {
@@ -32,15 +33,15 @@ export function patchProfile(body: {
   telegram?: string | null;
   preferredContact?: import('../../types/auth').PreferredContact | null;
 }) {
-  return api<UserProfile>('/users/me', { method: 'PATCH', body });
+  return api('/users/me', { method: 'PATCH', body, schema: userProfileSchema });
 }
 
 export function uploadAvatar(body: { mimeType: string; contentBase64: string }) {
-  return api<UserProfile>('/users/me/avatar', { method: 'POST', body });
+  return api('/users/me/avatar', { method: 'POST', body, schema: userProfileSchema });
 }
 
 export function removeAvatar() {
-  return api<UserProfile>('/users/me/avatar', { method: 'DELETE' });
+  return api('/users/me/avatar', { method: 'DELETE', schema: userProfileSchema });
 }
 
 export function changePassword(body: { currentPassword: string; newPassword: string }) {

@@ -24,9 +24,10 @@ const TOPIC_BY_KIND = {
   MANAGER_MESSAGE: 'messageAlerts',
   MARKETING: 'marketing',
   COMPLETION_DOCUMENTS: 'messageAlerts',
+  REQUEST_COMPLETED: 'messageAlerts',
 };
 
-export function formatWhenMsk(date) {
+export function formatWhenMsk(date: any) {
   const d = date instanceof Date ? date : new Date(date);
   if (Number.isNaN(d.getTime())) return '';
   return new Intl.DateTimeFormat('ru-RU', {
@@ -38,13 +39,13 @@ export function formatWhenMsk(date) {
   }).format(d);
 }
 
-function topicEnabled(prefs, kind) {
-  const key = TOPIC_BY_KIND[kind];
+function topicEnabled(prefs: any, kind: any) {
+  const key = (TOPIC_BY_KIND as any)[kind];
   if (!key) return false;
   return Boolean(prefs[key]);
 }
 
-function toPrefs(row) {
+function toPrefs(row: any) {
   if (!row) return { ...DEFAULT_PREFS };
   return {
     bookingReminders: row.bookingReminders,
@@ -56,7 +57,7 @@ function toPrefs(row) {
   };
 }
 
-export async function getOrCreatePrefs(userId) {
+export async function getOrCreatePrefs(userId: string) {
   const existing = await prisma.userNotificationPreference.findUnique({ where: { userId } });
   if (existing) return toPrefs(existing);
   try {
@@ -74,7 +75,7 @@ export async function getOrCreatePrefs(userId) {
   }
 }
 
-export async function updatePrefs(userId, patch) {
+export async function updatePrefs(userId: string, patch: any) {
   await getOrCreatePrefs(userId);
   const data: any = {};
   if (patch.bookingReminders != null) data.bookingReminders = Boolean(patch.bookingReminders);
@@ -90,7 +91,7 @@ export async function updatePrefs(userId, patch) {
   return toPrefs(row);
 }
 
-async function recordDelivery(notificationId, channel, result) {
+async function recordDelivery(notificationId: any, channel: any, result: any) {
   await prisma.inboxNotificationDelivery.create({
     data: {
       notificationId,
@@ -101,7 +102,7 @@ async function recordDelivery(notificationId, channel, result) {
   });
 }
 
-async function deliverEmail(user, payload) {
+async function deliverEmail(user: any, payload: any) {
   const env = getEnv();
   const to = String(user.emailProfile || user.email || '').trim();
   if (!to) return { status: 'SKIPPED', error: 'NO_EMAIL' };
@@ -123,7 +124,7 @@ async function deliverEmail(user, payload) {
   }
 }
 
-async function deliverTelegram(user, payload) {
+async function deliverTelegram(user: any, payload: any) {
   const chatId = user.telegramChatId;
   if (!chatId) return { status: 'SKIPPED', error: 'TELEGRAM_NOT_LINKED' };
   const env = getEnv();
@@ -146,7 +147,7 @@ async function deliverTelegram(user, payload) {
   }
 }
 
-async function deliverSms(user, payload) {
+async function deliverSms(user: any, payload: any) {
   const phone = String(user.phone || '').replace(/\D/g, '');
   if (!phone) return { status: 'SKIPPED', error: 'NO_PHONE' };
   const text = `${payload.title}: ${payload.body}`.slice(0, 300);
@@ -158,7 +159,7 @@ async function deliverSms(user, payload) {
  * @param userId
  * @param payload
  */
-export async function notifyClient(userId, payload) {
+export async function notifyClient(userId: string, payload: any) {
   if (!userId) return null;
   const prefs = await getOrCreatePrefs(userId);
   if (!topicEnabled(prefs, payload.kind)) return null;
@@ -216,7 +217,7 @@ export async function notifyClient(userId, payload) {
   return notification;
 }
 
-export async function notifyClientSafe(userId, payload) {
+export async function notifyClientSafe(userId: string, payload: any) {
   try {
     return await notifyClient(userId, payload);
   } catch (err) {
@@ -225,11 +226,11 @@ export async function notifyClientSafe(userId, payload) {
   }
 }
 
-function bookingHref(id) {
+function bookingHref(id: string) {
   return `/dashboard/client/bookings/${id}`;
 }
 
-export async function notifyBookingCreated(booking, { proposedByStaff = false } = {}) {
+export async function notifyBookingCreated(booking: any, { proposedByStaff = false } = {}) {
   const when = formatWhenMsk(booking.preferredAt);
   const staffTitle = 'Предложено время визита';
   const staffBody = `Сервис предложил запись ${when}. Сначала согласуйте время — до подтверждения она не окончательная.`;
@@ -256,7 +257,7 @@ export async function notifyBookingCreated(booking, { proposedByStaff = false } 
   });
 }
 
-export async function notifyBookingConfirmed(booking) {
+export async function notifyBookingConfirmed(booking: any) {
   if (!booking?.clientId) return;
   const when = formatWhenMsk(booking.preferredAt);
   await notifyClientSafe(booking.clientId, {
@@ -268,7 +269,7 @@ export async function notifyBookingConfirmed(booking) {
   });
 }
 
-export async function notifyBookingCancelled(booking) {
+export async function notifyBookingCancelled(booking: any) {
   if (!booking?.clientId) return;
   const when = formatWhenMsk(booking.preferredAt);
   await notifyClientSafe(booking.clientId, {
@@ -280,7 +281,7 @@ export async function notifyBookingCancelled(booking) {
   });
 }
 
-export async function notifyBookingRescheduled(booking) {
+export async function notifyBookingRescheduled(booking: any) {
   if (!booking?.clientId) return;
   const when = formatWhenMsk(booking.preferredAt);
   await notifyClientSafe(booking.clientId, {

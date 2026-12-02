@@ -8,11 +8,12 @@ export type RequestListParams = {
   q?: string;
   page?: number;
   pageSize?: number;
-  sort?: 'createdAt' | 'client' | 'car' | 'status' | 'version';
+  sort?: 'createdAt' | 'client' | 'car' | 'status' | 'version' | 'attention';
   dir?: 'asc' | 'desc';
   mine?: boolean | string;
   sla?: 'breached';
-  feedback?: 'none' | 'CORRECT' | 'PARTIAL' | 'INCORRECT';
+  stale?: string;
+  feedback?: 'none' | 'pending' | 'CORRECT' | 'PARTIAL' | 'INCORRECT';
   urgency?: 'low' | 'medium' | 'high' | 'critical';
   source?: 'guest' | 'registered' | 'contact';
   period?: 'today' | '7d' | 'all';
@@ -31,6 +32,7 @@ export function listServiceRequests(params: RequestListParams = {}) {
   if (params.dir) search.set('dir', params.dir);
   if (params.mine) search.set('mine', 'true');
   if (params.sla) search.set('sla', params.sla);
+  if (params.stale) search.set('stale', params.stale);
   if (params.feedback) search.set('feedback', params.feedback);
   if (params.urgency) search.set('urgency', params.urgency);
   if (params.source) search.set('source', params.source);
@@ -67,6 +69,7 @@ export function listServiceRequestBoard(params: Omit<RequestListParams, 'page'> 
   if (params.dir) search.set('dir', params.dir);
   if (params.mine) search.set('mine', 'true');
   if (params.sla) search.set('sla', params.sla);
+  if (params.stale) search.set('stale', params.stale);
   if (params.feedback) search.set('feedback', params.feedback);
   if (params.urgency) search.set('urgency', params.urgency);
   if (params.source) search.set('source', params.source);
@@ -83,9 +86,28 @@ export function getServiceRequest(id: string) {
 }
 
 export function patchServiceRequestStatus(id: string, status: ServiceRequestStatus, expectedVersion: number) {
-  return api<{ id: string; status: ServiceRequestStatus; version: number }>(`/service-requests/${id}`, {
+  return patchServiceRequest(id, { status, expectedVersion });
+}
+
+export function patchServiceRequest(
+  id: string,
+  body: {
+    expectedVersion: number;
+    status?: ServiceRequestStatus;
+    staffNote?: string | null;
+    callOutcome?: 'DID_NOT_REACH' | 'AGREED' | 'RESCHEDULE';
+  },
+) {
+  return api<{
+    id: string;
+    status: ServiceRequestStatus;
+    version: number;
+    staffNote?: string | null;
+    callLog?: unknown;
+    firstResponseAt?: string | null;
+  }>(`/service-requests/${id}`, {
     method: 'PATCH',
-    body: { status, expectedVersion },
+    body,
   });
 }
 
@@ -95,6 +117,16 @@ export function getClientDossier(clientId: string) {
 
 export function getGuestDossier(phone: string) {
   return api<GuestDossier>(`/service-requests/guest-dossier/${encodeURIComponent(phone)}`);
+}
+
+export function attachGuestToClient(phone: string, clientId: string) {
+  return api<{
+    client: { id: string; fullName: string; phone: string; email?: string | null };
+    attached: { requests: number; bookings: number; sessions: number };
+  }>(`/service-requests/guest-dossier/${encodeURIComponent(phone)}/attach-client`, {
+    method: 'POST',
+    body: { clientId },
+  });
 }
 
 export type ManagerClientFilter = 'all' | 'active' | 'guests';
@@ -225,4 +257,42 @@ export type SimilarCase = {
 
 export function getSimilarCases(requestId: string) {
   return api<{ items: SimilarCase[] }>(`/service-requests/${requestId}/similar-cases`);
+}
+
+export type ConversationListItem = {
+  requestId: string;
+  status: string;
+  customerName: string;
+  phone: string | null;
+  isGuest: boolean;
+  vehicle: string | null;
+  assignedManager?: { id: string; fullName: string } | null;
+  lastMessage: { body: string; createdAt: string; authorRole: string; authorName: string } | null;
+  unreadCount: number;
+  updatedAt: string;
+};
+
+export function listConversations(params: { filter?: 'all' | 'unread' | 'mine'; q?: string; page?: number } = {}) {
+  const search = new URLSearchParams();
+  if (params.filter) search.set('filter', params.filter);
+  if (params.q) search.set('q', params.q);
+  if (params.page) search.set('page', String(params.page));
+  const query = search.toString();
+  return api<{ items: ConversationListItem[]; unreadTotal: number; page: number }>(
+    `/service-requests/conversations${query ? `?${query}` : ''}`,
+  );
+}
+
+export function createManualRequest(body: {
+  clientId?: string | null;
+  guestName?: string | null;
+  guestPhone?: string | null;
+  vehicleId?: string | null;
+  make?: string | null;
+  model?: string | null;
+  symptoms: string;
+  staffNote?: string | null;
+  source?: 'phone' | 'walk_in';
+}) {
+  return api<ServiceRequestDetail>('/service-requests/manual', { method: 'POST', body });
 }

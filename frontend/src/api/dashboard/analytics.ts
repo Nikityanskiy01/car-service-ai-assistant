@@ -14,8 +14,9 @@ export type AiFeedbackReport = {
     partial: number;
     errorRatePercent: number;
   }>;
-  recent: Array<{
+    recent: Array<{
     id: string;
+    requestId?: string | null;
     verdict: string;
     actualCause?: string | null;
     worksDone?: string | null;
@@ -48,6 +49,23 @@ export type ManagerKpi = {
     conversionCompleted: number;
     steps: Array<{ key: string; label: string; count: number }>;
     biggestDropOff: { from: string; to: string; dropPercent: number } | null;
+  };
+  shift?: {
+    newCount: number;
+    slaCount: number;
+    slaNewCount: number;
+    queueBadge: number;
+    inProgress: number;
+    scheduled: number;
+    mine: number;
+    inProgressMine: number;
+    startedToday: number;
+    completedToday: number;
+    pendingFeedback: number;
+    contactsNew: number;
+    todayBookings: number;
+    todayWaiting: number;
+    crmFailures: number;
   };
 };
 

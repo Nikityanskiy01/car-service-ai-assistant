@@ -1,7 +1,7 @@
 import { getEnv } from '../config/env.js';
 
 /** @type */
-let state = { failures: 0, openedAt: null, halfOpenProbe: false };
+let state = { failures: 0, openedAt: (null as any), halfOpenProbe: false };
 
 function reset() {
   state = { failures: 0, openedAt: null, halfOpenProbe: false };

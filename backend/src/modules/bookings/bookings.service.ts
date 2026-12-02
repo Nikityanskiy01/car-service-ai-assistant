@@ -2,6 +2,9 @@ import { decodeCursor, nextCursorFromPage } from '../../lib/cursorPage.js';
 import prisma from '../../lib/prisma.js';
 import { AppError } from '../../lib/errors.js';
 import { assertPreferredAtInBookingWindow } from '../../lib/bookingHours.js';
+import { assertSlotAvailable } from '../../lib/slotCapacity.js';
+import { publishManagerEvent } from '../../lib/liveEvents.js';
+import { notifyOperationalManagers } from '../notifications/staffNotify.service.js';
 import { isValidPhoneDigits, normalizePhone } from '../contact/contact.service.js';
 import {
   notifyBookingCancelled,
@@ -64,7 +67,7 @@ export async function createGuestBooking({
   const at = new Date(preferredAt);
   if (Number.isNaN(at.getTime())) throw new AppError(400, 'Укажите корректную дату и время.', 'BAD_REQUEST');
   const slot = assertPreferredAtInBookingWindow(at);
-  if (!slot.ok) throw new AppError(400, slot.message, 'BAD_REQUEST');
+  if (!slot.ok) throw new AppError(400, slot.message || 'Слот недоступен', 'BAD_REQUEST');
 
   const name = String(fullName || '').trim();
   if (!name) throw new AppError(400, 'Имя обязательно', 'BAD_REQUEST');
@@ -74,7 +77,7 @@ export async function createGuestBooking({
     throw new AppError(400, 'Укажите корректный номер телефона', 'BAD_REQUEST');
   }
 
-  let guestEmail = email != null ? String(email).trim() : '';
+  let guestEmail: string | null = email != null ? String(email).trim() : '';
   guestEmail = guestEmail.length ? guestEmail.slice(0, 120) : null;
   if (guestEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail)) {
     throw new AppError(400, 'Некорректный email', 'BAD_REQUEST');
@@ -82,25 +85,36 @@ export async function createGuestBooking({
 
   const composedNotes = buildGuestBookingNotes({ serviceTitle, categoryLabel, userNotes: notes });
 
-  const booking = await prisma.serviceBooking.create({
-    data: {
-      clientId: null,
-      guestName: name.slice(0, 120),
-      guestPhone: digits,
-      guestEmail,
-      preferredAt: at,
-      notes: composedNotes,
-    },
+  const booking = await prisma.$transaction(async (tx) => {
+    await assertSlotAvailable(tx, at);
+    return tx.serviceBooking.create({
+      data: {
+        clientId: null,
+        guestName: name.slice(0, 120),
+        guestPhone: digits,
+        guestEmail,
+        preferredAt: at,
+        notes: composedNotes,
+      },
+    });
   });
   await notifyBookingCreated(booking);
+  publishManagerEvent({ type: 'booking.created' });
+  await notifyOperationalManagers({
+    kind: 'NEW_BOOKING',
+    title: 'Новая запись с сайта',
+    body: `${booking.guestName || 'Гость'} записался на визит`,
+    href: '/dashboard/manager/calendar',
+    dedupeKey: `staff-booking:${booking.id}`,
+  });
   return booking;
 }
 
-export async function createBooking(user, { preferredAt, serviceRequestId, notes, vehicleId }: any) {
+export async function createBooking(user: any, { preferredAt, serviceRequestId, notes, vehicleId }: any) {
   const at = new Date(preferredAt);
   if (Number.isNaN(at.getTime())) throw new AppError(400, 'Укажите корректную дату и время.', 'BAD_REQUEST');
   const slot = assertPreferredAtInBookingWindow(at);
-  if (!slot.ok) throw new AppError(400, slot.message, 'BAD_REQUEST');
+  if (!slot.ok) throw new AppError(400, slot.message || 'Слот недоступен', 'BAD_REQUEST');
   if (serviceRequestId) {
     const sr = await prisma.serviceRequest.findUnique({ where: { id: serviceRequestId } });
     if (!sr || sr.clientId !== user.id) throw new AppError(400, 'Заявка не найдена или недоступна', 'BAD_REQUEST');
@@ -113,21 +127,32 @@ export async function createBooking(user, { preferredAt, serviceRequestId, notes
     });
     if (!vehicle) throw new AppError(400, 'Автомобиль не найден в гараже', 'BAD_REQUEST');
   }
-  const booking = await prisma.serviceBooking.create({
-    data: {
-      clientId: user.id,
-      preferredAt: at,
-      serviceRequestId: serviceRequestId || null,
-      vehicleId: resolvedVehicleId,
-      notes: notes ? String(notes).slice(0, 2000) : null,
-    },
-    include: CLIENT_BOOKING_INCLUDE,
+  const booking = await prisma.$transaction(async (tx) => {
+    await assertSlotAvailable(tx, at);
+    return tx.serviceBooking.create({
+      data: {
+        clientId: user.id,
+        preferredAt: at,
+        serviceRequestId: serviceRequestId || null,
+        vehicleId: resolvedVehicleId,
+        notes: notes ? String(notes).slice(0, 2000) : null,
+      },
+      include: CLIENT_BOOKING_INCLUDE,
+    });
   });
   await notifyBookingCreated(booking);
+  publishManagerEvent({ type: 'booking.created', requestId: serviceRequestId || undefined });
+  await notifyOperationalManagers({
+    kind: 'NEW_BOOKING',
+    title: 'Новая запись клиента',
+    body: 'Клиент выбрал время визита',
+    href: '/dashboard/manager/calendar',
+    dedupeKey: `staff-booking:${booking.id}`,
+  });
   return booking;
 }
 
-export async function getBooking(bookingId, user) {
+export async function getBooking(bookingId: any, user: any) {
   const row = await prisma.serviceBooking.findUnique({
     where: { id: bookingId },
     include: BOOKING_INCLUDE,
@@ -141,7 +166,7 @@ export async function getBooking(bookingId, user) {
   throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');
 }
 
-export async function listBookings(user, { limit = 50, offset = 0, cursor }: any = {}) {
+export async function listBookings(user: any, { limit = 50, offset = 0, cursor }: any = {}) {
   const take = Math.min(limit, 100);
   const decoded = decodeCursor(cursor);
   const skip = cursor ? 0 : offset;
@@ -183,12 +208,12 @@ export async function listBookings(user, { limit = 50, offset = 0, cursor }: any
     items,
     nextCursor: nextCursorFromPage(items, {
       limit: take,
-      getCursor: (row) => ({ id: row.id, t: row.preferredAt.toISOString() }),
+      getCursor: (row: any) => ({ id: row.id, t: row.preferredAt.toISOString() }),
     }),
   };
 }
 
-export async function listBookingAudit(bookingId, user) {
+export async function listBookingAudit(bookingId: any, user: any) {
   if (user.role !== 'ADMINISTRATOR') {
     throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');
   }
@@ -213,7 +238,7 @@ const bookingDetailInclude = BOOKING_INCLUDE;
  * @param user
  * @param body
  */
-export async function patchClientBooking(bookingId, user, body) {
+export async function patchClientBooking(bookingId: any, user: any, body: any) {
   if (user.role !== 'CLIENT') throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');
 
   const prev = await prisma.serviceBooking.findUnique({ where: { id: bookingId } });
@@ -244,7 +269,7 @@ export async function patchClientBooking(bookingId, user, body) {
     const at = new Date(body.preferredAt);
     if (Number.isNaN(at.getTime())) throw new AppError(400, 'Укажите корректную дату и время.', 'BAD_REQUEST');
     const slot = assertPreferredAtInBookingWindow(at);
-    if (!slot.ok) throw new AppError(400, slot.message, 'BAD_REQUEST');
+    if (!slot.ok) throw new AppError(400, slot.message || 'Слот недоступен', 'BAD_REQUEST');
     if (at.getTime() <= Date.now()) {
       throw new AppError(400, 'Выберите дату и время в будущем', 'BAD_REQUEST');
     }
@@ -266,6 +291,7 @@ export async function patchClientBooking(bookingId, user, body) {
     }
 
     const row = await prisma.$transaction(async (tx) => {
+      await assertSlotAvailable(tx, at, bookingId);
       const updated = await tx.serviceBooking.update({
         where: { id: bookingId },
         data,
@@ -277,13 +303,14 @@ export async function patchClientBooking(bookingId, user, body) {
       return updated;
     });
     await notifyBookingRescheduled(row);
+    publishManagerEvent({ type: 'booking.updated' });
     return row;
   }
 
   throw new AppError(400, 'Клиент может отменить или перенести запись', 'BAD_REQUEST');
 }
 
-export async function patchBooking(bookingId, user, body) {
+export async function patchBooking(bookingId: any, user: any, body: any) {
   if (user.role !== 'MANAGER' && user.role !== 'ADMINISTRATOR') {
     throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');
   }
@@ -304,7 +331,7 @@ export async function patchBooking(bookingId, user, body) {
     const at = new Date(body.preferredAt);
     if (Number.isNaN(at.getTime())) throw new AppError(400, 'Укажите корректную дату и время.', 'BAD_REQUEST');
     const slot = assertPreferredAtInBookingWindow(at);
-    if (!slot.ok) throw new AppError(400, slot.message, 'BAD_REQUEST');
+    if (!slot.ok) throw new AppError(400, slot.message || 'Слот недоступен', 'BAD_REQUEST');
     if (at.getTime() !== prev.preferredAt.getTime()) {
       data.preferredAt = at;
       changes.preferredAt = { from: prev.preferredAt.toISOString(), to: at.toISOString() };
@@ -341,7 +368,7 @@ export async function patchBooking(bookingId, user, body) {
       }
     }
     if (body.guestEmail !== undefined) {
-      let em = body.guestEmail == null ? '' : String(body.guestEmail).trim();
+      let em: string | null = body.guestEmail == null ? '' : String(body.guestEmail).trim();
       em = em.length ? em.slice(0, 120) : null;
       if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
         throw new AppError(400, 'Некорректный email', 'BAD_REQUEST');
@@ -362,6 +389,9 @@ export async function patchBooking(bookingId, user, body) {
   }
 
   const row = await prisma.$transaction(async (tx) => {
+    if (data.preferredAt) {
+      await assertSlotAvailable(tx, data.preferredAt, bookingId);
+    }
     const updated = await tx.serviceBooking.update({
       where: { id: bookingId },
       data,
@@ -383,5 +413,53 @@ export async function patchBooking(bookingId, user, body) {
   } else if (changes.preferredAt) {
     await notifyBookingRescheduled(row);
   }
+  if (changes.preferredAt || changes.status) {
+    publishManagerEvent({ type: 'booking.updated' });
+    const linked = await prisma.serviceRequest.findUnique({
+      where: { id: row.serviceRequestId || '00000000-0000-0000-0000-000000000000' },
+      select: { id: true, assignedManagerId: true },
+    });
+    const title = changes.status?.to === 'CANCELLED' ? 'Запись отменена' : changes.preferredAt ? 'Запись перенесена' : 'Статус записи изменён';
+    if (linked) {
+      const { notifyRequestAudience } = await import('../notifications/staffNotify.service.js');
+      await notifyRequestAudience(linked, {
+        kind: 'BOOKING_CHANGED',
+        title,
+        body: 'Проверьте календарь и связанную заявку.',
+        dedupeKey: `staff-booking-change:${row.id}:${row.updatedAt.toISOString()}`,
+      });
+    }
+  }
   return row;
+}
+
+export async function linkBookingToRequest(user: any, bookingId: string, serviceRequestId: string) {
+  if (user.role !== 'MANAGER' && user.role !== 'ADMINISTRATOR') {
+    throw new AppError(403, 'Недостаточно прав для выполнения действия.', 'FORBIDDEN');
+  }
+  const booking = await prisma.serviceBooking.findUnique({ where: { id: bookingId } });
+  if (!booking) throw new AppError(404, 'Запись не найдена', 'NOT_FOUND');
+  if (booking.serviceRequestId && booking.serviceRequestId !== serviceRequestId) {
+    throw new AppError(409, 'Запись уже связана с другой заявкой', 'CONFLICT');
+  }
+  const request = await prisma.serviceRequest.findUnique({ where: { id: serviceRequestId } });
+  if (!request) throw new AppError(404, 'Заявка не найдена', 'NOT_FOUND');
+  if (booking.clientId && request.clientId && booking.clientId !== request.clientId) {
+    throw new AppError(400, 'Запись и заявка принадлежат разным клиентам', 'BAD_REQUEST');
+  }
+  if (booking.serviceRequestId === serviceRequestId) return booking;
+  const updated = await prisma.serviceBooking.update({
+    where: { id: bookingId },
+    data: { serviceRequestId, vehicleId: booking.vehicleId || request.vehicleId },
+    include: BOOKING_INCLUDE,
+  });
+  await prisma.serviceBookingAuditLog.create({
+    data: {
+      bookingId,
+      actorId: user.id,
+      changes: { serviceRequestId: { from: booking.serviceRequestId, to: serviceRequestId } },
+    },
+  });
+  publishManagerEvent({ type: 'booking.updated', requestId: serviceRequestId });
+  return updated;
 }

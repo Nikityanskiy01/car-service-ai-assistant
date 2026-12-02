@@ -33,7 +33,7 @@ const SERVICE_MARKERS = [
  * «ТО» как аббревиатура техобслуживания (не подстрока в «это», «что»).
  * @param low
  */
-function hasServiceToAbbrev(low) {
+function hasServiceToAbbrev(low: any) {
   const s = low.trim();
   if (s === 'то' || s === 'т.о.' || s === 'т.о') return true;
   return /(^|[\s,.;:!?])то($|[\s,.;:!?])/i.test(low);
@@ -43,7 +43,7 @@ function hasServiceToAbbrev(low) {
  * @param message
  * @returns
  */
-export function detectConsultationIntent(message) {
+export function detectConsultationIntent(message: any) {
   const low = String(message || '').toLowerCase();
   if (!low.trim()) return 'unknown';
 
@@ -79,7 +79,7 @@ export function detectConsultationIntent(message) {
  * @param message
  * @returns
  */
-export function detectServiceType(message) {
+export function detectServiceType(message: any) {
   const low = String(message || '').toLowerCase();
   if (!low.trim()) return 'unknown';
 
@@ -114,7 +114,7 @@ const SERVICE_RESULT_LABELS = {
 /**
  * @param serviceType
  */
-export function serviceResultAssistantMessage(serviceType) {
-  const label = SERVICE_RESULT_LABELS[serviceType] || SERVICE_RESULT_LABELS.unknown;
+export function serviceResultAssistantMessage(serviceType: any) {
+  const label = (SERVICE_RESULT_LABELS as any)[serviceType] || SERVICE_RESULT_LABELS.unknown;
   return `Можно записать автомобиль на ${label}. Хотите оформить заявку?`;
 }

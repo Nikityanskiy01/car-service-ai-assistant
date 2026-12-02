@@ -1,7 +1,7 @@
 import { DEFAULT_CAPABILITIES } from '../integration.constants.js';
 import { assertSafeOutboundUrl, joinSafeUrl, fetchSafeOutbound } from '../../../lib/safeOutboundUrl.js';
 
-function safeJsonParse(value) {
+function safeJsonParse(value: any) {
   if (!value) return null;
   try {
     return JSON.parse(String(value));
@@ -10,7 +10,7 @@ function safeJsonParse(value) {
   }
 }
 
-function normalizeError(err) {
+function normalizeError(err: any) {
   const msg = err instanceof Error ? err.message : String(err || 'unknown');
   return msg.slice(0, 300);
 }
@@ -36,7 +36,7 @@ export class GenericRestAdapter {
     };
   }
 
-  async validateConfiguration(config) {
+  async validateConfiguration(config: any) {
     const errors = [];
     const baseUrl = String(config?.baseUrl || '').trim();
     if (!baseUrl) errors.push('Укажите базовый URL');
@@ -54,7 +54,7 @@ export class GenericRestAdapter {
     return { ok: errors.length === 0, errors };
   }
 
-  async testConnection(config) {
+  async testConnection(config: any) {
     const baseUrl = String(config?.baseUrl || '').replace(/\/+$/, '');
     const healthPath = String(config?.healthPath || '/health');
     const timeoutMs = Number(config?.timeoutMs) > 0 ? Number(config.timeoutMs) : 10_000;
@@ -93,7 +93,7 @@ export class GenericRestAdapter {
     }
   }
 
-  async pushServiceRequest(request, context) {
+  async pushServiceRequest(request: any, context: any) {
     const config = context?.config || {};
     const baseUrl = String(config?.baseUrl || '').replace(/\/+$/, '');
     const endpoint = String(config?.requestEndpoint || '/service-requests');
@@ -142,7 +142,7 @@ export class GenericRestAdapter {
     };
   }
 
-  #buildAuthHeaders(config) {
+  #buildAuthHeaders(config: any) {
     const authType = String(config?.authType || 'none').toLowerCase();
     const token = String(config?.apiToken || config?.token || '').trim();
     if (token && authType !== 'basic') {

@@ -19,7 +19,7 @@ function resolvePercent(item: ConsultationRecommendation, index: number, overall
 function splitCause(title: string): { name: string; why: string | null } {
   const parts = title.split(/\s+[—–-]\s+/);
   if (parts.length >= 2) {
-    return { name: parts[0].trim(), why: parts.slice(1).join('. ').trim() };
+    return { name: (parts[0] ?? title).trim(), why: parts.slice(1).join('. ').trim() };
   }
   return { name: title, why: null };
 }

@@ -15,10 +15,24 @@ const ProductConfigContext = createContext<ProductConfigContextValue>({
   refresh: async () => {},
 });
 
+function clampSlaMinutes(value: unknown) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return productConfig.slaMinutes;
+  return Math.min(120, Math.max(5, Math.round(n)));
+}
+
+function clampServiceBays(value: unknown) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return productConfig.serviceBays;
+  return Math.min(12, Math.max(1, Math.round(n)));
+}
+
 function mergeConfig(remote: Partial<ProductConfig>): ProductConfig {
   return {
     ...productConfig,
     ...remote,
+    slaMinutes: clampSlaMinutes(remote.slaMinutes ?? productConfig.slaMinutes),
+    serviceBays: clampServiceBays(remote.serviceBays ?? productConfig.serviceBays),
     theme: { ...productConfig.theme, ...(remote.theme || {}) },
     legal: { ...productConfig.legal, ...(remote.legal || {}) },
   };

@@ -5,7 +5,8 @@ export function parseObdCodesInput(text: string): string[] {
   const re = new RegExp(OBD_PATTERN.source, 'gi');
   let match: RegExpExecArray | null;
   while ((match = re.exec(text)) !== null) {
-    found.add(match[1].toUpperCase());
+    const code = match[1];
+    if (code) found.add(code.toUpperCase());
   }
   return [...found].sort();
 }

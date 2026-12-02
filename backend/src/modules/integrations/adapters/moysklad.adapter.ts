@@ -17,7 +17,7 @@ export class MoySkladAdapter {
     };
   }
 
-  async validateConfiguration(config) {
+  async validateConfiguration(config: any) {
     const errors = [];
     if (!pickToken(config)) errors.push('Укажите токен МойСклад');
     const base = pickUrl(config, ['baseUrl'], DEFAULT_BASE);
@@ -25,12 +25,12 @@ export class MoySkladAdapter {
     return { ok: errors.length === 0, errors };
   }
 
-  async testConnection(config) {
+  async testConnection(config: any) {
     const base = pickUrl(config, ['baseUrl'], DEFAULT_BASE);
     return timedGet(joinSafeUrl(base, '/entity/organization'), this.#headers(config), 10_000);
   }
 
-  async pushServiceRequest(request, context) {
+  async pushServiceRequest(request: any, context: any) {
     const config = context?.config || {};
     const base = pickUrl(config, ['baseUrl'], DEFAULT_BASE);
     const description = [
@@ -60,7 +60,7 @@ export class MoySkladAdapter {
     };
   }
 
-  #headers(config) {
+  #headers(config: any) {
     const token = pickToken(config);
     return token ? { Authorization: `Bearer ${token}` } : {};
   }

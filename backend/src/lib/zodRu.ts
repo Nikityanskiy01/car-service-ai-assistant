@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-function ruZodErrorMap(issue, ctx) {
+function ruZodErrorMap(issue: any, ctx: any) {
   switch (issue.code) {
     case z.ZodIssueCode.invalid_type:
       if (issue.received === 'undefined' || issue.received === 'null') {

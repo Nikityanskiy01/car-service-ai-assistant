@@ -499,8 +499,24 @@
 .queue-ai-meta,
 .queue-date-cell .block,
 .queue-card-phone {
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
+  color: inherit;
+  text-decoration: none;
+}
+
+.queue-card-phone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.queue-card-check {
+  display: inline-flex;
+  align-items: center;
+}
+
+.queue-card[data-state='selected'] {
+  outline: 2px solid color-mix(in oklab, var(--brand-primary) 55%, transparent);
 }
 
 .queue-phone-row {

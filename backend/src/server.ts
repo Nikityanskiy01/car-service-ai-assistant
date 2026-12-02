@@ -7,6 +7,7 @@ import { closeDiagnosisQueue } from './services/diagnosisJob.service.js';
 import { closeRedis } from './lib/redis.js';
 import { startBackgroundJobs, stopBackgroundJobs } from './runtime/backgroundJobs.js';
 import { startTelegramAuthBot, stopTelegramAuthBot } from './modules/notifications/telegramAuth.bot.js';
+import { warmFeatureFlags } from './modules/featureFlags/featureFlags.service.js';
 
 const env = getEnv();
 const app = createApp();
@@ -14,6 +15,7 @@ let jobsStarted = false;
 
 const server = app.listen(env.PORT, () => {
   logger.info({ port: env.PORT }, 'server listening');
+  void warmFeatureFlags();
   if (env.RUN_BACKGROUND_JOBS) {
     startBackgroundJobs();
     jobsStarted = true;
@@ -23,7 +25,7 @@ const server = app.listen(env.PORT, () => {
 
 const SHUTDOWN_TIMEOUT_MS = 15_000;
 
-async function gracefulShutdown(signal) {
+async function gracefulShutdown(signal: any) {
   logger.info({ signal }, 'shutdown signal received, closing server');
 
   await new Promise<void>((resolve) => {
