@@ -4,17 +4,10 @@ import { rescheduleBooking } from '../../api/dashboard';
 import { formatBookingDateParts } from '../../lib/bookingDisplay';
 import { Button } from '../ui/Button';
 import { FormField } from '../forms/FormField';
-import { Input } from '../ui/Input';
+import { DateTimeLocalInput } from '../forms/DateTimeLocalInput';
+import { toDatetimeLocalValue } from '../../lib/datetimeLocal';
 import { Modal } from '../ui/Modal';
 import type { ServiceBooking } from '../../types/dashboard';
-
-function pad(value: number) {
-  return String(value).padStart(2, '0');
-}
-
-function toDatetimeLocalValue(date: Date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
 
 function formatPickedDate(value: string) {
   if (!value) return '';
@@ -95,14 +88,13 @@ export function RescheduleBookingModal({
           hint="С 9:00 до 21:00 по Москве"
           error={error}
         >
-          <Input
+          <DateTimeLocalInput
             id="reschedule-at"
-            type="datetime-local"
             required
             min={minValue}
             value={preferredAt}
-            onChange={(e) => {
-              setPreferredAt(e.target.value);
+            onChange={(next) => {
+              setPreferredAt(next);
               if (error) setError(null);
             }}
             autoFocus

@@ -93,6 +93,9 @@ export const CONTACT_SOURCE_LABELS: Record<string, string> = {
   widget: 'Виджет',
 };
 
+/** Короткий номер для UI: не раскрывает полный UUID, но различает соседние demo-id с общим префиксом. */
 export function formatRequestNumber(id: string): string {
-  return id.slice(0, 8).toUpperCase();
+  const compact = id.replace(/-/g, '').toUpperCase();
+  if (compact.length <= 8) return compact;
+  return `${compact.slice(0, 4)}${compact.slice(-4)}`;
 }

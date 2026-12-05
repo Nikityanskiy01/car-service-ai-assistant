@@ -12,7 +12,6 @@ import {
   type LoadedManagerRequest,
 } from './useManagerRequestDetail';
 import { MANAGER_REQUEST_TAB_HINTS } from '../../lib/managerGuide';
-import { HintTooltip } from '../../components/manager/help/HintLabel';
 
 type ManagerRequestDetailPageProps = {
   adminZone?: boolean;
@@ -53,19 +52,28 @@ export function ManagerRequestDetailPage({ adminZone = false }: ManagerRequestDe
   return (
     <div className="request-page">
       <ManagerRequestChrome d={loaded} />
-      <Tabs value={d.tab} onValueChange={d.setTab} className="request-page-tabs">
-        <TabsList className="request-page-tablist">
+      <Tabs
+        value={d.tab}
+        onValueChange={d.setTab}
+        className="request-page-tabs request-page-tabs-sticky request-page-tabs-underline"
+      >
+        <TabsList className="request-page-tablist request-page-tablist-underline !h-auto !w-full !justify-start !rounded-none !border-0 !bg-transparent !p-0 !text-inherit shadow-none">
           {MANAGER_REQUEST_TABS.map((tab) => (
-            <HintTooltip key={tab.id} hint={MANAGER_REQUEST_TAB_HINTS[tab.id]}>
-              <TabsTrigger value={tab.id} className="request-tab">
+            <TabsTrigger
+              key={tab.id}
+              value={tab.id}
+              title={MANAGER_REQUEST_TAB_HINTS[tab.id]}
+              className="request-tab !h-auto !min-h-10 !rounded-sm !border-0 !px-3 !py-2 !shadow-none data-[state=active]:!shadow-none"
+            >
+              <span className="request-tab-label">
                 {tab.label}
                 {tab.id === 'messages' && loaded.request.unreadFromClient ? (
                   <span className="request-tab-unread tnum" aria-label={`${loaded.request.unreadFromClient} новых`}>
                     {loaded.request.unreadFromClient}
                   </span>
                 ) : null}
-              </TabsTrigger>
-            </HintTooltip>
+              </span>
+            </TabsTrigger>
           ))}
         </TabsList>
       </Tabs>

@@ -174,11 +174,6 @@
   padding-bottom: 8px;
 }
 
-[data-console='manager'] .kanban-card-problem {
-  -webkit-line-clamp: 3;
-  font-size: 13px;
-  line-height: 1.35;
-}
 
 [data-console='manager'] .request-chrome {
   position: sticky;
@@ -189,38 +184,7 @@
   padding-bottom: 10px;
 }
 
-[data-console='manager'] .manager-conversations {
-  min-height: calc(100vh - 120px);
-}
-
-[data-console='manager'] .manager-conversations-layout {
-  min-height: 560px;
-  grid-template-columns: 280px minmax(0, 1fr);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--color-surface);
-}
-
-[data-console='manager'] .manager-conversations-list {
-  border-right: 1px solid var(--color-border);
-  max-height: 70vh;
-  overflow: auto;
-  padding: 6px;
-}
-
-[data-console='manager'] .manager-conversations-thread {
-  padding: 12px;
-  min-width: 0;
-}
-
-[data-console='manager'] .manager-conversations-context > div {
-  display: grid;
-  gap: 2px;
-}
-
 [data-console='manager'] .manual-intake,
-[data-console='manager'] .manager-conversations-list button,
 [data-console='manager'] .workdesk-queue,
 [data-console='manager'] .card {
   box-shadow: none;
@@ -240,12 +204,6 @@
   [data-console='manager'] .priority-queue-actions {
     flex-wrap: wrap;
     justify-content: flex-start;
-  }
-}
-
-@media (max-width: 800px) {
-  [data-console='manager'] .manager-conversations-layout {
-    grid-template-columns: 1fr;
   }
 }
 

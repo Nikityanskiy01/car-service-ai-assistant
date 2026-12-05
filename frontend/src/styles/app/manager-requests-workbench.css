@@ -1,0 +1,804 @@
+/* CRM: список заявок и рабочий стол карточки */
+
+/* —— Кнопки CRM (шапка и рабочая область) —— */
+.crm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.crm-btn--sm {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 0.8125rem;
+}
+
+.crm-btn--icon {
+  width: 38px;
+  min-width: 38px;
+  padding: 0;
+}
+
+.crm-btn--primary {
+  background: var(--brand-primary, var(--brand-accent));
+  border-color: color-mix(in oklab, var(--brand-primary, var(--brand-accent)) 88%, #000);
+  color: var(--color-on-primary, #fff);
+}
+
+.crm-btn--primary:hover {
+  background: color-mix(in oklab, var(--brand-primary, var(--brand-accent)) 92%, #fff);
+}
+
+.crm-btn--primary:active {
+  background: color-mix(in oklab, var(--brand-primary, var(--brand-accent)) 85%, #000);
+}
+
+.crm-btn--secondary {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text-primary);
+}
+
+.crm-btn--secondary:hover {
+  background: var(--color-surface-secondary);
+  border-color: color-mix(in oklab, var(--color-border) 70%, var(--color-text-secondary));
+}
+
+.crm-btn--secondary:active {
+  background: color-mix(in oklab, var(--color-surface-secondary) 85%, var(--color-border));
+}
+
+.crm-btn--tertiary {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-text-secondary);
+  padding-inline: 8px;
+}
+
+.crm-btn--tertiary:hover {
+  color: var(--brand-accent);
+  background: color-mix(in oklab, var(--color-surface-secondary) 65%, transparent);
+}
+
+.crm-btn--danger {
+  background: color-mix(in oklab, var(--color-danger) 12%, var(--color-surface));
+  border-color: color-mix(in oklab, var(--color-danger) 35%, var(--color-border));
+  color: var(--color-danger);
+}
+
+.crm-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-accent) 35%, transparent);
+}
+
+.crm-btn:disabled,
+.crm-btn.is-disabled,
+.crm-btn[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.crm-btn[aria-busy='true'] {
+  cursor: wait;
+}
+
+.crm-spin {
+  animation: crm-spin 0.8s linear infinite;
+}
+
+@keyframes crm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* —— Шапка карточки (3 строки) —— */
+.request-chrome-v2 {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.request-chrome-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.request-chrome-row--nav {
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.request-chrome-row--identity {
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+
+.request-chrome-row--actions {
+  gap: 8px;
+}
+
+.request-chrome-back {
+  font-weight: 600;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.request-chrome-neighbors {
+  display: grid;
+  grid-template-columns: 38px max-content 38px;
+  column-gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.request-chrome-neighbor-slot {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.request-chrome-pos {
+  min-width: 4.25rem;
+  padding-inline: 4px;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.request-chrome-number {
+  margin: 0;
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.request-chrome-created {
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.request-chrome-statusfield {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: min(100%, 12rem);
+}
+
+.request-chrome-status-label {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.request-chrome-statusfield .status-select {
+  min-height: 38px;
+  min-width: 11rem;
+}
+
+[data-console='manager'] .request-chrome-v2 .request-chrome-number,
+[data-console='admin'] .request-chrome-v2 .request-chrome-number {
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  font-weight: 700;
+}
+
+.request-chrome.request-chrome-v2 {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+
+[data-console='manager'] .request-chrome.request-chrome-v2,
+[data-console='admin'] .request-chrome.request-chrome-v2 {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--color-background);
+}
+
+/* —— Вкладки карточки заявки (underline + заливка) —— */
+.request-page-tabs-underline {
+  margin-top: 4px;
+}
+
+.request-page-tabs-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 0;
+  background: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.request-page .request-page-tablist.request-page-tablist-underline {
+  width: 100%;
+  max-width: none;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.request-page .request-page-tabs-underline .request-tab,
+.request-page .request-page-tabs-underline [role='tab'].request-tab {
+  position: relative;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent !important;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.request-page .request-page-tabs-underline .request-tab:hover,
+.request-page .request-page-tabs-underline [role='tab'].request-tab:hover {
+  color: var(--color-text-primary);
+  background: color-mix(in oklab, var(--color-surface-secondary) 70%, transparent) !important;
+}
+
+.request-page .request-page-tabs-underline .request-tab[data-state='active'],
+.request-page .request-page-tabs-underline [role='tab'].request-tab[data-state='active'],
+.request-page .request-page-tabs-underline [role='tab'].request-tab[aria-selected='true'] {
+  color: var(--brand-accent) !important;
+  font-weight: 600;
+  background: color-mix(in oklab, var(--brand-accent) 12%, transparent) !important;
+  box-shadow: none !important;
+}
+
+.request-page .request-page-tabs-underline .request-tab[data-state='active']::after,
+.request-page .request-page-tabs-underline [role='tab'].request-tab[data-state='active']::after,
+.request-page .request-page-tabs-underline [role='tab'].request-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--brand-accent);
+  pointer-events: none;
+}
+
+.request-page .request-page-tabs-underline .request-tab:focus-visible,
+.request-page .request-page-tabs-underline [role='tab'].request-tab:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-accent) 38%, transparent) !important;
+  z-index: 1;
+}
+
+.request-page .request-page-tabs-underline .request-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* —— Рабочее пространство 65 / 35 —— */
+.request-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.857fr) minmax(16rem, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 16px;
+}
+
+.request-workbench-main {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.request-section {
+  padding: 16px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.request-section:first-child .request-problem,
+.request-workbench-main > .request-summary-main:first-child .request-problem {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.request-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.request-section-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--color-text-primary);
+}
+
+.request-muted {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--color-text-secondary);
+}
+
+.request-save-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+.request-tab-panel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  padding: 16px;
+  margin-top: 16px;
+}
+
+.request-problem {
+  padding: 0 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.request-problem-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.request-problem-head h2 {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.request-problem-text {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+  max-width: 72ch;
+}
+
+.request-urgency-chip {
+  font-size: 0.72rem;
+  font-weight: 650;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-secondary);
+}
+
+.request-urgency-chip.is-hot {
+  border-color: color-mix(in oklab, var(--color-warning) 40%, var(--color-border));
+  color: color-mix(in oklab, var(--color-warning) 70%, var(--color-text-primary));
+  background: color-mix(in oklab, var(--color-warning) 8%, var(--color-surface));
+}
+
+.request-summary-ai {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+/* Исход звонка */
+.request-call-latest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  font-size: 0.84rem;
+  color: var(--color-text-secondary);
+}
+
+.request-call-latest strong {
+  color: var(--color-text-primary);
+  font-weight: 650;
+}
+
+.request-call-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.crm-call-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--color-surface);
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.crm-call-btn--miss {
+  border-color: color-mix(in oklab, var(--color-danger) 28%, var(--color-border));
+  background: color-mix(in oklab, var(--color-danger) 8%, var(--color-surface));
+  color: color-mix(in oklab, var(--color-danger) 78%, var(--color-text-primary));
+}
+
+.crm-call-btn--ok {
+  border-color: color-mix(in oklab, var(--color-success) 28%, var(--color-border));
+  background: color-mix(in oklab, var(--color-success) 8%, var(--color-surface));
+  color: color-mix(in oklab, var(--color-success) 75%, var(--color-text-primary));
+}
+
+.crm-call-btn--shift {
+  border-color: color-mix(in oklab, var(--color-warning) 32%, var(--color-border));
+  background: color-mix(in oklab, var(--color-warning) 10%, var(--color-surface));
+  color: color-mix(in oklab, var(--color-warning) 70%, var(--color-text-primary));
+}
+
+.crm-call-btn:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+
+.crm-call-btn:active:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+.crm-call-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-accent) 30%, transparent);
+}
+
+.crm-call-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.request-call-history {
+  margin-top: 12px;
+  font-size: 0.8rem;
+}
+
+.request-call-history summary {
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.request-call-log {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.request-call-log li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.82rem;
+  padding: 6px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+/* Заметка */
+.request-note-scope {
+  margin-top: 2px;
+}
+
+.request-note-dirty {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-warning);
+}
+
+.request-note-input {
+  width: 100%;
+  min-height: 72px;
+  resize: vertical;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 0.875rem;
+  background: var(--color-surface-secondary);
+}
+
+.request-note-input:focus-visible {
+  outline: none;
+  border-color: color-mix(in oklab, var(--brand-accent) 45%, var(--color-border));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-accent) 22%, transparent);
+}
+
+.request-note-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.request-note-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: var(--color-danger);
+}
+
+/* Правая панель */
+.request-context {
+  display: grid;
+  gap: 0;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  align-content: start;
+}
+
+.request-context-section h3 {
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.request-context-section + .request-context-section {
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.request-context-dl {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.request-context-dl > div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+
+.request-context-dl dt {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+}
+
+.request-context-dl dd {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.request-context-phone {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.request-context-wrap {
+  overflow-wrap: anywhere;
+}
+
+.request-context-mono {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.8rem;
+}
+
+.request-context-bookings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.request-context-bookings li {
+  display: grid;
+  gap: 4px;
+  font-size: 0.84rem;
+}
+
+.request-context-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--brand-accent);
+  text-decoration: none;
+}
+
+.request-context-warn {
+  margin: 0;
+  font-size: 0.84rem;
+  color: color-mix(in oklab, var(--color-danger) 35%, var(--color-text-primary));
+}
+
+.request-context-accounting {
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.request-recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.request-recent-list li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: start;
+  font-size: 0.82rem;
+  padding: 8px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.request-recent-list p {
+  margin: 0;
+  font-weight: 550;
+}
+
+.request-recent-list small {
+  color: var(--color-text-secondary);
+}
+
+.request-recent-mark {
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+}
+
+/* Очередь: SLA без заливки строки */
+.queue-sla-overdue {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--color-danger);
+  font-variant-numeric: tabular-nums;
+}
+
+.queue-created .queue-request-id {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.queue-date-sub {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+}
+
+.queue-source-cell,
+.queue-booking-cell {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.queue-problem-cell {
+  display: block;
+  max-width: 14rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 1100px) {
+  .request-workbench {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .request-call-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .request-chrome-row--nav {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .request-chrome-neighbors {
+    margin-left: 0;
+    justify-self: center;
+    width: fit-content;
+    margin-inline: auto;
+  }
+
+  .request-chrome-row--identity {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .request-chrome-statusfield {
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 960px) {
+  .request-page-tabs-sticky {
+    position: static;
+  }
+}

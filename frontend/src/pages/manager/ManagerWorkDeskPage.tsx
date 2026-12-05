@@ -13,7 +13,8 @@ import {
   listServiceRequests,
 } from '../../api/dashboard';
 import { ActivityFeed } from '../../components/manager/ActivityFeed';
-import { ManagerKpiFunnel } from '../../components/manager/ManagerKpiFunnel';
+import { ServiceMetricsChart } from '../../components/manager/ServiceMetricsChart';
+import { WorkdeskPersonalKpi } from '../../components/manager/workdesk/WorkdeskPersonalKpi';
 import { DeskQueueTable } from '../../components/manager/workdesk/DeskQueueTable';
 import { WorkdeskRail } from '../../components/manager/workdesk/WorkdeskRail';
 import { BookingDrawer } from '../../components/requests/BookingDrawer';
@@ -69,7 +70,16 @@ export function ManagerWorkDeskPage() {
   const deskQuery = useQuery({
     queryKey: ['manager-workdesk'],
     queryFn: async () => {
-      const [newReq, slaReq, staleReq, feedbackReq, bookingsData, contactsData, profile, kpiData, activityData] =
+      let activityData: Awaited<ReturnType<typeof listRequestActivity>> = { items: [] };
+      let activityError: string | null = null;
+      try {
+        activityData = await listRequestActivity(24);
+      } catch (activityErr) {
+        activityError =
+          activityErr instanceof Error ? activityErr.message : 'Не удалось загрузить события';
+      }
+
+      const [newReq, slaReq, staleReq, feedbackReq, bookingsData, contactsData, profile, kpiData] =
         await Promise.all([
           listServiceRequests({ status: 'NEW', pageSize: 40, sort: 'attention' }),
           listServiceRequests({ sla: 'breached', pageSize: 40, sort: 'attention' }),
@@ -79,7 +89,6 @@ export function ManagerWorkDeskPage() {
           listContacts({ status: 'NEW', pageSize: 40 }),
           getProfile().catch(() => null),
           getManagerKpi(7).catch(() => null),
-          listRequestActivity(10).catch(() => ({ items: [] })),
         ]);
       const byId = new Map<string, ServiceRequest>();
       for (const item of [...newReq.items, ...slaReq.items, ...staleReq.items, ...feedbackReq.items]) {
@@ -93,6 +102,7 @@ export function ManagerWorkDeskPage() {
         managerId: profile?.id || '',
         managerKpi: kpiData,
         activity: activityData.items,
+        activityError,
       };
     },
     refetchInterval: 60_000,
@@ -107,6 +117,7 @@ export function ManagerWorkDeskPage() {
   const contacts = deskQuery.data?.contacts ?? [];
   const managerKpi = deskQuery.data?.managerKpi ?? null;
   const activity = deskQuery.data?.activity ?? [];
+  const activityError = deskQuery.data?.activityError ?? null;
   const managerId = deskQuery.data?.managerId ?? '';
   const lastRefresh = deskQuery.dataUpdatedAt ? new Date(deskQuery.dataUpdatedAt) : null;
   const shift = managerKpi?.shift;
@@ -378,36 +389,39 @@ export function ManagerWorkDeskPage() {
       />
       </div>
 
-      <section className="desk-mine" aria-labelledby="desk-mine-title">
+      <section className="desk-insights-kpi" aria-labelledby="desk-mine-title">
         <h2 id="desk-mine-title">Моя работа</h2>
-        <dl className="desk-summary">
-          <div>
-            <dt title="Открытые заявки со статусами «Новая», «В работе» и «Запись в сервис», где вы указаны ответственным">Назначено мне</dt>
-            <dd>{metrics.mine}</dd>
-          </div>
-          <div>
-            <dt title="Заявки в статусе «В работе», где вы указаны ответственным">В работе у меня</dt>
-            <dd>{shift?.inProgressMine ?? 0}</dd>
-          </div>
-          <div>
-            <dt title="Сколько раз сегодня вы перевели заявку в статус «В работе». Считается по журналу статусов.">Начал сегодня</dt>
-            <dd>{shift?.startedToday ?? 0}</dd>
-          </div>
-          <div>
-            <dt title="Сколько заявок вы перевели в статус «Завершена» сегодня. Считается по журналу статусов.">Завершил сегодня</dt>
-            <dd>{shift?.completedToday ?? 0}</dd>
-          </div>
-        </dl>
+        <WorkdeskPersonalKpi
+          assigned={metrics.mine}
+          inProgressMine={shift?.inProgressMine ?? 0}
+          startedToday={shift?.startedToday ?? 0}
+          completedToday={shift?.completedToday ?? 0}
+          requestsPath={paths.requests}
+        />
       </section>
 
-      <div className="desk-lower">
-        <section id="desk-activity" aria-labelledby="desk-events-title">
+      <div className="desk-insights-grid">
+        <section
+          id="desk-activity"
+          className="desk-insights-panel"
+          aria-labelledby="desk-events-title"
+        >
           <h2 id="desk-events-title">Последние события</h2>
-          <ActivityFeed items={activity} requestBasePath={paths.requests} />
+          <ActivityFeed
+            items={activity}
+            requestBasePath={paths.requests}
+            messagesPath={paths.messages}
+            error={activityError}
+          />
         </section>
-        <section aria-labelledby="desk-service-title">
-          <h2 id="desk-service-title">Показатели сервиса за 7 дней</h2>
-          {managerKpi ? <ManagerKpiFunnel kpi={managerKpi} /> : <p className="desk-empty">Сводка недоступна.</p>}
+        <section className="desk-insights-panel" aria-labelledby="desk-service-title">
+          <h2 id="desk-service-title">Показатели сервиса</h2>
+          <p className="desk-insights-panel-sub">За 7 дней · весь сервис</p>
+          {managerKpi ? (
+            <ServiceMetricsChart kpi={managerKpi} />
+          ) : (
+            <p className="desk-activity-state">Сводка недоступна.</p>
+          )}
         </section>
       </div>
 

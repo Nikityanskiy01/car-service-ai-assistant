@@ -9,14 +9,18 @@ import {
   Search,
   ShieldCheck,
 } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
 import { cmsSiteItemListSchema } from '../../api/schemas';
 import { FaqAccordion } from '../../components/public/FaqAccordion';
 import { ServicesShowcase } from '../../components/services/ServicesShowcase';
+import { HomeWorkCaseCard } from '../../components/works/HomeWorkCaseCard';
+import { WorkDetailModal } from '../../components/works/WorkDetailModal';
 import { SiteImage } from '../../components/ui/SiteImage';
 import { useProductConfig } from '../../config/ProductConfigProvider';
-import { siteImages, workImageAt } from '../../content/siteImages';
+import { siteImages } from '../../content/siteImages';
+import type { WorkItem } from '../../features/public-works/workCase';
 import { useServices } from '../../features/services/useServices';
 import { useAsyncState } from '../../hooks/useAsyncState';
 import { usePageMeta } from '../../hooks/usePageMeta';
@@ -109,16 +113,8 @@ const fallbackWorks = [
   },
 ];
 
-interface CmsWork {
-  id: string;
-  title: string;
-  problem?: string;
-  result?: string;
-  term?: string;
-  imageUrl?: string;
-}
-
 export function HomePage() {
+  const [selectedWork, setSelectedWork] = useState<WorkItem | null>(null);
   const productConfig = useProductConfig();
   usePageMeta({
     title: 'ИИ-диагностика и автосервис',
@@ -126,9 +122,9 @@ export function HomePage() {
     preloadImage: siteImages.hero.home,
   });
 
-  const worksState = useAsyncState<CmsWork[]>(() =>
-    cachedPublicFetch('site-items:work', () => api('/content/site-items?kind=work', { schema: cmsSiteItemListSchema }) as Promise<CmsWork[]>).catch(
-      (): CmsWork[] => fallbackWorks,
+  const worksState = useAsyncState<WorkItem[]>(() =>
+    cachedPublicFetch('site-items:work', () => api('/content/site-items?kind=work', { schema: cmsSiteItemListSchema }) as Promise<WorkItem[]>).catch(
+      (): WorkItem[] => fallbackWorks,
     ),
   );
   const { services, count: servicesCount } = useServices();
@@ -330,20 +326,14 @@ export function HomePage() {
         </div>
         <div className="fm-grid-3">
           {works.map((item) => (
-            <article key={item.id} className="fm-work-card">
-              <SiteImage src={workImageAt(item.imageUrl)} alt="" />
-              <div className="fm-work-body">
-                <p>{item.title}</p>
-                <span>
-                  {[item.problem, item.term].filter(Boolean).join(' · ') || 'Кейс из сервиса'}
-                </span>
-              </div>
-            </article>
+            <HomeWorkCaseCard key={item.id} item={item} onOpen={setSelectedWork} />
           ))}
         </div>
       </section>
 
       <ServicesShowcase services={services} />
+
+      <WorkDetailModal item={selectedWork} onClose={() => setSelectedWork(null)} />
 
       <section className="fm-section">
         <div>

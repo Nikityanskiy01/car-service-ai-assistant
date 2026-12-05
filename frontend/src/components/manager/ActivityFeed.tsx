@@ -7,8 +7,11 @@ import { formatRelativeTime } from '../../lib/managerRequestHelpers';
 type Props = {
   items: ActivityItem[];
   requestBasePath?: string;
+  messagesPath?: string;
   compact?: boolean;
   initial?: number;
+  loading?: boolean;
+  error?: string | null;
 };
 
 const ICONS = {
@@ -29,19 +32,19 @@ function readable(title: string) {
 
 function present(item: ActivityItem) {
   const raw = readable(item.title);
-  if (item.type === 'FEEDBACK_SAVED') return { title: 'Диагноз оценён', context: raw.replace(/^Оценка ИИ:\s*/, '') };
-  if (item.type === 'CONTACT_CONVERTED') return { title: 'Обращение стало заявкой', context: raw.replace(/^Входящее → заявка:\s*/, '') };
-  if (item.type === 'CRM_FAILED') return { title: 'Ошибка передачи в CRM', context: raw.replace(/^Ошибка CRM\s*/, '') };
-  if (item.type === 'CRM_EXPORTED') return { title: 'Передано в CRM', context: raw.replace(/^Экспорт в CRM\s*/, '') };
-  if (item.type === 'REQUEST_CREATED') return { title: 'Новая заявка', context: raw.replace(/^Новая заявка:\s*/, '') };
+  if (item.type === 'FEEDBACK_SAVED') return { title: 'Диагноз оценён', client: raw.replace(/^Оценка ИИ:\s*/, '') };
+  if (item.type === 'CONTACT_CONVERTED') return { title: 'Обращение стало заявкой', client: raw.replace(/^Входящее → заявка:\s*/, '') };
+  if (item.type === 'CRM_FAILED') return { title: 'Ошибка передачи в CRM', client: raw.replace(/^Ошибка CRM\s*/, '') };
+  if (item.type === 'CRM_EXPORTED') return { title: 'Передано в CRM', client: raw.replace(/^Экспорт в CRM\s*/, '') };
+  if (item.type === 'REQUEST_CREATED') return { title: 'Новая заявка', client: raw.replace(/^Новая заявка:\s*/, '') };
   if (item.type === 'MESSAGE_SENT') {
     const fromClient = raw.startsWith('Сообщение клиента');
     return {
       title: fromClient ? 'Сообщение клиента' : 'Сообщение клиенту',
-      context: raw.replace(/^Сообщение клиент[ау]\s*·\s*/, ''),
+      client: raw.replace(/^Сообщение клиент[ау]\s*·\s*/, ''),
     };
   }
-  return { title: raw, context: '' };
+  return { title: raw, client: '' };
 }
 
 function dayLabel(iso: string) {
@@ -51,18 +54,62 @@ function dayLabel(iso: string) {
   return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 }
 
-export function ActivityFeed({ items, requestBasePath = '/dashboard/manager/requests', initial = 5 }: Props) {
-  const [expanded, setExpanded] = useState(false);
-  const source = expanded ? items : items.slice(0, initial);
+function activityHref(
+  item: ActivityItem,
+  requestBasePath: string,
+  messagesPath: string,
+): string | null {
+  if (!item.requestId) return null;
+  if (item.type === 'MESSAGE_SENT') return `${messagesPath}?request=${item.requestId}`;
+  return `${requestBasePath}/${item.requestId}`;
+}
+
+export function ActivityFeed({
+  items,
+  requestBasePath = '/dashboard/manager/requests',
+  messagesPath = '/dashboard/manager/messages',
+  initial = 8,
+  loading = false,
+  error = null,
+}: Props) {
+  const [shown, setShown] = useState(initial);
+
+  if (loading) {
+    return (
+      <div className="desk-activity-feed" aria-busy="true">
+        <div className="desk-activity-skeleton" aria-hidden>
+          <span />
+          <span />
+          <span />
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <p className="desk-activity-state is-error" role="alert">
+        {error}
+      </p>
+    );
+  }
+
   const convertedRequestIds = new Set(
     items.filter((item) => item.type === 'CONTACT_CONVERTED' && item.requestId).map((item) => item.requestId),
   );
-  const visible = source.filter(
+  const visible = items.filter(
     (item) => !(item.type === 'REQUEST_CREATED' && item.requestId && convertedRequestIds.has(item.requestId)),
   );
-  if (!visible.length) return <p className="desk-empty">Событий за последнее время нет.</p>;
+
+  if (!visible.length) {
+    return <p className="desk-activity-state">Событий за последнее время нет.</p>;
+  }
+
+  const slice = visible.slice(0, shown);
+  const hidden = Math.max(0, visible.length - slice.length);
+
   const groups: { label: string; items: ActivityItem[] }[] = [];
-  for (const item of visible) {
+  for (const item of slice) {
     const label = dayLabel(item.at);
     const last = groups[groups.length - 1];
     if (last?.label === label) last.items.push(item);
@@ -70,34 +117,47 @@ export function ActivityFeed({ items, requestBasePath = '/dashboard/manager/requ
   }
 
   return (
-    <div className="desk-timeline">
+    <div className="desk-activity-feed">
       {groups.map((group) => (
-        <section key={group.label}>
-          <h3>{group.label}</h3>
-          <ul>
+        <section key={group.label} className="desk-activity-day">
+          <h3 className="desk-activity-day-label">{group.label}</h3>
+          <ul className="desk-activity-list">
             {group.items.map((item) => {
               const Icon = ICONS[item.type] || CheckCircle2;
               const view = present(item);
-              const body = (
+              const href = activityHref(item, requestBasePath, messagesPath);
+              const main = (
                 <>
-                  <strong>{view.title}</strong>
-                  {view.context ? <span>{view.context}</span> : null}
-                  <time dateTime={item.at}>{formatRelativeTime(item.at)}</time>
+                  <span className="desk-activity-title">{view.title}</span>
+                  {view.client ? <span className="desk-activity-client">{view.client}</span> : null}
                 </>
               );
               return (
-                <li key={item.id} className={`is-${item.type.toLowerCase()}`}>
+                <li key={item.id} className="desk-activity-row">
                   <Icon size={16} aria-hidden />
-                  {item.requestId ? <Link to={`${requestBasePath}/${item.requestId}`}>{body}</Link> : <div>{body}</div>}
+                  {href ? (
+                    <Link className="desk-activity-main" to={href}>
+                      {main}
+                    </Link>
+                  ) : (
+                    <div className="desk-activity-main">{main}</div>
+                  )}
+                  <time className="desk-activity-time" dateTime={item.at}>
+                    {formatRelativeTime(item.at)}
+                  </time>
                 </li>
               );
             })}
           </ul>
         </section>
       ))}
-      {items.length > initial ? (
-        <button type="button" className="desk-more" onClick={() => setExpanded((value) => !value)}>
-          {expanded ? 'Свернуть' : `Ещё ${items.length - initial}`}
+      {hidden > 0 ? (
+        <button
+          type="button"
+          className="desk-activity-more"
+          onClick={() => setShown((count) => count + initial)}
+        >
+          Показать ещё {hidden}
         </button>
       ) : null}
     </div>

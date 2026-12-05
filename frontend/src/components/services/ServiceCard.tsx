@@ -1,9 +1,7 @@
 import { ArrowRight, Clock, Sparkles } from 'lucide-react';
-import type { CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
+import type { CSSProperties, KeyboardEvent } from 'react';
 import { SiteImage } from '../ui/SiteImage';
 import { getCategoryMeta } from '../../features/services/categoryConfig';
-import { prefillService } from '../../features/services/prefill';
 import type { ServiceItem } from '../../features/services/types';
 import { estimateDuration, isFeaturedService, resolveServiceImage } from '../../features/services/utils';
 
@@ -11,35 +9,48 @@ interface ServiceCardProps {
   item: ServiceItem;
   variant?: 'default' | 'compact' | 'featured';
   index?: number;
+  onOpen?: (item: ServiceItem) => void;
 }
 
-export function ServiceCard({ item, variant = 'default', index = 0 }: ServiceCardProps) {
+export function ServiceCard({ item, variant = 'default', index = 0, onOpen }: ServiceCardProps) {
   const meta = getCategoryMeta(item.category);
   const Icon = meta.icon;
   const featured = isFeaturedService(item);
   const image = resolveServiceImage(item);
   const duration = estimateDuration(item.category);
+  const interactive = Boolean(onOpen);
 
   const cardClass = [
     'fm-svc-card',
     variant === 'featured' ? 'fm-svc-card--featured' : '',
     variant === 'compact' ? 'fm-svc-card--compact' : '',
     featured ? 'fm-svc-card--ai' : '',
+    interactive ? 'fm-svc-card--interactive' : '',
   ]
     .filter(Boolean)
     .join(' ');
 
-  const ctaTo = featured ? '/consult' : '/booking';
-  const ctaLabel = featured ? 'Начать консультацию' : 'Записаться';
+  function openDetails() {
+    onOpen?.(item);
+  }
 
-  function handleClick() {
-    if (!featured) prefillService(item);
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (!onOpen) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      openDetails();
+    }
   }
 
   return (
     <article
       className={cardClass}
       style={{ '--svc-accent': meta.accent, '--svc-delay': `${index * 60}ms` } as CSSProperties}
+      role={interactive ? 'button' : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      aria-label={interactive ? `Услуга: ${item.title}` : undefined}
+      onClick={interactive ? openDetails : undefined}
+      onKeyDown={interactive ? handleKeyDown : undefined}
     >
       <div className="fm-svc-card__media">
         <SiteImage src={image} alt={item.title} />
@@ -68,10 +79,12 @@ export function ServiceCard({ item, variant = 'default', index = 0 }: ServiceCar
 
         <div className="fm-svc-card__footer">
           <span className="fm-price">{item.price || 'Стоимость по осмотру'}</span>
-          <Link to={ctaTo} className="fm-svc-card__cta" onClick={handleClick}>
-            <span className="fm-svc-card__cta-label">{ctaLabel}</span>
-            <ArrowRight size={15} strokeWidth={2.25} aria-hidden="true" className="fm-svc-card__cta-icon" />
-          </Link>
+          {interactive ? (
+            <span className="fm-svc-card__more">
+              Подробнее
+              <ArrowRight size={14} aria-hidden="true" />
+            </span>
+          ) : null}
         </div>
       </div>
     </article>

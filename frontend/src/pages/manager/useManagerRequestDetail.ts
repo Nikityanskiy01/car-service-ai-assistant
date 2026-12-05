@@ -135,11 +135,11 @@ export function useManagerRequestDetail(adminZone = false) {
   }, []);
 
   useEffect(() => {
-    if (tab !== 'history' || !requestId) return;
+    if (!requestId) return;
     void getRequestStatusHistory(requestId)
       .then((data) => setStatusHistory(data.items))
       .catch(() => setStatusHistory([]));
-  }, [tab, requestId]);
+  }, [requestId, request?.version]);
 
   const owner = request?.client?.fullName || request?.guestName || 'Гость';
   const phone = request?.client?.phone || request?.guestPhone || '';
@@ -179,7 +179,9 @@ export function useManagerRequestDetail(adminZone = false) {
       setRequest({ ...request, version: updated.version, staffNote: updated.staffNote ?? staffNote });
       success('Заметка сохранена');
     } catch (e) {
-      toastError(e instanceof Error ? e.message : 'Не удалось сохранить заметку');
+      const message = e instanceof Error ? e.message : 'Не удалось сохранить заметку';
+      toastError(message);
+      throw e instanceof Error ? e : new Error(message);
     }
   }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { upsertConsultationFeedback } from '../../api/dashboard';
 import { toFeedbackPayload } from '../../lib/consultationFeedbackPayload';
+import { DateLocalInput } from '../forms/DateLocalInput';
 import { Button } from '../ui/Button';
 import { Textarea } from '../ui/Textarea';
 import { HintTooltip } from '../manager/help/HintLabel';
@@ -260,11 +261,11 @@ export function ConsultationFeedbackPanel({
           </label>
           <label className="stack gap-xs">
             <span>Дата</span>
-            <input
+            <DateLocalInput
               className="input"
-              type="date"
               value={repairCompletedAt}
-              onChange={(e) => setRepairCompletedAt(e.target.value)}
+              onChange={setRepairCompletedAt}
+              aria-label="Дата завершения ремонта"
             />
           </label>
         </div>

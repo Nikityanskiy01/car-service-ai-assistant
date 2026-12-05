@@ -1,0 +1,266 @@
+/* ИИ-студия: справочники (категории услуг и материалы) */
+
+.ai-reference-studio {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ai-reference-info {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface-secondary) 55%, var(--color-surface));
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.ai-reference-info strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.ai-reference-info ul {
+  margin: 8px 0 0;
+  padding-left: 1.15rem;
+}
+
+.ai-reference-info li + li {
+  margin-top: 4px;
+}
+
+.ai-reference-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ai-reference-tabs .tab {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  padding: 10px 16px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  font-weight: 500;
+}
+
+.ai-reference-tabs .tab:hover:not(.tab-active) {
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-surface-secondary) 70%, transparent);
+}
+
+.ai-reference-tabs .tab-active {
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, #f07832 12%, var(--color-surface));
+  border-bottom-color: #f07832;
+  font-weight: 650;
+}
+
+.ai-reference-panel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.ai-reference-toolbar {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ai-reference-toolbar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.ai-reference-toolbar-filters .form-field {
+  margin: 0;
+  flex: 1 1 10rem;
+  min-width: min(100%, 12rem);
+}
+
+.ai-reference-toolbar-filters .form-field--filter {
+  flex: 0 1 11rem;
+  min-width: 9rem;
+}
+
+.ai-reference-count {
+  margin: 0;
+  width: 100%;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.ai-reference-table-wrap {
+  padding: 0 0 4px;
+}
+
+.ai-reference-table-wrap .table th {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.ai-reference-table-wrap .table td {
+  font-size: 0.875rem;
+  vertical-align: middle;
+}
+
+.ai-reference-cell-name {
+  font-weight: 600;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.ai-reference-cell-muted {
+  color: var(--color-text-secondary);
+  max-width: 28rem;
+  overflow-wrap: anywhere;
+}
+
+.ai-reference-cell-excerpt {
+  color: var(--color-text-secondary);
+  max-width: 22rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-reference-row-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.ai-reference-row-btn:hover .ai-reference-cell-name {
+  color: color-mix(in srgb, #f07832 75%, var(--color-text-primary));
+}
+
+.ai-reference-row-btn:focus-visible {
+  outline: none;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 2px color-mix(in srgb, #f07832 45%, transparent);
+}
+
+.ai-reference-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.ai-reference-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.ai-reference-icon-btn:hover:not(:disabled) {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+}
+
+.ai-reference-icon-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #f07832 45%, transparent);
+}
+
+.ai-reference-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ai-reference-panel-empty {
+  padding: 24px 16px;
+}
+
+.ai-reference-banner-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--color-danger, #c43) 35%, var(--color-border));
+  background: color-mix(in srgb, var(--color-danger, #c43) 8%, var(--color-surface));
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+}
+
+.ai-reference-material-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ai-reference-material-meta {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.ai-reference-material-body {
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-secondary);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: min(50vh, 24rem);
+  overflow: auto;
+}
+
+.ai-reference-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .ai-reference-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ai-reference-table-wrap .table th:nth-child(2),
+  .ai-reference-table-wrap .table td:nth-child(2) {
+    display: none;
+  }
+}

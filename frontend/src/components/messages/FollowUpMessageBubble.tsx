@@ -35,9 +35,16 @@ function DeliveryTicks({ status }: { status: 'sent' | 'read' }) {
 type Props = {
   message: FollowUpMessage;
   viewerRole?: 'CLIENT' | 'MANAGER' | 'ADMINISTRATOR';
+  groupedWithPrevious?: boolean;
+  isGroupTail?: boolean;
 };
 
-export function FollowUpMessageBubble({ message, viewerRole = 'CLIENT' }: Props) {
+export function FollowUpMessageBubble({
+  message,
+  viewerRole = 'CLIENT',
+  groupedWithPrevious = false,
+  isGroupTail = true,
+}: Props) {
   const isOwn =
     viewerRole === 'CLIENT'
       ? message.author?.role === 'CLIENT'
@@ -45,20 +52,29 @@ export function FollowUpMessageBubble({ message, viewerRole = 'CLIENT' }: Props)
   const name = isOwn
     ? 'Вы'
     : message.author?.fullName || (viewerRole === 'CLIENT' ? 'Менеджер' : 'Клиент');
-  const deliveryStatus = isOwn ? message.deliveryStatus || 'sent' : null;
+  const deliveryStatus = isOwn ? message.deliveryStatus ?? null : null;
+
+  const classNames = [
+    'follow-up-bubble',
+    isOwn ? 'is-own' : 'is-peer',
+    groupedWithPrevious ? 'is-grouped' : '',
+    groupedWithPrevious && isGroupTail ? 'is-group-tail' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <article
-      className={`follow-up-bubble ${isOwn ? 'is-own' : 'is-peer'}`}
-      aria-label={`Сообщение: ${name}`}
-    >
+    <article className={classNames} aria-label={`Сообщение: ${name}`}>
       {!isOwn ? (
-        <div className="follow-up-bubble-avatar" aria-hidden>
-          {initials(name) || 'М'}
+        <div
+          className={`follow-up-bubble-avatar${groupedWithPrevious ? ' is-spacer' : ''}`}
+          aria-hidden
+        >
+          {groupedWithPrevious ? '' : initials(name) || 'М'}
         </div>
       ) : null}
       <div className="follow-up-bubble-stack">
-        {!isOwn ? <p className="follow-up-bubble-name">{name}</p> : null}
+        {!isOwn && !groupedWithPrevious ? <p className="follow-up-bubble-name">{name}</p> : null}
         <div className="follow-up-bubble-card">
           {message.body ? <p className="follow-up-bubble-text">{message.body}</p> : null}
           <MessageAttachmentList attachments={message.attachments} />

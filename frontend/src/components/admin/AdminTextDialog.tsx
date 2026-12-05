@@ -9,6 +9,7 @@ export type AdminTextField = {
   label: string;
   value: string;
   multiline?: boolean;
+  required?: boolean;
 };
 
 export function AdminTextDialog({
@@ -58,13 +59,13 @@ export function AdminTextDialog({
                 value={values[field.name] ?? ''}
                 onChange={(e) => setValues((prev) => ({ ...prev, [field.name]: e.target.value }))}
                 rows={6}
-                required
+                required={field.required !== false}
               />
             ) : (
               <Input
                 value={values[field.name] ?? ''}
                 onChange={(e) => setValues((prev) => ({ ...prev, [field.name]: e.target.value }))}
-                required
+                required={field.required !== false}
               />
             )}
           </label>

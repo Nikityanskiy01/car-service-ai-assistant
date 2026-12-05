@@ -6,6 +6,7 @@ import { serviceHighlights } from '../../features/services/data';
 import type { ServiceItem } from '../../features/services/types';
 import { isFeaturedService } from '../../features/services/utils';
 import { ServiceCard } from './ServiceCard';
+import { ServiceDetailModal } from './ServiceDetailModal';
 
 interface ServicesShowcaseProps {
   services: ServiceItem[];
@@ -14,6 +15,7 @@ interface ServicesShowcaseProps {
 export function ServicesShowcase({ services }: ServicesShowcaseProps) {
   const categories = useMemo(() => getAllCategories(services), [services]);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
 
   const featured = services.find(isFeaturedService);
   const filtered = activeCategory ? services.filter((s) => s.category === activeCategory) : services;
@@ -73,11 +75,13 @@ export function ServicesShowcase({ services }: ServicesShowcaseProps) {
       </div>
 
       <div className="fm-svc-showcase__grid">
-        {featured ? <ServiceCard item={featured} variant="featured" /> : null}
+        {featured ? <ServiceCard item={featured} variant="featured" onOpen={setSelectedService} /> : null}
         {preview.map((item, i) => (
-          <ServiceCard key={item.id} item={item} variant="compact" index={i} />
+          <ServiceCard key={item.id} item={item} variant="compact" index={i} onOpen={setSelectedService} />
         ))}
       </div>
+
+      <ServiceDetailModal item={selectedService} onClose={() => setSelectedService(null)} />
     </section>
   );
 }

@@ -5,6 +5,7 @@ import {
   CirclePlus,
   Database,
   MessageSquare,
+  Phone,
   Plug,
   RefreshCw,
   Send,
@@ -31,6 +32,8 @@ const KIND_ICON: Record<RequestHistoryKind, typeof CirclePlus> = {
   message: MessageSquare,
   feedback: BadgeCheck,
   crm: Database,
+  call: Phone,
+  note: MessageSquare,
 };
 
 export function ManagerRequestHistoryTab({ d }: { d: LoadedManagerRequest }) {
@@ -41,6 +44,7 @@ export function ManagerRequestHistoryTab({ d }: { d: LoadedManagerRequest }) {
     messages: d.messages,
     feedbackUpdatedAt: session?.feedback?.updatedAt,
     succeededJobs: d.integrations?.jobs?.filter((job) => job.status === 'SUCCEEDED'),
+    callLog: d.request.callLog,
   });
   const jobs = [...(d.integrations?.jobs ?? [])].sort(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),

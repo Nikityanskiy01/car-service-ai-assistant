@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { FollowUpMessage } from '../../api/dashboard';
 import type { PendingAttachment } from '../requests/MessageAttachmentInput';
 import { Card } from '../ui/Card';
@@ -37,6 +38,9 @@ type Props = {
   emptyDescription?: string;
   title?: string;
   subtitle?: string;
+  variant?: 'card' | 'messenger' | 'embedded';
+  threadHeader?: ReactNode;
+  scrollKey?: string;
 };
 
 export function FollowUpChatPanel({
@@ -57,7 +61,54 @@ export function FollowUpChatPanel({
   emptyDescription,
   title,
   subtitle,
+  variant = 'card',
+  threadHeader,
+  scrollKey,
 }: Props) {
+  const isMessenger = variant === 'messenger' || variant === 'embedded';
+  const threadLayout = isMessenger ? 'messenger' : 'card';
+
+  const threadBlock = (
+    <div className={isMessenger ? 'messenger-panel-body' : 'consult-chat-body'}>
+      <FollowUpChatThread
+        messages={messages}
+        viewerRole={viewerRole}
+        emptyTitle={emptyTitle}
+        emptyDescription={emptyDescription}
+        layout={threadLayout}
+        scrollKey={scrollKey}
+      />
+    </div>
+  );
+
+  const composer = (
+    <FollowUpChatComposer
+      value={value}
+      onChange={onChange}
+      onSubmit={onSubmit}
+      disabled={disabled}
+      sending={sending}
+      error={error}
+      placeholder={placeholder}
+      attachments={attachments}
+      onAttachmentsChange={onAttachmentsChange}
+      templates={closedMessage ? undefined : templates}
+      closedMessage={closedMessage}
+    />
+  );
+
+  if (isMessenger) {
+    return (
+      <div
+        className={`messenger-panel${variant === 'embedded' ? ' messenger-panel--embedded' : ''}`}
+      >
+        {threadHeader}
+        {threadBlock}
+        {composer}
+      </div>
+    );
+  }
+
   return (
     <Card className="consult-chat-card follow-up-chat-card">
       {title ? (
@@ -73,27 +124,8 @@ export function FollowUpChatPanel({
           ) : null}
         </header>
       ) : null}
-      <div className="consult-chat-body">
-        <FollowUpChatThread
-          messages={messages}
-          viewerRole={viewerRole}
-          emptyTitle={emptyTitle}
-          emptyDescription={emptyDescription}
-        />
-      </div>
-      <FollowUpChatComposer
-        value={value}
-        onChange={onChange}
-        onSubmit={onSubmit}
-        disabled={disabled}
-        sending={sending}
-        error={error}
-        placeholder={placeholder}
-        attachments={attachments}
-        onAttachmentsChange={onAttachmentsChange}
-        templates={closedMessage ? undefined : templates}
-        closedMessage={closedMessage}
-      />
+      {threadBlock}
+      {composer}
     </Card>
   );
 }

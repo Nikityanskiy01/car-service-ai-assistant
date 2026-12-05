@@ -11,6 +11,7 @@ import {
   BookingStepWhen,
 } from '../../features/booking/BookingSteps';
 import { BOOKING_STEPS } from '../../features/booking/bookingWizard';
+import { BookingSuccessScreen } from '../../features/booking/BookingSuccessScreen';
 import { useBookingPage } from '../../features/booking/useBookingPage';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { formatBookingRequestSummary } from '../../lib/bookingDisplay';
@@ -96,6 +97,16 @@ function BookingPageReady() {
           if (v) page.setConsentError(null);
         }}
       />
+    );
+  }
+
+  if (page.successView) {
+    return (
+      <div className="fm-page booking-page">
+        <div className="booking-shell">
+          <BookingSuccessScreen view={page.successView} onNewBooking={page.startNewBooking} />
+        </div>
+      </div>
     );
   }
 
@@ -203,18 +214,10 @@ function BookingPageReady() {
                 )}
               </div>
 
-              {page.status ? (
-                <div className="stack" style={{ gap: '0.5rem' }}>
-                  <p className={page.statusError ? 'form-status is-error' : 'form-status is-success'} role="status">
-                    {page.status}
-                  </p>
-                  {!page.statusError && !page.isClient ? (
-                    <p className="muted-text">
-                      Хотите отслеживать статус?{' '}
-                      <Link to="/register">Создайте аккаунт</Link> или <Link to="/login">войдите</Link>.
-                    </p>
-                  ) : null}
-                </div>
+              {page.status && page.statusError ? (
+                <p className="form-status is-error" role="alert">
+                  {page.status}
+                </p>
               ) : null}
             </form>
           </div>

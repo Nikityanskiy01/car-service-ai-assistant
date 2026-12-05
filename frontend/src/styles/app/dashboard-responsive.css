@@ -36,43 +36,32 @@
   }
 
   .kanban-board {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    gap: 0.75rem;
-    overflow-x: auto;
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
-    padding-bottom: 0.35rem;
-    scrollbar-width: thin;
+    min-height: min(28rem, calc(100dvh - 12rem));
+    max-height: calc(100dvh - 10rem);
   }
 
   .kanban-column {
-    flex: 0 0 min(82vw, 280px);
-    width: min(82vw, 280px);
-    max-width: 100%;
+    flex: 0 0 min(86vw, 280px);
+    width: min(86vw, 280px);
+    min-width: min(86vw, 260px);
     scroll-snap-align: start;
-    min-width: min(82vw, 280px);
   }
 }
 
 @media (max-width: 920px) {
   .kanban-board {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    gap: 0.75rem;
-    overflow-x: auto;
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
-    padding-bottom: 0.35rem;
+    min-height: min(26rem, calc(100dvh - 11rem));
+    max-height: calc(100dvh - 9.5rem);
   }
 
   .kanban-column {
-    flex: 0 0 min(78vw, 260px);
-    width: min(78vw, 260px);
-    min-width: min(78vw, 260px);
-    max-width: 100%;
+    flex: 0 0 min(82vw, 272px);
+    width: min(82vw, 272px);
+    min-width: min(82vw, 260px);
     scroll-snap-align: start;
   }
 

@@ -10,19 +10,35 @@ import { isPgvectorAvailable, searchEmbeddingNeighbors } from '../../lib/pgvecto
 
 export async function getCaseMemoryStats() {
   const env = getEnv();
-  const [indexed, completed, lastRow] = await Promise.all([
+  const [indexed, completed, eligibleForIndexingSessions, lastRow] = await Promise.all([
     prisma.consultationCaseEmbedding.count(),
     prisma.consultationSession.count({ where: { status: 'COMPLETED' } }),
+    prisma.consultationSession.count({
+      where: {
+        status: 'COMPLETED',
+        extracted: {
+          is: {
+            symptoms: { not: '' },
+          },
+        },
+      },
+    }),
     prisma.consultationCaseEmbedding.findFirst({
       orderBy: { updatedAt: 'desc' },
       select: { updatedAt: true },
     }),
   ]);
 
+  const eligibleCoveragePercent = eligibleForIndexingSessions
+    ? Math.round((indexed / eligibleForIndexingSessions) * 100)
+    : 0;
+
   return {
     indexedSessions: indexed,
     completedSessions: completed,
+    eligibleForIndexingSessions,
     coveragePercent: completed ? Math.round((indexed / completed) * 100) : 0,
+    eligibleCoveragePercent,
     semanticEnabled: Boolean(env.CASE_MEMORY_SEMANTIC_ENABLED),
     lexicalFallback: Boolean(env.CASE_MEMORY_LEXICAL_FALLBACK),
     embeddingModel: env.LLM_EMBEDDING_MODEL || null,

@@ -5,6 +5,7 @@ export const STORAGE_KEYS = {
   consultMode: 'car_service_consult_mode',
   consultIdempotencyKey: 'car_service_consult_idempotency_key',
   bookingPrefill: 'car_service_booking_prefill',
+  bookingSuccessResult: 'car_service_booking_success_result',
   consultPrefill: 'car_service_consult_prefill',
   sidebarCollapsed: 'car_service_sidebar_collapsed',
   clientOnboardingDone: 'car_service_client_onboarding_done',

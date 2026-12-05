@@ -88,8 +88,9 @@ export function FollowUpChatComposer({
   return (
     <form className="chat-composer follow-up-chat-composer" onSubmit={(e) => void handleSubmit(e)}>
       {templates?.length ? (
-        <div className="quick-replies follow-up-chat-templates" role="group" aria-label="Быстрые ответы">
-          <div className="quick-replies-list">
+        <details className="messenger-quick-replies follow-up-chat-templates">
+          <summary>Быстрые ответы</summary>
+          <div className="messenger-quick-replies-list quick-replies-list" role="group" aria-label="Шаблоны">
             {templates.map((template) => (
               <button
                 key={template.id}
@@ -101,7 +102,7 @@ export function FollowUpChatComposer({
               </button>
             ))}
           </div>
-        </div>
+        </details>
       ) : null}
 
       {onAttachmentsChange && attachments.length > 0 ? (

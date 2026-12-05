@@ -2,6 +2,7 @@
 @import './app/base.css';
 @import './app/base-landing.css';
 @import './app/base-forms.css';
+@import './app/datetime-local-input.css';
 @import './app/dashboard-shell.css';
 @import './app/dashboard-shell-notifications.css';
 @import './app/dashboard-shell-page.css';
@@ -12,16 +13,21 @@
 @import './app/dashboard-consultation-chat.css';
 @import './app/dashboard-consultation-composer.css';
 @import './app/dashboard-followup.css';
+@import './app/crm-messenger.css';
 @import './app/dashboard-diagnosis.css';
 @import './app/dashboard-chrome.css';
 @import './app/dashboard-responsive.css';
 @import './app/dashboard-alerts.css';
 @import './app/request-detail.css';
 @import './app/request-detail-tabs.css';
+@import './app/manager-requests-workbench.css';
 @import './app/dashboard-alerts-ops.css';
 @import './app/dashboard-alerts-completion.css';
 @import './app/admin.css';
 @import './app/admin-ops.css';
+@import './app/admin-ai-scenarios.css';
+@import './app/admin-ai-reference.css';
+@import './app/admin-ai-memory.css';
 @import './app/admin-tools.css';
 @import './app/client-cases.css';
 @import './app/client-cases-bookings.css';
@@ -61,4 +67,5 @@
 @import './app/console.css';
 @import './app/manager-redesign.css';
 @import './app/workdesk-final.css';
+@import './app/workdesk-insights.css';
 @import './app/workdesk-schedule.css';

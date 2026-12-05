@@ -52,13 +52,9 @@ export const BOOKING_STEPS = [
   },
 ] as const;
 
-function pad(value: number) {
-  return String(value).padStart(2, '0');
-}
+import { toDatetimeLocalValue } from '../../lib/datetimeLocal';
 
-export function toDatetimeLocalValue(date: Date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
+export { toDatetimeLocalValue };
 
 export function buildQuickSlots(): QuickSlot[] {
   const make = (daysFromNow: number, hour: number, minute: number, label: string, hint: string): QuickSlot => {

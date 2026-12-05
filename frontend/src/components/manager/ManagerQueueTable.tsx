@@ -5,7 +5,12 @@ import { Button } from '../console/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../console/ui/table';
 import type { RequestListParams } from '../../api/dashboard';
 import { formatRequestNumber, SERVICE_REQUEST_STATUS_LABELS, URGENCY_LABELS, urgencyHint } from '../../lib/labels';
-import { formatRelativeTime, getRequestConfidence, getRequestUrgency } from '../../lib/managerRequestHelpers';
+import {
+  formatRelativeTime,
+  getRequestConfidence,
+  getRequestUrgency,
+  requestSourceLabel,
+} from '../../lib/managerRequestHelpers';
 import { slaLabel } from '../../lib/requestSla';
 import { QUEUE_STATUS_HINTS } from '../../lib/managerGuide';
 import { HintLabel, HintTooltip } from './help/HintLabel';
@@ -41,7 +46,7 @@ function urgencyVariant(urgency: string | null): 'secondary' | 'warning' | 'dest
 }
 
 function rowTone(item: ServiceRequest, sla: string | null, urgency: string | null) {
-  if (sla) return 'hot';
+  if (sla) return undefined;
   if (urgency === 'critical' || urgency === 'high') return 'warn';
   if (item.status === 'NEW' && !item.assignedManager) return 'fresh';
   return undefined;
@@ -82,14 +87,17 @@ export function ManagerQueueTable({
                     onChange={onToggleSelectAll}
                   />
               </TableHead>
+              <TableHead>{sortableHeader(sort, dir, 'createdAt', 'Создана', onToggleSort)}</TableHead>
               <TableHead>{sortableHeader(sort, dir, 'client', 'Клиент', onToggleSort)}</TableHead>
-              <TableHead>{sortableHeader(sort, dir, 'car', 'Обращение', onToggleSort)}</TableHead>
+              <TableHead>{sortableHeader(sort, dir, 'car', 'Авто', onToggleSort)}</TableHead>
+              <TableHead>Проблема</TableHead>
+              <TableHead>Источник</TableHead>
               <TableHead>
                 <HintLabel hint="Оценка ИИ по симптомам, не приоритет сервиса">Срочность</HintLabel>
               </TableHead>
               <TableHead>{sortableHeader(sort, dir, 'status', 'Статус', onToggleSort)}</TableHead>
-              <TableHead>Менеджер</TableHead>
-              <TableHead>{sortableHeader(sort, dir, 'createdAt', 'Когда', onToggleSort)}</TableHead>
+              <TableHead>Ответственный</TableHead>
+              <TableHead>Запись</TableHead>
               <TableHead className="w-12">
                 <span className="sr-only">Действия</span>
               </TableHead>
@@ -104,6 +112,9 @@ export function ManagerQueueTable({
               const sla = slaLabel(item);
               const car = `${item.snapshotMake || ''} ${item.snapshotModel || ''}`.trim();
               const clientName = item.client?.fullName || item.guestName || 'Гость';
+              const source = requestSourceLabel(item.consultationSession, item.clientId);
+              const bookingHint =
+                item.status === 'SCHEDULED' ? 'Назначена' : item.status === 'COMPLETED' ? 'Была' : '—';
               const tone = rowTone(item, sla, urgency);
                   const showAiGap =
                     !sla && !urgency && confidence == null && (item.status === 'NEW' || item.status === 'IN_PROGRESS');
@@ -127,6 +138,22 @@ export function ManagerQueueTable({
                           onChange={() => onToggleSelected(item.id)}
                         />
                       </TableCell>
+                      <TableCell className="queue-created">
+                        <span className="queue-date-cell">
+                          <span className="tabular-nums">{formatRelativeTime(item.createdAt)}</span>
+                          <span className="queue-request-id tnum">
+                            №{formatRequestNumber(item.id)}
+                          </span>
+                          <span className="queue-date-sub tabular-nums">
+                            {new Date(item.createdAt).toLocaleDateString('ru-RU', {
+                              day: '2-digit',
+                              month: '2-digit',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </span>
+                        </span>
+                      </TableCell>
                       <TableCell>
                         <span className="queue-client-cell">
                           <Link to={detailPath} className="queue-client-name">
@@ -149,20 +176,26 @@ export function ManagerQueueTable({
                               </Button>
                             </span>
                           ) : null}
-                          <span className="queue-request-id">№{formatRequestNumber(item.id)}</span>
                         </span>
                       </TableCell>
                       <TableCell>
-                        <span className="queue-case-cell">
-                          <span className="queue-car-line">{car || 'Авто не указано'}</span>
-                          <span className="queue-problem-cell" title={item.snapshotSymptoms || undefined}>
-                            {item.snapshotSymptoms?.slice(0, 90) || 'Без описания'}
-                          </span>
+                        <span className="queue-car-line">{car || '—'}</span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="queue-problem-cell" title={item.snapshotSymptoms || undefined}>
+                          {item.snapshotSymptoms?.slice(0, 72) || '—'}
                         </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="queue-source-cell">{source}</span>
                       </TableCell>
                       <TableCell>
                         <span className="queue-signal-cell">
-                          {sla ? <Badge variant="destructive">{sla}</Badge> : null}
+                          {sla ? (
+                            <span className="queue-sla-overdue" title="Просрочен срок первого ответа">
+                              {sla}
+                            </span>
+                          ) : null}
                           {urgency && urgency !== 'low' ? (
                             <HintTooltip hint={urgencyHint(urgency)}>
                               <Badge variant={urgencyVariant(urgency)}>
@@ -183,13 +216,12 @@ export function ManagerQueueTable({
                     </HintTooltip>
                   </TableCell>
                   <TableCell>
-                    {item.assignedManager?.fullName || <span className="text-muted-foreground">не назначен</span>}
+                    {item.assignedManager?.fullName || (
+                      <span className="text-muted-foreground">Не назначен</span>
+                    )}
                   </TableCell>
                   <TableCell>
-                    <span className="queue-date-cell">
-                      <span className="tabular-nums">{formatRelativeTime(item.createdAt)}</span>
-                      <span className="block tabular-nums">{new Date(item.createdAt).toLocaleDateString('ru-RU')}</span>
-                    </span>
+                    <span className="queue-booking-cell">{bookingHint}</span>
                   </TableCell>
                   <TableCell>
                     <span className="queue-actions-cell">
@@ -263,11 +295,7 @@ export function ManagerQueueTable({
                   </Button>
                 </span>
               ) : null}
-              {sla ? (
-                <Badge variant="destructive" className="w-fit">
-                  {sla}
-                </Badge>
-              ) : null}
+              {sla ? <span className="queue-sla-overdue">{sla}</span> : null}
             </article>
           );
         })}

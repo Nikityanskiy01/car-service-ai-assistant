@@ -3,18 +3,12 @@ import { CalendarClock, X } from 'lucide-react';
 import { createStaffBooking, listServiceRequests, listStaffBookings } from '../../api/dashboard';
 import { formatBookingDateParts } from '../../lib/bookingDisplay';
 import { formatRequestNumber } from '../../lib/labels';
+import { DateTimeLocalInput } from '../forms/DateTimeLocalInput';
+import { toDatetimeLocalValue } from '../../lib/datetimeLocal';
 import { Button } from '../ui/Button';
 import { useToast } from '../ui/toastContext';
 import { useProductConfig } from '../../config/ProductConfigProvider';
 import type { ServiceRequest, ServiceRequestDetail } from '../../types/serviceRequest';
-
-function pad(value: number) {
-  return String(value).padStart(2, '0');
-}
-
-function toDatetimeLocalValue(date: Date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
 
 function defaultSlot() {
   const date = new Date();
@@ -198,17 +192,18 @@ export function AssignBookingDrawer({ open, request, seedQuery = '', onClose, on
                 <CalendarClock size={14} aria-hidden />
                 Дата и время
               </label>
-              <input
+              <DateTimeLocalInput
                 id="assign-booking-at"
-                type="datetime-local"
+                className="input"
                 required
                 min={minValue}
                 value={preferredAt}
                 disabled={busy}
-                onChange={(event) => {
-                  setPreferredAt(event.target.value);
+                onChange={(next) => {
+                  setPreferredAt(next);
                   if (error) setError(null);
                 }}
+                aria-label="Дата и время записи"
               />
               {preview ? (
                 <p className="booking-drawer-when">

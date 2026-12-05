@@ -43,6 +43,11 @@ vi.mock('../../auth/AuthProvider', () => ({
   }),
 }));
 
+vi.mock('../../hooks/usePublicFeatureFlags', () => ({
+  usePublicFeatureFlags: () => ({ data: { flags: { booking_public: true } }, loading: false }),
+  isPublicFlagOn: () => true,
+}));
+
 async function advanceGuestWizardToSubmit() {
   await userEvent.type(screen.getByLabelText('Предпочтительное время'), '2026-07-12T12:30');
   await userEvent.click(screen.getByRole('button', { name: 'Далее' }));
@@ -77,18 +82,24 @@ describe('booking page', () => {
   });
 
   it('creates guest booking request via wizard', async () => {
-    apiMock.mockResolvedValue({ id: 'booking-1' });
+    apiMock.mockResolvedValue({
+      id: 'booking-1',
+      status: 'PENDING',
+      preferredAt: '2026-07-12T12:30:00.000Z',
+      guestPhone: '79990000000',
+    });
     render(
       <MemoryRouter>
         <BookingPage />
       </MemoryRouter>,
     );
     await advanceGuestWizardToSubmit();
-    expect(await screen.findByText(/Запись отправлена/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Заявка на запись принята/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Отправить заявку' })).not.toBeInTheDocument();
     expect(apiMock).toHaveBeenCalledWith('/bookings/guest', expect.objectContaining({ method: 'POST' }));
   });
 
-  it('creates authenticated client booking and redirects to detail', async () => {
+  it('creates authenticated client booking and shows success screen', async () => {
     authState.isAuthenticated = true;
     authState.user = {
       id: '1',
@@ -97,7 +108,12 @@ describe('booking page', () => {
       phone: '+79990000000',
       email: 'a@b.c',
     };
-    apiMock.mockResolvedValue({ id: 'booking-auth-1' });
+    apiMock.mockResolvedValue({
+      id: 'booking-auth-1',
+      status: 'PENDING',
+      preferredAt: '2026-07-12T12:30:00.000Z',
+      guestPhone: '79990000000',
+    });
 
     render(
       <MemoryRouter>
@@ -114,9 +130,69 @@ describe('booking page', () => {
         body: expect.objectContaining({ preferredAt: '2026-07-12T12:30' }),
       }),
     );
-    expect(navigateMock).toHaveBeenCalledWith('/dashboard/client/bookings/booking-auth-1', {
-      replace: true,
+    expect(await screen.findByRole('heading', { name: /Заявка на запись принята/i })).toBeInTheDocument();
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('shows success screen after reload without resubmitting', async () => {
+    sessionStorage.setItem(
+      'car_service_booking_success_result',
+      JSON.stringify({
+        bookingId: 'booking-1',
+        requestNumber: 'BOOKING1',
+        headline: 'Заявка на запись принята',
+        lead: 'Тест',
+        status: 'PENDING',
+        statusLabel: 'Ожидает подтверждения',
+        statusHint: 'Подсказка',
+        preferredAtLabel: '12 июля 2026 г., 12:30',
+        serviceLabel: null,
+        vehicleLabel: null,
+        phoneLabel: '+7 (999) 000-00-00',
+        savedAt: new Date().toISOString(),
+      }),
+    );
+    render(
+      <MemoryRouter>
+        <BookingPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: /Заявка на запись принята/i })).toBeInTheDocument();
+    expect(apiMock).not.toHaveBeenCalledWith('/bookings/guest', expect.anything());
+    expect(apiMock).not.toHaveBeenCalledWith('/bookings', expect.anything());
+  });
+
+  it('keeps form data on API error and allows retry', async () => {
+    apiMock.mockRejectedValueOnce(new Error('Слот занят'));
+    apiMock.mockResolvedValueOnce({
+      id: 'booking-2',
+      status: 'PENDING',
+      preferredAt: '2026-07-12T12:30:00.000Z',
+      guestPhone: '79990000000',
     });
+    render(
+      <MemoryRouter>
+        <BookingPage />
+      </MemoryRouter>,
+    );
+    await advanceGuestWizardToSubmit();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Слот занят');
+    expect(screen.getByRole('button', { name: 'Отправить заявку' })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Отправить заявку' }));
+    expect(await screen.findByRole('heading', { name: /Заявка на запись принята/i })).toBeInTheDocument();
+    const guestPosts = apiMock.mock.calls.filter(
+      (call) => call[0] === '/bookings/guest' && (call[1] as { method?: string } | undefined)?.method === 'POST',
+    );
+    expect(guestPosts).toHaveLength(2);
+    const firstKey = (guestPosts[0]![1] as { headers?: Record<string, string> }).headers?.[
+      'Idempotency-Key'
+    ];
+    const secondKey = (guestPosts[1]![1] as { headers?: Record<string, string> }).headers?.[
+      'Idempotency-Key'
+    ];
+    expect(firstKey).toBeTruthy();
+    expect(secondKey).toBeTruthy();
+    expect(firstKey).not.toBe(secondKey);
   });
 
   it('binds garage vehicle from query and sends vehicleId', async () => {
@@ -192,12 +268,12 @@ describe('booking page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Далее' }));
 
     const select = await screen.findByLabelText(/Привязать к обращению/);
-    expect(select).toHaveTextContent(/№AAAABBBB/);
+    expect(select).toHaveTextContent(/№AAAAFFFF/);
     expect(select).toHaveTextContent(/Скрип тормозов/);
     expect(select).not.toHaveTextContent(/^Hyundai Solaris$/);
 
     await userEvent.selectOptions(select, 'aaaabbbb-cccc-dddd-eeee-ffffffffffff');
-    expect(await screen.findByText(/Обращение №AAAABBBB/)).toBeInTheDocument();
+    expect(await screen.findByText(/Обращение №AAAAFFFF/)).toBeInTheDocument();
     expect(screen.getByText(/Авто в заявке: Hyundai Solaris/)).toBeInTheDocument();
     expect(screen.getByText(/Запись на Renault Duster 2018 — это другое авто/)).toBeInTheDocument();
   });

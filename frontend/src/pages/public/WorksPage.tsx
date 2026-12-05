@@ -1,81 +1,22 @@
-import {
-  AlertCircle,
-  ArrowRight,
-  CheckCircle2,
-  Clock,
-  MessageSquare,
-  Search,
-  Wrench,
-  X,
-} from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { MessageSquare, Search, Wrench, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
 import { cmsSiteItemListSchema } from '../../api/schemas';
+import { WorkCaseCard } from '../../components/works/WorkCaseCard';
+import { WorkDetailModal } from '../../components/works/WorkDetailModal';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Loader } from '../../components/ui/Loader';
 import { Reveal } from '../../components/ui/Reveal';
 import { SiteImage } from '../../components/ui/SiteImage';
-import { siteImages, workImageAt } from '../../content/siteImages';
+import { siteImages } from '../../content/siteImages';
+import { inferWorkCategory, WORK_CATEGORIES, type WorkItem } from '../../features/public-works/workCase';
 import { useAsyncState } from '../../hooks/useAsyncState';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { cachedPublicFetch } from '../../lib/publicContentCache';
 
-interface WorkItem {
-  id: string;
-  title: string;
-  problem?: string;
-  result?: string;
-  term?: string;
-  description?: string;
-  imageUrl?: string;
-}
-
-type WorkCategory = {
-  id: string;
-  label: string;
-  keywords: string[];
-};
-
-const CATEGORIES: WorkCategory[] = [
-  { id: 'all', label: 'Все кейсы', keywords: [] },
-  {
-    id: 'brakes',
-    label: 'Тормоза',
-    keywords: ['тормоз', 'колод', 'диск', 'суппорт', 'вибрац'],
-  },
-  {
-    id: 'suspension',
-    label: 'Подвеска',
-    keywords: ['подвес', 'стойк', 'рычаг', 'сайлент', 'стук', 'кочк'],
-  },
-  {
-    id: 'engine',
-    label: 'Двигатель',
-    keywords: ['двиг', 'оборот', 'троен', 'check engine', 'дроссел', 'свеч', 'катуш'],
-  },
-  {
-    id: 'transmission',
-    label: 'Трансмиссия',
-    keywords: ['акпп', 'кпп', 'рывк', 'коробк', 'сцеплен'],
-  },
-  {
-    id: 'electric',
-    label: 'Электрика',
-    keywords: ['аккум', 'электр', 'утечк', 'разряд', 'провод'],
-  },
-  {
-    id: 'service',
-    label: 'ТО',
-    keywords: ['то ', 'регламент', 'планов', 'обслуживан', '90 тыс', 'масло', 'фильтр'],
-  },
-  {
-    id: 'ac',
-    label: 'Климат',
-    keywords: ['кондиц', 'фреон', 'холод', 'ск '],
-  },
-];
+const CATEGORIES = WORK_CATEGORIES;
 
 const fallbackWorks: WorkItem[] = [
   {
@@ -134,174 +75,6 @@ const fallbackWorks: WorkItem[] = [
   },
 ];
 
-function inferCategory(item: WorkItem): string {
-  const text = [item.title, item.problem, item.description, item.result].filter(Boolean).join(' ').toLowerCase();
-  let best = { id: 'other', score: 0 };
-  for (const cat of CATEGORIES) {
-    if (cat.id === 'all') continue;
-    const score = cat.keywords.reduce((acc, kw) => (text.includes(kw) ? acc + 1 : acc), 0);
-    if (score > best.score) best = { id: cat.id, score };
-  }
-  return best.id;
-}
-
-function categoryLabel(id: string) {
-  return CATEGORIES.find((c) => c.id === id)?.label ?? 'Ремонт';
-}
-
-function parseVehicle(title: string) {
-  const match = title.match(/^(.+?)\s*[—–-]\s*(.+)$/u);
-  if (!match) return { vehicle: title, symptom: '' };
-  return { vehicle: (match[1] ?? title).trim(), symptom: (match[2] ?? '').trim() };
-}
-
-function WorkCaseCard({
-  item,
-  onOpen,
-}: {
-  item: WorkItem;
-  onOpen: (item: WorkItem) => void;
-}) {
-  const category = inferCategory(item);
-  const { vehicle, symptom } = parseVehicle(item.title);
-  const excerpt = item.problem || item.description || '';
-
-  return (
-    <article
-      className="fm-works-card"
-      onClick={() => onOpen(item)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onOpen(item);
-        }
-      }}
-      role="button"
-      tabIndex={0}
-      aria-label={`Кейс: ${item.title}`}
-    >
-      <div className="fm-works-card-media">
-        <SiteImage src={workImageAt(item.imageUrl)} alt="" />
-        <div className="fm-works-card-overlay" aria-hidden="true" />
-        <span className="fm-tag">{categoryLabel(category)}</span>
-      </div>
-
-      <div className="fm-works-card-body">
-        <div className="fm-works-card-head">
-          <h3>{vehicle}</h3>
-          {symptom ? <p className="fm-works-symptom">{symptom}</p> : null}
-        </div>
-
-        {excerpt ? <p className="fm-works-excerpt">{excerpt}</p> : null}
-
-        <footer className="fm-works-card-foot">
-          {item.term ? (
-            <span className="fm-works-term-chip">
-              <Clock size={13} aria-hidden="true" />
-              {item.term}
-            </span>
-          ) : (
-            <span />
-          )}
-          <span className="fm-works-more">
-            Подробнее
-            <ArrowRight size={14} aria-hidden="true" />
-          </span>
-        </footer>
-      </div>
-    </article>
-  );
-}
-
-function WorkDetailModal({ item, onClose }: { item: WorkItem | null; onClose: () => void }) {
-  useEffect(() => {
-    if (!item) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [item, onClose]);
-
-  if (!item) return null;
-
-  const category = inferCategory(item);
-  const { vehicle, symptom } = parseVehicle(item.title);
-
-  return (
-    <div className="fm-works-modal-backdrop" onClick={onClose} role="presentation">
-      <div
-        className="fm-works-modal"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="work-modal-title"
-      >
-        <button type="button" className="fm-works-modal-close" onClick={onClose} aria-label="Закрыть">
-          <X size={20} />
-        </button>
-
-        <div className="fm-works-modal-grid">
-          <div className="fm-works-modal-media">
-            <SiteImage src={workImageAt(item.imageUrl)} alt="" priority />
-            <div className="fm-works-modal-badges">
-              <span className="fm-tag">{categoryLabel(category)}</span>
-              {item.term ? (
-                <span className="fm-works-term fm-works-term-inline">
-                  <Clock size={13} aria-hidden="true" />
-                  {item.term}
-                </span>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="fm-works-modal-content">
-            <h2 id="work-modal-title">{vehicle}</h2>
-            {symptom ? <p className="fm-works-modal-symptom">{symptom}</p> : null}
-
-            <div className="fm-works-modal-blocks">
-              <div className="fm-works-modal-block fm-works-modal-block-problem">
-                <AlertCircle size={18} aria-hidden="true" />
-                <div>
-                  <strong>Что беспокоило</strong>
-                  <p>{item.problem || '—'}</p>
-                </div>
-              </div>
-              <div className="fm-works-modal-block fm-works-modal-block-result">
-                <CheckCircle2 size={18} aria-hidden="true" />
-                <div>
-                  <strong>Что сделали</strong>
-                  <p>{item.description || item.result || '—'}</p>
-                </div>
-              </div>
-              <div className="fm-works-modal-block fm-works-modal-block-outcome">
-                <Wrench size={18} aria-hidden="true" />
-                <div>
-                  <strong>Итог для клиента</strong>
-                  <p>{item.result || 'Автомобиль выдан после контрольной проверки.'}</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="fm-works-modal-actions">
-              <Link className="fm-btn fm-btn-primary" to="/booking" onClick={onClose}>
-                Записаться на ремонт
-              </Link>
-              <Link className="fm-btn fm-btn-outline" to="/consult" onClick={onClose}>
-                ИИ-диагностика
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function WorksPage() {
   usePageMeta({
     title: 'Выполненные работы',
@@ -322,7 +95,7 @@ export function WorksPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return works.filter((item) => {
-      const cat = inferCategory(item);
+      const cat = inferWorkCategory(item);
       if (categoryFilter !== 'all' && cat !== categoryFilter) return false;
       if (!q) return true;
       const haystack = [item.title, item.problem, item.result, item.description, item.term]
@@ -336,7 +109,7 @@ export function WorksPage() {
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const item of works) {
-      const cat = inferCategory(item);
+      const cat = inferWorkCategory(item);
       counts.set(cat, (counts.get(cat) || 0) + 1);
     }
     return counts;

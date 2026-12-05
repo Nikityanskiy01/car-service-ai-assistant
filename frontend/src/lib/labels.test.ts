@@ -8,7 +8,7 @@ import {
 
 describe('labels', () => {
   it('formats request number without exposing full uuid', () => {
-    expect(formatRequestNumber('abcdef12-3456-7890-abcd-ef1234567890')).toBe('ABCDEF12');
+    expect(formatRequestNumber('abcdef12-3456-7890-abcd-ef1234567890')).toBe('ABCD7890');
   });
 
   it('maps service request statuses to Russian labels', () => {

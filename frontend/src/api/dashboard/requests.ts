@@ -272,11 +272,12 @@ export type ConversationListItem = {
   updatedAt: string;
 };
 
-export function listConversations(params: { filter?: 'all' | 'unread' | 'mine'; q?: string; page?: number } = {}) {
+export function listConversations(params: { filter?: 'all' | 'unread' | 'mine'; q?: string; page?: number; pageSize?: number } = {}) {
   const search = new URLSearchParams();
   if (params.filter) search.set('filter', params.filter);
   if (params.q) search.set('q', params.q);
   if (params.page) search.set('page', String(params.page));
+  if (params.pageSize) search.set("pageSize", String(params.pageSize));
   const query = search.toString();
   return api<{ items: ConversationListItem[]; unreadTotal: number; page: number }>(
     `/service-requests/conversations${query ? `?${query}` : ''}`,

@@ -177,12 +177,16 @@ export type AttentionItem = {
 
 const CLOSED_STATUSES = new Set(['COMPLETED', 'CANCELLED']);
 
-function requestSourceLabel(session?: { flowState?: unknown } | null) {
+export function requestSourceLabel(
+  session?: { flowState?: unknown } | null,
+  clientId?: string | null,
+) {
   const source = (session?.flowState as { source?: string } | null | undefined)?.source;
   if (source === 'manual_intake') return 'Приём без ИИ';
-  if (source === 'contact_form') return 'Из обращения с сайта';
+  if (source === 'contact_form') return 'Форма сайта';
   if (source === 'ai') return 'Консультация ИИ';
-  return undefined;
+  if (clientId) return 'Личный кабинет';
+  return 'Гость с сайта';
 }
 
 export function formatElapsed(iso: string, now = Date.now()) {
@@ -301,7 +305,7 @@ export function buildAttentionItems(
       requestId: request.id,
       version: request.version,
       status: request.status,
-      sourceLabel: requestSourceLabel(session),
+      sourceLabel: requestSourceLabel(session, request.clientId),
     });
   }
 
@@ -393,7 +397,13 @@ export function getIntegrationSummary(
   return 'Синхронизировано';
 }
 
-export type RequestHistoryKind = 'created' | 'status' | 'message' | 'feedback' | 'crm';
+export type RequestHistoryKind = 'created' | 'status' | 'message' | 'feedback' | 'crm' | 'call' | 'note';
+
+const CALL_OUTCOME_LABEL: Record<string, string> = {
+  DID_NOT_REACH: 'Не дозвонились',
+  AGREED: 'Договорились',
+  RESCHEDULE: 'Перенос',
+};
 
 export type RequestHistoryEvent = {
   id: string;
@@ -433,6 +443,7 @@ export function buildRequestHistoryEvents(input: {
   }>;
   feedbackUpdatedAt?: string | null;
   succeededJobs?: Array<{ id: string; updatedAt: string }>;
+  callLog?: Array<{ at: string; outcome: string }>;
 }): RequestHistoryEvent[] {
   const events: RequestHistoryEvent[] = [
     { id: 'created', at: input.createdAt, kind: 'created', title: 'Заявка создана' },
@@ -475,6 +486,15 @@ export function buildRequestHistoryEvents(input: {
       at: input.feedbackUpdatedAt,
       kind: 'feedback',
       title: 'Оценка диагноза ИИ сохранена',
+    });
+  }
+
+  for (const [index, entry] of (input.callLog ?? []).entries()) {
+    events.push({
+      id: `call-${entry.at}-${index}`,
+      at: entry.at,
+      kind: 'call',
+      title: CALL_OUTCOME_LABEL[entry.outcome] || 'Звонок',
     });
   }
 

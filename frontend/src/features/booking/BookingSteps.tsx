@@ -1,6 +1,7 @@
 import { ConsentCheckbox } from '../../components/forms/ConsentCheckbox';
 import { FormField } from '../../components/forms/FormField';
 import { PhoneInput } from '../../components/forms/PhoneInput';
+import { DateTimeLocalInput } from '../../components/forms/DateTimeLocalInput';
 import { Input } from '../../components/ui/Input';
 import { Textarea } from '../../components/ui/Textarea';
 import { formatBookingRequestOption, formatBookingRequestSummary, getRequestVehicleLabel } from '../../lib/bookingDisplay';
@@ -40,13 +41,12 @@ export function BookingStepWhen({
         })}
       </div>
       <FormField label="Другое время" htmlFor="bookingDate">
-        <Input
+        <DateTimeLocalInput
           id="bookingDate"
           name="preferredAt"
-          type="datetime-local"
           required
           value={preferredAt}
-          onChange={(e) => onPreferredAt(e.target.value)}
+          onChange={onPreferredAt}
           aria-label="Предпочтительное время"
         />
       </FormField>

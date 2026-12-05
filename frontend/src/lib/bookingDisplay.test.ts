@@ -55,7 +55,7 @@ describe('bookingDisplay', () => {
         snapshotSymptoms: 'Скрип тормозов',
         createdAt: '2026-08-12T10:00:00.000Z',
       }),
-    ).toMatch(/^№AAAABBBB · Скрип тормозов · Hyundai Solaris/);
+    ).toMatch(/^№AAAAFFFF · Скрип тормозов · Hyundai Solaris/);
   });
 
   it('falls back to car when the request has no symptoms', () => {
@@ -65,7 +65,7 @@ describe('bookingDisplay', () => {
         snapshotMake: 'Hyundai',
         snapshotModel: 'Solaris',
       }),
-    ).toBe('№AAAABBBB · Hyundai Solaris');
+    ).toBe('№AAAAFFFF · Hyundai Solaris');
   });
 
   it('summarizes a linked request for review and chips', () => {
@@ -74,7 +74,7 @@ describe('bookingDisplay', () => {
         id: 'aaaabbbb-cccc-dddd-eeee-ffffffffffff',
         snapshotSymptoms: 'Скрип тормозов',
       }),
-    ).toBe('№AAAABBBB · Скрип тормозов');
+    ).toBe('№AAAAFFFF · Скрип тормозов');
   });
 
   it('detects when the request car is not the booking car', () => {

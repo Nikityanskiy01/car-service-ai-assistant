@@ -2,6 +2,7 @@ import { ChevronDown, Droplets, Wrench } from 'lucide-react';
 import { FormField } from '../../../components/forms/FormField';
 import { Button } from '../../../components/ui/Button';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
+import { DateLocalInput } from '../../../components/forms/DateLocalInput';
 import { Input } from '../../../components/ui/Input';
 import { Modal } from '../../../components/ui/Modal';
 import { CATEGORY_OPTIONS, categoryTitle } from './vehicleDetailLabels';
@@ -102,11 +103,10 @@ export function VehicleDetailDialogs({ d }: { d: LoadedVehicleDetail }) {
 
           <div className="service-record-form-grid service-record-form-grid-primary">
             <FormField label="Дата" htmlFor="sr-date">
-              <Input
+              <DateLocalInput
                 id="sr-date"
-                type="date"
                 value={d.performedAt}
-                onChange={(e) => d.setPerformedAt(e.target.value)}
+                onChange={d.setPerformedAt}
                 required
               />
             </FormField>

@@ -1,0 +1,469 @@
+/* CRM messenger — conversations page + embedded thread */
+
+[data-console='manager'] .manager-conversations.messenger-page,
+[data-console='admin'] .manager-conversations.messenger-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-height: 0;
+  height: calc(100dvh - 7.5rem);
+  max-height: calc(100dvh - 7.5rem);
+}
+
+@media (max-width: 920px) {
+  [data-console='manager'].has-manager-bottom-nav .manager-conversations.messenger-page {
+    height: calc(100dvh - 7.5rem - 4.5rem - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 7.5rem - 4.5rem - env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.messenger-page-intro h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.messenger-page-intro p {
+  margin: 0.25rem 0 0;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+  max-width: 52ch;
+}
+
+.messenger-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.messenger-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  border-right: 1px solid var(--color-border);
+  background: color-mix(in oklab, var(--color-surface-secondary) 22%, var(--color-surface));
+}
+
+.messenger-sidebar-tools {
+  flex-shrink: 0;
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.65rem 0.65rem 0.5rem;
+  border-bottom: 1px solid color-mix(in oklab, var(--color-border) 88%, transparent);
+}
+
+.messenger-sidebar-search {
+  width: 100%;
+  min-height: 2.35rem;
+  font-size: 0.88rem;
+}
+
+.messenger-sidebar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.messenger-sidebar-filters button {
+  flex: 1 1 auto;
+  min-height: 2rem;
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--color-border) 90%, transparent);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease;
+}
+
+.messenger-sidebar-filters button:hover {
+  border-color: color-mix(in oklab, var(--brand-primary) 35%, var(--color-border));
+  color: var(--color-text-primary);
+}
+
+.messenger-sidebar-filters button.is-active {
+  border-color: color-mix(in oklab, var(--brand-primary) 55%, var(--color-border));
+  background: color-mix(in oklab, var(--brand-primary) 14%, transparent);
+  color: var(--color-text-primary);
+}
+
+.messenger-sidebar-filters button:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--brand-primary) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.messenger-dialog-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.messenger-sidebar-status {
+  margin: 0;
+  padding: 1rem 0.85rem;
+  font-size: 0.85rem;
+}
+
+.messenger-dialog-item {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 5rem;
+  max-height: 5.65rem;
+  padding: 0.55rem 0.65rem;
+  border: 0;
+  border-bottom: 1px solid color-mix(in oklab, var(--color-border) 75%, transparent);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--motion-fast) ease;
+}
+
+.messenger-dialog-item:hover {
+  background: color-mix(in oklab, var(--color-surface-secondary) 45%, transparent);
+}
+
+.messenger-dialog-item.is-active {
+  background: color-mix(in oklab, var(--brand-primary) 12%, var(--color-surface));
+}
+
+.messenger-dialog-item.is-unread .messenger-dialog-name {
+  font-weight: 750;
+  color: var(--color-text-primary);
+}
+
+.messenger-dialog-item.is-unread .messenger-dialog-preview {
+  color: var(--color-text-primary);
+  font-weight: 550;
+}
+
+.messenger-dialog-body {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.messenger-dialog-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.messenger-dialog-name {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.messenger-dialog-time {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  color: var(--color-text-secondary);
+}
+
+.messenger-dialog-vehicle {
+  font-size: 0.72rem;
+  color: color-mix(in oklab, var(--color-text-secondary) 92%, var(--brand-primary));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.messenger-dialog-preview {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.messenger-dialog-unread {
+  flex-shrink: 0;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--brand-primary);
+  color: #fff7ed;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.messenger-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.messenger-main-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.25rem;
+  min-height: 12rem;
+}
+
+.messenger-thread-header {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+  padding: 0.55rem 0.85rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.messenger-thread-back {
+  flex-shrink: 0;
+  padding: 0.35rem 0.5rem;
+  min-height: 2.25rem;
+}
+
+.messenger-thread-meta {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.messenger-thread-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+}
+
+.messenger-thread-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.messenger-thread-status {
+  font-size: 0.68rem;
+  font-weight: 650;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--brand-primary) 12%, transparent);
+  color: color-mix(in oklab, var(--brand-primary) 85%, var(--color-text-primary));
+}
+
+.messenger-thread-sub {
+  margin: 0.12rem 0 0;
+  font-size: 0.76rem;
+  color: var(--color-text-secondary);
+  line-height: 1.35;
+}
+
+.messenger-thread-phone {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.messenger-thread-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.messenger-thread-call.is-disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.messenger-panel {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.messenger-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.messenger-thread-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.messenger-thread-wrap.is-messenger {
+  min-height: 0;
+}
+
+.messenger-thread.follow-up-chat-thread {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  border-bottom: 0;
+  background: color-mix(in oklab, var(--color-surface-secondary) 18%, var(--color-surface));
+  padding: 0.75rem 0.85rem 1rem;
+}
+
+:root[data-theme='dark'] .messenger-thread.follow-up-chat-thread {
+  background: color-mix(in oklab, var(--color-surface-secondary) 40%, var(--color-background));
+}
+
+.messenger-jump-new {
+  position: absolute;
+  left: 50%;
+  bottom: 0.65rem;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--brand-primary) 45%, var(--color-border));
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 0.76rem;
+  font-weight: 650;
+  box-shadow: 0 4px 14px rgb(15 23 42 / 0.12);
+  cursor: pointer;
+}
+
+.messenger-jump-new:hover {
+  background: color-mix(in oklab, var(--brand-primary) 10%, var(--color-surface));
+}
+
+.messenger-quick-replies {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.messenger-quick-replies summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: var(--color-text-secondary);
+  padding: 0.15rem 0.1rem;
+  user-select: none;
+}
+
+.messenger-quick-replies summary::-webkit-details-marker {
+  display: none;
+}
+
+.messenger-quick-replies summary::before {
+  content: '▸ ';
+  display: inline-block;
+  transition: transform var(--motion-fast) ease;
+}
+
+.messenger-quick-replies[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.messenger-quick-replies:not([open]) .messenger-quick-replies-list {
+  display: none;
+}
+
+.messenger-quick-replies-list {
+  margin-top: 0.4rem;
+}
+
+.request-tab-panel--messages {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: min(58dvh, 580px);
+}
+
+.request-tab-panel--messages .messenger-panel--embedded {
+  flex: 1;
+  min-height: 360px;
+}
+
+.request-tab-panel--messages .messenger-thread-header {
+  border-top: 0;
+}
+
+.follow-up-bubble.is-grouped {
+  margin-top: -0.2rem;
+}
+
+.follow-up-bubble.is-grouped.is-peer .follow-up-bubble-card {
+  border-top-left-radius: 6px;
+}
+
+.follow-up-bubble.is-peer.is-group-tail .follow-up-bubble-card {
+  border-bottom-left-radius: 14px;
+}
+
+.follow-up-bubble.is-own.is-grouped .follow-up-bubble-card {
+  border-top-right-radius: 6px;
+}
+
+.follow-up-bubble-avatar.is-spacer {
+  visibility: hidden;
+}
+
+.follow-up-chat-composer .chat-composer-send:not(:disabled) {
+  background: var(--brand-primary);
+  color: #fff7ed;
+}
+
+.follow-up-chat-composer .chat-composer-send:not(:disabled):hover {
+  background: color-mix(in oklab, var(--brand-primary) 88%, #000);
+}
+
+@media (max-width: 768px) {
+  .messenger-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .messenger-shell.is-thread-open .messenger-sidebar {
+    display: none;
+  }
+
+  [data-console='manager'] .manager-conversations.messenger-page,
+  [data-console='admin'] .manager-conversations.messenger-page {
+    height: calc(100dvh - 6.75rem);
+    max-height: calc(100dvh - 6.75rem);
+  }
+}
+
+@media (min-width: 1920px) {
+  .messenger-shell {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+}

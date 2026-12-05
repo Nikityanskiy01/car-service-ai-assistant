@@ -1,0 +1,409 @@
+/* ИИ-студия: редактор сценариев консультации */
+
+.ai-scenarios-studio {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ai-scenarios-workspace {
+  display: grid;
+  grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.ai-scenarios-panel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.ai-scenarios-list-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 20rem;
+}
+
+.ai-scenarios-list-toolbar {
+  padding: 12px 12px 8px;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-scenarios-list-toolbar .form-field {
+  margin: 0;
+}
+
+.ai-scenarios-list-count {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.ai-scenarios-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ai-scenarios-list-row {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ai-scenarios-list-row:last-child {
+  border-bottom: 0;
+}
+
+.ai-scenarios-list-btn {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 12px;
+  cursor: pointer;
+  display: grid;
+  gap: 4px;
+  color: var(--color-text-primary);
+  transition: background 0.12s ease;
+}
+
+.ai-scenarios-list-btn:hover {
+  background: color-mix(in srgb, var(--color-surface-secondary) 80%, var(--color-background));
+}
+
+.ai-scenarios-list-btn:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--brand-primary, #f07832) 45%, transparent);
+}
+
+.ai-scenarios-list-btn.is-selected {
+  background: color-mix(in srgb, #f07832 10%, var(--color-surface));
+}
+
+.ai-scenarios-list-btn.is-selected strong {
+  color: var(--color-text-primary);
+  font-weight: 650;
+}
+
+.ai-scenarios-list-btn.is-inactive strong {
+  color: var(--color-text-secondary);
+}
+
+.ai-scenarios-list-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ai-scenarios-list-btn strong {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.ai-scenarios-pill {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.ai-scenarios-pill.is-off {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 35%, var(--color-border));
+  background: var(--color-surface-secondary);
+}
+
+.ai-scenarios-list-meta {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.ai-scenarios-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.ai-scenarios-editor-head {
+  padding: 16px;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.ai-scenarios-editor-head-main {
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.ai-scenarios-editor-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.ai-scenarios-editor-desc {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.ai-scenarios-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ai-scenarios-status {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.ai-scenarios-status.is-on {
+  color: color-mix(in srgb, #16a34a 85%, var(--color-text-primary));
+}
+
+.ai-scenarios-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-scenarios-back-mobile {
+  display: none;
+}
+
+.ai-scenarios-section {
+  padding: 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ai-scenarios-section:last-child {
+  border-bottom: 0;
+}
+
+.ai-scenarios-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.ai-scenarios-section-head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.ai-scenarios-section-meta {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+}
+
+.ai-scenarios-add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-secondary);
+}
+
+.ai-scenarios-add-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-scenarios-empty-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px dashed color-mix(in srgb, var(--color-border) 90%, var(--color-text-secondary));
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.ai-scenarios-empty-block p {
+  margin: 0;
+}
+
+.ai-scenarios-item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.ai-scenarios-item-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ai-scenarios-item-row:last-child {
+  border-bottom: 0;
+}
+
+.ai-scenarios-item-order {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--color-text-secondary);
+  padding-top: 2px;
+  text-align: right;
+}
+
+.ai-scenarios-item-text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ai-scenarios-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.ai-scenarios-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.ai-scenarios-icon-btn:hover:not(:disabled) {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-primary);
+  border-color: color-mix(in srgb, var(--color-text-secondary) 25%, var(--color-border));
+}
+
+.ai-scenarios-icon-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #f07832 35%, transparent);
+}
+
+.ai-scenarios-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ai-scenarios-icon-btn.is-danger:hover:not(:disabled) {
+  color: var(--color-danger);
+  border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
+}
+
+.ai-scenarios-editor-empty {
+  padding: 32px 16px;
+}
+
+.ai-scenarios-banner-error {
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
+  background: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface));
+  font-size: 0.875rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ai-scenarios-studio .input,
+.ai-scenarios-studio .textarea {
+  min-height: 42px;
+}
+
+.ai-scenarios-studio .textarea {
+  min-height: 6rem;
+}
+
+.ai-scenarios-studio .input:focus-visible,
+.ai-scenarios-studio .textarea:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, #f07832 50%, var(--color-border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, #f07832 28%, transparent);
+}
+
+.ai-scenarios-studio .input:disabled,
+.ai-scenarios-studio .textarea:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .ai-scenarios-workspace {
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .ai-scenarios-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .ai-scenarios-studio.is-mobile-detail .ai-scenarios-list-panel {
+    display: none;
+  }
+
+  .ai-scenarios-studio:not(.is-mobile-detail) .ai-scenarios-editor-panel {
+    display: none;
+  }
+
+  .ai-scenarios-back-mobile {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}

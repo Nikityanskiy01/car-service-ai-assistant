@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../../api/client';
 import { createdBookingSchema } from '../../api/schemas';
 import { listServiceRequests } from '../../api/dashboard';
@@ -15,10 +15,17 @@ import {
   type BookingPrefill,
   type GuestFieldErrors,
 } from './bookingWizard';
+import {
+  buildBookingSuccessView,
+  clearBookingSuccess,
+  loadBookingSuccess,
+  saveBookingSuccess,
+  type BookingSuccessView,
+  type CreatedBookingPayload,
+} from './bookingSuccess';
 
 export function useBookingPage() {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, isAuthenticated } = useAuth();
   const isClient = isAuthenticated && user?.role === 'CLIENT';
   const quickSlots = useMemo(() => buildQuickSlots(), []);
@@ -53,7 +60,72 @@ export function useBookingPage() {
   const [status, setStatus] = useState<string | null>(null);
   const [statusError, setStatusError] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [successView, setSuccessView] = useState<BookingSuccessView | null>(() => loadBookingSuccess());
   const idempotencyKeyRef = useRef(crypto.randomUUID());
+
+  function rotateIdempotencyKey() {
+    idempotencyKeyRef.current = crypto.randomUUID();
+  }
+
+  function completeBooking(booking: CreatedBookingPayload) {
+    let view: BookingSuccessView;
+    try {
+      view = buildBookingSuccessView(booking, {
+        phone,
+        serviceTitle: prefill.serviceTitle,
+        vehicleTitle: vehicleTitle || undefined,
+      });
+    } catch {
+      view = {
+        bookingId: booking.id,
+        requestNumber: booking.id.slice(0, 8).toUpperCase(),
+        headline: 'Заявка на запись принята',
+        lead: 'Заявка получена. Администратор свяжется с вами для подтверждения времени.',
+        status: 'PENDING',
+        statusLabel: 'Ожидает подтверждения',
+        statusHint: 'Время визита ещё не согласовано — администратор свяжется с вами.',
+        preferredAtLabel: '—',
+        serviceLabel: null,
+        vehicleLabel: null,
+        phoneLabel: null,
+        savedAt: new Date().toISOString(),
+      };
+    }
+    saveBookingSuccess(view);
+    sessionStorage.removeItem(STORAGE_KEYS.bookingPrefill);
+    setSuccessView(view);
+    setStatus(null);
+    setStatusError(false);
+    setStepError(null);
+    try {
+      trackProductEvent('booking_confirmed', { guest: !isClient });
+    } catch {
+      /* analytics must not block success UI */
+    }
+  }
+
+  function startNewBooking() {
+    clearBookingSuccess();
+    rotateIdempotencyKey();
+    setSuccessView(null);
+    setStep(1);
+    setLoading(false);
+    setStatus(null);
+    setStatusError(false);
+    setStepError(null);
+    setConsent(false);
+    setConsentError(null);
+    setPreferredAt('');
+  }
+
+  useEffect(() => {
+    if (searchParams.get('new') !== '1') return;
+    startNewBooking();
+    const next = new URLSearchParams(searchParams);
+    next.delete('new');
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to ?new=1 on entry
+  }, [searchParams]);
 
   useEffect(() => {
     if (!isClient || !user) return;
@@ -135,6 +207,7 @@ export function useBookingPage() {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (loading || successView) return;
     if (!isClient) {
       const nextErrors: GuestFieldErrors = {};
       const nameError = getFullNameError(fullName);
@@ -152,12 +225,13 @@ export function useBookingPage() {
       return;
     }
     setConsentError(null);
+    setStepError(null);
     setLoading(true);
     setStatus(null);
     setStatusError(false);
     try {
       if (isClient) {
-        const booking = await api('/bookings', {
+        const booking = (await api('/bookings', {
           method: 'POST',
           headers: { 'Idempotency-Key': idempotencyKeyRef.current },
           body: {
@@ -167,13 +241,12 @@ export function useBookingPage() {
             vehicleId: vehicleId || null,
           },
           schema: createdBookingSchema,
-        });
-        idempotencyKeyRef.current = crypto.randomUUID();
-        navigate(`/dashboard/client/bookings/${booking.id}`, { replace: true });
+        })) as CreatedBookingPayload;
+        completeBooking(booking);
         return;
       }
 
-      await api('/bookings/guest', {
+      const booking = (await api('/bookings/guest', {
         method: 'POST',
         headers: { 'Idempotency-Key': idempotencyKeyRef.current },
         body: {
@@ -188,15 +261,14 @@ export function useBookingPage() {
         },
         skipAuthRefresh: true,
         schema: createdBookingSchema,
-      });
-      idempotencyKeyRef.current = crypto.randomUUID();
-      setStatus('Запись отправлена. Мы свяжемся для подтверждения.');
-      trackProductEvent('booking_confirmed', { guest: true });
-      setConsent(false);
-      setStep(1);
+      })) as CreatedBookingPayload;
+      completeBooking(booking);
     } catch (error) {
+      rotateIdempotencyKey();
+      const message = error instanceof Error ? error.message : 'Не удалось создать запись.';
       setStatusError(true);
-      setStatus(error instanceof Error ? error.message : 'Не удалось создать запись.');
+      setStatus(message);
+      setStepError(message);
     } finally {
       setLoading(false);
     }
@@ -261,5 +333,7 @@ export function useBookingPage() {
     subtitle,
     vehicleInitials,
     vehicleMeta,
+    successView,
+    startNewBooking,
   };
 }

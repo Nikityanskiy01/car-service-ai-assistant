@@ -55,11 +55,18 @@ test('4. Гость начинает консультацию', async ({ page })
 
 test('5. Гость создает заявку через форму записи', async ({ page }) => {
   await page.goto('/booking');
+  await page.getByLabel('Предпочтительное время').fill('2026-08-01T12:00');
+  await page.getByRole('button', { name: 'Далее' }).click();
   await page.getByLabel('Имя').fill('Гость');
   await page.getByLabel('Телефон').fill('+79990001111');
-  await page.getByLabel('Предпочтительное время').fill('2026-08-01T12:00');
+  await page.getByRole('button', { name: 'Далее' }).click();
+  await page.getByRole('button', { name: 'Далее' }).click();
+  await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Отправить заявку' }).click();
-  await expect(page.locator('body')).toContainText(/Запись отправлена|свяжется/i);
+  await expect(
+    page.getByRole('heading', { name: /Заявка на запись принята/i }),
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: 'Далее' })).toHaveCount(0);
 });
 
 test('6. Менеджер видит кабинет и может менять статус заявки', async ({ page }) => {

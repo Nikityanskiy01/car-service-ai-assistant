@@ -1,0 +1,241 @@
+/* Localized date/time fields (ru-RU display, ISO values for API) */
+
+.visually-hidden,
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.dtl-field {
+  position: relative;
+  width: 100%;
+}
+
+.dtl-control {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+}
+
+.dtl-input {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.dtl-trigger {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  border: 1px solid var(--color-border);
+  border-left: 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.dtl-trigger:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 4%, var(--color-surface-secondary));
+}
+
+.dtl-trigger:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--fm-orange, var(--color-accent)) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.dtl-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dtl-input:focus,
+.dtl-input:focus-visible {
+  z-index: 1;
+  position: relative;
+}
+
+.dtl-field .field-error {
+  margin-top: 0.35rem;
+}
+
+.dtl-popover {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 40;
+  width: min(100%, 18.5rem);
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+}
+
+.dtl-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.dtl-month-title {
+  flex: 1;
+  text-align: center;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.dtl-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-secondary);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.dtl-nav-btn:hover {
+  border-color: color-mix(in srgb, var(--fm-orange, var(--color-accent)) 45%, var(--color-border));
+}
+
+.dtl-nav-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--fm-orange, var(--color-accent)) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.dtl-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.15rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: lowercase;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.dtl-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.15rem;
+}
+
+.dtl-day {
+  aspect-ratio: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.dtl-day:hover {
+  border-color: var(--color-border);
+  background: var(--color-surface-secondary);
+}
+
+.dtl-day.is-today {
+  border-color: color-mix(in srgb, var(--fm-orange, var(--color-accent)) 50%, var(--color-border));
+}
+
+.dtl-day.is-selected {
+  border-color: var(--fm-orange, var(--color-accent));
+  background: color-mix(in srgb, var(--fm-orange, var(--color-accent)) 16%, var(--color-surface));
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.dtl-day-muted {
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.dtl-time {
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.dtl-time-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.dtl-time-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.dtl-time-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.dtl-time-select {
+  width: 100%;
+  min-height: 2.35rem;
+  padding-left: 0.55rem;
+  padding-right: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dtl-time-sep {
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 640px) {
+  .dtl-popover {
+    position: fixed;
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(calc(100vw - 1.25rem), 20rem);
+    max-height: min(70vh, 26rem);
+    overflow: auto;
+  }
+}
+
+.booking-reschedule .dtl-field,
+.booking-reschedule-row .dtl-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.booking-reschedule .dtl-control,
+.booking-reschedule-row .dtl-control {
+  width: 100%;
+}

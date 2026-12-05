@@ -8,6 +8,8 @@ import {
   formatBookingRequestSummary,
   getBookingVehicleLabel,
 } from '../../lib/bookingDisplay';
+import { DateTimeLocalInput } from '../forms/DateTimeLocalInput';
+import { isoToDatetimeLocalValue } from '../../lib/datetimeLocal';
 import { Button } from '../ui/Button';
 import { CopyPhoneButton } from '../ui/CopyPhoneButton';
 import { Loader } from '../ui/Loader';
@@ -46,12 +48,6 @@ function bookingTone(status: string) {
   return 'waiting';
 }
 
-function toLocalInputValue(iso: string) {
-  const date = new Date(iso);
-  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-  return date.toISOString().slice(0, 16);
-}
-
 export function BookingDrawer({
   booking,
   onClose,
@@ -71,7 +67,7 @@ export function BookingDrawer({
 
   useEffect(() => {
     if (!preferredAt) return;
-    setRescheduleAt(toLocalInputValue(preferredAt));
+    setRescheduleAt(isoToDatetimeLocalValue(preferredAt));
   }, [bookingId, preferredAt]);
 
   useEffect(() => {
@@ -107,7 +103,7 @@ export function BookingDrawer({
   const carMeta = [year, plate].filter(Boolean).join(' · ');
   const when = formatBookingDateParts(booking.preferredAt);
   const relative = formatBookingRelative(booking.preferredAt);
-  const rescheduleChanged = rescheduleAt !== toLocalInputValue(booking.preferredAt);
+  const rescheduleChanged = rescheduleAt !== isoToDatetimeLocalValue(booking.preferredAt);
   const showConfirm = booking.status !== 'CONFIRMED';
   const showCancel = booking.status !== 'CANCELLED';
   const visitActions = VISIT_ACTIONS.filter((action) => action.status !== booking.status);
@@ -243,12 +239,13 @@ export function BookingDrawer({
               Перенести на
             </label>
             <div className="booking-reschedule-row">
-              <input
+              <DateTimeLocalInput
                 id="booking-reschedule-input"
-                type="datetime-local"
+                className="input"
                 value={rescheduleAt}
                 disabled={busy}
-                onChange={(event) => setRescheduleAt(event.target.value)}
+                onChange={setRescheduleAt}
+                aria-label="Новая дата и время записи"
               />
               <Button
                 type="button"

@@ -3,7 +3,9 @@ import { api } from './client';
 export type CaseMemoryStats = {
   indexedSessions: number;
   completedSessions: number;
+  eligibleForIndexingSessions?: number;
   coveragePercent: number;
+  eligibleCoveragePercent?: number;
   semanticEnabled: boolean;
   lexicalFallback: boolean;
   embeddingModel: string | null;

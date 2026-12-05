@@ -2,6 +2,7 @@ import { CalendarCheck, ClipboardList, MapPin, MessageSquare, Phone, Sparkles } 
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ServiceCard } from '../../components/services/ServiceCard';
+import { ServiceDetailModal } from '../../components/services/ServiceDetailModal';
 import { ServicesToolbar } from '../../components/services/ServicesToolbar';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Loader } from '../../components/ui/Loader';
@@ -10,7 +11,7 @@ import { SiteImage } from '../../components/ui/SiteImage';
 import { useProductConfig } from '../../config/ProductConfigProvider';
 import { siteImages } from '../../content/siteImages';
 import { serviceHighlights, serviceProcess } from '../../features/services/data';
-import type { ServiceSort } from '../../features/services/types';
+import type { ServiceItem, ServiceSort } from '../../features/services/types';
 import { useServices } from '../../features/services/useServices';
 import { filterServices, isFeaturedService, sortServices } from '../../features/services/utils';
 import { usePageMeta } from '../../hooks/usePageMeta';
@@ -29,6 +30,7 @@ export function ServicesPage() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<ServiceSort>('default');
+  const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
 
   const visible = useMemo(() => {
     const filtered = filterServices(services, { query, category });
@@ -110,6 +112,7 @@ export function ServicesPage() {
                     item={item}
                     variant={isFeaturedService(item) ? 'featured' : 'default'}
                     index={i}
+                    onOpen={setSelectedService}
                   />
                 </Reveal>
               ))}
@@ -174,6 +177,7 @@ export function ServicesPage() {
               ) : null}
             </div>
           </Reveal>
+          <ServiceDetailModal item={selectedService} onClose={() => setSelectedService(null)} />
         </>
       ) : null}
     </div>
