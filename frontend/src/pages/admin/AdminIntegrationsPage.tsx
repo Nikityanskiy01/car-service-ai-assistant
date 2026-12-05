@@ -1,228 +1,238 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createIntegration,
+  deleteIntegration,
   disableIntegration,
   enableIntegration,
   listIntegrations,
   testIntegration,
 } from '../../api/integrations';
+import { IntegrationCatalog } from '../../components/admin/integrations/IntegrationCatalog';
+import { IntegrationConnectionWizard } from '../../components/admin/integrations/IntegrationConnectionWizard';
+import { IntegrationConnectionsTable } from '../../components/admin/integrations/IntegrationConnectionsTable';
 import { PageHeader } from '../../components/layout/dashboard/PageHeader';
-import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
-import { EmptyState } from '../../components/ui/EmptyState';
 import { Alert } from '../../components/ui/Alert';
+import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
-import { IntegrationStatusBadge } from '../../components/ui/IntegrationStatusBadge';
 import { Loader } from '../../components/ui/Loader';
-import { Modal } from '../../components/ui/Modal';
-import { INTEGRATION_PROVIDER_LABELS } from '../../lib/labels';
+import type { IntegrationCatalogCategory } from '../../lib/integrationsUi';
+import { summarizeConnections } from '../../lib/integrationsUi';
 import { usePageMeta } from '../../hooks/usePageMeta';
-import type { IntegrationProvider } from '../../types/integration';
+import { toast } from '../../lib/toast';
+import type { IntegrationConnection, IntegrationProvider } from '../../types/integration';
 
-const PROVIDER_CARDS: Array<{ provider: IntegrationProvider; description: string; supported: boolean }> = [
-  { provider: 'ONE_C', description: 'HTTP-сервис 1С: baseUrl + bearer/basic', supported: true },
-  { provider: 'AUTODEALER_DESKTOP', description: 'HTTPS drop JSON/CSV/XML на модуль обмена', supported: true },
-  { provider: 'AUTODEALER_WEB', description: 'REST АвтоДилер Web: baseUrl + token', supported: true },
-  { provider: 'AUTODEALER_ONLINE', description: 'REST АвтоДилер Онлайн: baseUrl + token', supported: true },
-  { provider: 'BITRIX24', description: 'Входящий вебхук REST: crm.lead.add', supported: true },
-  { provider: 'AMOCRM', description: 'API v4: сделки и контакты', supported: true },
-  { provider: 'YCLIENTS', description: 'Partner API: записи филиала (companyId + token)', supported: true },
-  { provider: 'MOYSKLAD', description: 'JSON API remap 1.2: заказы покупателей', supported: true },
-  { provider: 'MEGAPLAN', description: 'API v3: сделки', supported: true },
-  { provider: 'GENERIC_REST', description: 'Универсальный REST-коннектор с проверкой соединения', supported: true },
-  { provider: 'GENERIC_WEBHOOK', description: 'Исходящий POST заявки на ваш HTTPS URL', supported: true },
-  { provider: 'FILE_EXCHANGE', description: 'HTTPS drop JSON, CSV или XML', supported: true },
+type PendingAction =
+  | { kind: 'toggle'; connection: IntegrationConnection; enable: boolean }
+  | { kind: 'delete'; connection: IntegrationConnection };
+
+const KPI_ITEMS = [
+  { key: 'total' as const, label: 'Всего', tone: '' },
+  { key: 'working' as const, label: 'Работают', tone: 'is-ok' },
+  { key: 'paused' as const, label: 'Приостановлены', tone: '' },
+  { key: 'attention' as const, label: 'Требуют внимания', tone: 'is-warn' },
+  { key: 'setup' as const, label: 'Требуют настройки', tone: 'is-muted' },
 ];
 
 export function AdminIntegrationsPage() {
-  usePageMeta({ title: 'Интеграции', description: 'Подключение CRM и учётных систем.' });
-  const integrationsQuery = useQuery({ queryKey: ['admin-integrations'], queryFn: () => listIntegrations() });
-  const [actionError, setActionError] = useState<string | null>(null);
+  usePageMeta({
+    title: 'Подключения',
+    description: 'Центр управления интеграциями с CRM, учётом и обменом данными.',
+  });
+
+  const queryClient = useQueryClient();
+  const integrationsQuery = useQuery({
+    queryKey: ['admin-integrations'],
+    queryFn: () => listIntegrations(),
+  });
+
   const [wizardOpen, setWizardOpen] = useState(false);
-  const [wizardStep, setWizardStep] = useState(1);
-  const [selectedProvider, setSelectedProvider] = useState<IntegrationProvider | null>(null);
-  const [form, setForm] = useState({ name: '', baseUrl: '', healthPath: '/health', token: '' });
-  const [testResult, setTestResult] = useState<string | null>(null);
+  const [wizardProvider, setWizardProvider] = useState<IntegrationProvider | null>(null);
+  const [catalogCategory, setCatalogCategory] = useState<IntegrationCatalogCategory>('ALL');
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [testingId, setTestingId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingAction | null>(null);
 
   const connections = integrationsQuery.data ?? [];
   const loading = integrationsQuery.isPending;
+  const isFetching = integrationsQuery.isFetching;
   const loadError = integrationsQuery.error instanceof Error ? integrationsQuery.error.message : null;
+  const stats = useMemo(() => summarizeConnections(connections), [connections]);
 
-  async function load() {
-    await integrationsQuery.refetch();
+  async function refetch() {
+    await queryClient.invalidateQueries({ queryKey: ['admin-integrations'] });
   }
 
-  async function createConnection() {
-    if (!selectedProvider) return;
-    setActionError(null);
-    try {
-      await createIntegration({
-        name: form.name || INTEGRATION_PROVIDER_LABELS[selectedProvider],
-        provider: selectedProvider,
-        mode: 'api',
-        config: { baseUrl: form.baseUrl, healthPath: form.healthPath },
-        credentials: form.token ? { token: form.token } : undefined,
-      });
-      await integrationsQuery.refetch();
-      setWizardOpen(false);
-      setWizardStep(1);
-      setSelectedProvider(null);
-      setForm({ name: '', baseUrl: '', healthPath: '/health', token: '' });
-    } catch (e) {
-      setActionError(e instanceof Error ? e.message : 'Не удалось создать подключение');
-    }
+  function openWizard(provider: IntegrationProvider | null = null) {
+    setWizardProvider(provider);
+    setWizardOpen(true);
   }
 
   async function runTest(id: string) {
-    const out = await testIntegration(id);
-    setTestResult(out.ok ? 'Подключение успешно проверено' : out.message || 'Проверка не пройдена');
+    if (testingId) return;
+    setTestingId(id);
+    setActionError(null);
+    try {
+      const out = await testIntegration(id);
+      await refetch();
+      if (out.ok) toast.success('Проверка соединения пройдена');
+      else toast.error(out.message || 'Проверка не пройдена');
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Ошибка проверки';
+      setActionError(msg);
+      toast.error(msg);
+    } finally {
+      setTestingId(null);
+    }
+  }
+
+  function requestToggle(c: IntegrationConnection) {
+    if (busyId) return;
+    setPending({ kind: 'toggle', connection: c, enable: !c.enabled });
+  }
+
+  async function applyToggle(c: IntegrationConnection, enable: boolean) {
+    setBusyId(c.id);
+    setActionError(null);
+    try {
+      if (enable) await enableIntegration(c.id);
+      else await disableIntegration(c.id);
+      await refetch();
+      toast.success(enable ? 'Синхронизация включена' : 'Синхронизация приостановлена');
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Не удалось изменить состояние');
+    } finally {
+      setBusyId(null);
+      setPending(null);
+    }
+  }
+
+  function requestDelete(c: IntegrationConnection) {
+    setPending({ kind: 'delete', connection: c });
+  }
+
+  async function applyDelete(c: IntegrationConnection) {
+    setBusyId(c.id);
+    try {
+      await deleteIntegration(c.id);
+      await refetch();
+      toast.success('Подключение удалено');
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Не удалось удалить');
+    } finally {
+      setBusyId(null);
+      setPending(null);
+    }
   }
 
   if (loading && !connections.length) return <Loader />;
-  if (loadError && !connections.length) return <ErrorState message={loadError} onRetry={() => void load()} />;
+  if (loadError && !connections.length) {
+    return <ErrorState message={loadError} onRetry={() => void integrationsQuery.refetch()} />;
+  }
 
   return (
-    <div className="stack dashboard-page">
+    <div className="stack dashboard-page integrations-studio">
       <PageHeader
         title="Подключения"
-        description="Подключите учётную систему для передачи заявок и клиентов."
-        actions={
-          <Button onClick={() => setWizardOpen(true)}>Подключить систему</Button>
-        }
+        description="Настройте исходящую передачу заявок во внешние CRM и учётные системы."
+        actions={<Button onClick={() => openWizard(null)}>Подключить систему</Button>}
       />
 
       {actionError ? <Alert kind="error">{actionError}</Alert> : null}
 
-      {testResult ? <div className="alert">{testResult}</div> : null}
-
-      {connections.length ? (
-        <div className="integration-cards-grid">
-          {connections.map((c) => (
-            <Card key={c.id} className="integration-card">
-              <header>
-                <h3>{c.name}</h3>
-                <IntegrationStatusBadge status={c.status} />
-              </header>
-              <p>{INTEGRATION_PROVIDER_LABELS[c.provider]}</p>
-              {c.lastErrorMessage ? <p className="danger">{c.lastErrorMessage}</p> : null}
-              <div className="row gap-sm">
-                <Link to={`/dashboard/admin/integrations/${c.id}`}>
-                  <Button variant="ghost">Открыть</Button>
-                </Link>
-                <Button variant="ghost" onClick={() => void runTest(c.id)}>
-                  Проверить
-                </Button>
-                {c.enabled ? (
-                  <Button variant="ghost" onClick={() => void disableIntegration(c.id).then(load)}>
-                    Отключить
-                  </Button>
-                ) : (
-                  <Button variant="ghost" onClick={() => void enableIntegration(c.id).then(load)}>
-                    Включить
-                  </Button>
-                )}
-              </div>
-            </Card>
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          title="Нет подключённых систем"
-          description="Подключите Bitrix24, МойСклад, 1С, Generic REST или исходящий webhook."
-        />
-      )}
-
-      <h2>Доступные системы</h2>
-      <div className="integration-cards-grid">
-        {PROVIDER_CARDS.map((card) => (
-          <Card key={card.provider} className={`integration-card${card.supported ? '' : ' muted'}`}>
-            <h3>{INTEGRATION_PROVIDER_LABELS[card.provider]}</h3>
-            <p>{card.description}</p>
-            <p>{card.supported ? 'Доступен мастер подключения' : 'Требуется согласование API с заказчиком'}</p>
-            {card.supported ? (
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setSelectedProvider(card.provider);
-                  setWizardOpen(true);
-                  setWizardStep(2);
-                }}
-              >
-                Настроить
-              </Button>
-            ) : null}
-          </Card>
+      <nav className="integrations-kpi" aria-label="Сводка подключений">
+        {KPI_ITEMS.map((item) => (
+          <div key={item.key} className={`integrations-kpi-card ${item.tone}`.trim()}>
+            <span className="integrations-kpi-label">{item.label}</span>
+            <strong className="integrations-kpi-value">{stats[item.key]}</strong>
+          </div>
         ))}
-      </div>
+      </nav>
 
-      <Modal open={wizardOpen} title="Мастер подключения" onClose={() => setWizardOpen(false)}>
-        {wizardStep === 1 && (
-          <div className="stack">
-            <p>Шаг 1. Выберите систему</p>
-            <div className="integration-cards-grid">
-              {PROVIDER_CARDS.filter((c) => c.supported).map((card) => (
-                <button
-                  key={card.provider}
-                  type="button"
-                  className="quick-action-card"
-                  onClick={() => {
-                    setSelectedProvider(card.provider);
-                    setWizardStep(2);
-                  }}
-                >
-                  {INTEGRATION_PROVIDER_LABELS[card.provider]}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {wizardStep === 2 && selectedProvider && (
-          <div className="stack">
-            <p>Шаг 2–3. Укажите адрес и доступ</p>
-            <label>
-              Название подключения
-              <input
-                value={form.name}
-                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder={INTEGRATION_PROVIDER_LABELS[selectedProvider]}
-              />
-            </label>
-            <label>
-              Адрес API
-              <input
-                value={form.baseUrl}
-                onChange={(e) => setForm((f) => ({ ...f, baseUrl: e.target.value }))}
-                placeholder="https://crm.example.com/api"
-              />
-            </label>
-            <label>
-              Путь проверки
-              <input
-                value={form.healthPath}
-                onChange={(e) => setForm((f) => ({ ...f, healthPath: e.target.value }))}
-              />
-            </label>
-            <label>
-              Токен (не отображается после сохранения)
-              <input
-                type="password"
-                value={form.token}
-                onChange={(e) => setForm((f) => ({ ...f, token: e.target.value }))}
-              />
-            </label>
-            <div className="row gap-sm">
-              <Button variant="ghost" onClick={() => setWizardStep(1)}>
-                Назад
+      <section className="integrations-panel" aria-labelledby="integrations-my-heading">
+        <div className="integrations-panel-head">
+          <h2 id="integrations-my-heading">Мои подключения</h2>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => void refetch()}
+            disabled={isFetching || Boolean(busyId)}
+          >
+            <RefreshCw size={16} aria-hidden className={isFetching ? 'integrations-spin' : ''} />
+            Обновить
+          </Button>
+        </div>
+        {connections.length ? (
+          <IntegrationConnectionsTable
+            connections={connections}
+            testingId={testingId}
+            busyId={busyId}
+            onTest={(id) => void runTest(id)}
+            onToggleEnabled={requestToggle}
+            onDelete={requestDelete}
+          />
+        ) : (
+          <EmptyState
+            title="Нет подключённых систем"
+            description="Выберите систему в каталоге ниже или нажмите «Подключить систему»."
+            action={
+              <Button variant="secondary" onClick={() => openWizard(null)}>
+                Подключить систему
               </Button>
-              <Button onClick={() => void createConnection()}>
-                Создать и проверить позже
-              </Button>
-            </div>
-          </div>
+            }
+          />
         )}
-      </Modal>
+      </section>
+
+      <IntegrationCatalog
+        category={catalogCategory}
+        onCategoryChange={setCatalogCategory}
+        onConfigure={(provider) => openWizard(provider)}
+      />
+
+      <IntegrationConnectionWizard
+        open={wizardOpen}
+        initialProvider={wizardProvider}
+        onClose={() => {
+          setWizardOpen(false);
+          setWizardProvider(null);
+        }}
+        onCreate={async (payload) => {
+          await createIntegration(payload);
+          await refetch();
+          toast.success('Подключение создано. Включите синхронизацию после проверки соединения.');
+        }}
+      />
+
+      {pending?.kind === 'toggle' ? (
+        <ConfirmDialog
+          open
+          title={pending.enable ? 'Включить синхронизацию?' : 'Приостановить синхронизацию?'}
+          text={
+            pending.enable
+              ? 'Новые заявки снова попадут в outbox для активных подключений. Уже поставленные задачи в очереди не удаляются.'
+              : 'Новые задания для этого подключения создаваться не будут. Данные и очередь сохраняются; выполняющиеся задачи не отменяются автоматически.'
+          }
+          confirmLabel={pending.enable ? 'Включить' : 'Приостановить'}
+          onCancel={() => setPending(null)}
+          onConfirm={() => void applyToggle(pending.connection, pending.enable)}
+        />
+      ) : null}
+
+      {pending?.kind === 'delete' ? (
+        <ConfirmDialog
+          open
+          title="Удалить подключение?"
+          text="Подключение и его учётные данные будут удалены из базы. История задач и конфликтов с этим идентификатором больше не будет доступна в интерфейсе."
+          confirmLabel="Удалить"
+          onCancel={() => setPending(null)}
+          onConfirm={() => void applyDelete(pending.connection)}
+        />
+      ) : null}
     </div>
   );
 }

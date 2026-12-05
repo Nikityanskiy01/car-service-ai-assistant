@@ -297,6 +297,13 @@ export const adminFeatureFlagSchema = z
 export const adminFeatureFlagListSchema = z
   .object({
     items: z.array(adminFeatureFlagSchema),
+    staffSecurity: z
+      .object({
+        staff2faRequired: z.boolean(),
+        source: z.literal('env'),
+        envKey: z.string(),
+      })
+      .optional(),
   })
   .passthrough();
 

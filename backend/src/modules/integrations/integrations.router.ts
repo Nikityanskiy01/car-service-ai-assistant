@@ -7,7 +7,12 @@ import { createPublicWriteLimiter } from '../../middleware/publicWriteLimiter.js
 import { validateBody, validateQuery } from '../../middleware/validate.js';
 import { sendProblem } from '../../lib/problem.js';
 import * as integrationsService from './integrations.service.js';
-import { INTEGRATION_CONNECTION_STATUS, INTEGRATION_JOB_STATUS, INTEGRATION_PROVIDERS } from './integration.constants.js';
+import {
+  INTEGRATION_CONFLICT_STATUS,
+  INTEGRATION_CONNECTION_STATUS,
+  INTEGRATION_JOB_STATUS,
+  INTEGRATION_PROVIDERS,
+} from './integration.constants.js';
 
 const connectionCreateSchema = z.object({
   name: z.string().min(2).max(120),
@@ -33,8 +38,30 @@ const resolveConflictSchema = z.object({
 
 const jobsQuerySchema = z.object({
   status: z.enum(INTEGRATION_JOB_STATUS as any).optional(),
+  entityType: z.string().min(1).max(80).optional(),
+  eventType: z.string().min(1).max(80).optional(),
+  q: z.string().min(1).max(120).optional(),
+  createdFrom: z.coerce.date().optional(),
+  createdTo: z.coerce.date().optional(),
   page: z.coerce.number().int().min(1).optional().default(1),
   pageSize: z.coerce.number().int().min(1).max(100).optional().default(20),
+});
+
+const allJobsQuerySchema = jobsQuerySchema.extend({
+  connectionId: z.string().uuid().optional(),
+});
+
+const conflictsQuerySchema = z.object({
+  connectionId: z.string().uuid().optional(),
+  bucket: z.enum(['open', 'postponed', 'resolved', 'all']).optional(),
+  status: z.enum(INTEGRATION_CONFLICT_STATUS as any).optional(),
+  entityType: z.string().min(1).max(80).optional(),
+  field: z.string().min(1).max(80).optional(),
+  q: z.string().min(1).max(120).optional(),
+  createdFrom: z.coerce.date().optional(),
+  createdTo: z.coerce.date().optional(),
+  page: z.coerce.number().int().min(1).optional().default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).optional().default(25),
 });
 
 const integrationQuerySchema = z.object({
@@ -132,6 +159,27 @@ integrationsAdminRouter.get(
 );
 
 integrationsAdminRouter.get(
+  '/integration-jobs',
+  validateQuery(allJobsQuerySchema),
+  asyncHandler(async (req, res) => {
+    const out = await integrationsService.listAllJobs(req.validatedQuery);
+    res.json(out);
+  }),
+);
+
+integrationsAdminRouter.get(
+  '/integration-jobs/:jobId',
+  asyncHandler(async (req, res) => {
+    const jobId = req.params.jobId;
+    if (!jobId) {
+      sendProblem(res, { status: 400, detail: 'Не указан идентификатор задания', code: 'BAD_REQUEST' });
+      return;
+    }
+    res.json(await integrationsService.getJob(jobId));
+  }),
+);
+
+integrationsAdminRouter.get(
   '/integrations/:id/jobs',
   validateQuery(jobsQuerySchema),
   asyncHandler(async (req, res) => {
@@ -149,8 +197,21 @@ integrationsAdminRouter.get(
 
 integrationsAdminRouter.get(
   '/integration-conflicts',
-  asyncHandler(async (_req, res) => {
-    res.json(await integrationsService.listConflicts());
+  validateQuery(conflictsQuerySchema),
+  asyncHandler(async (req, res) => {
+    res.json(await integrationsService.listAllConflicts(req.validatedQuery));
+  }),
+);
+
+integrationsAdminRouter.get(
+  '/integration-conflicts/:conflictId',
+  asyncHandler(async (req, res) => {
+    const conflictId = req.params.conflictId;
+    if (!conflictId) {
+      sendProblem(res, { status: 400, detail: 'Не указан идентификатор конфликта', code: 'BAD_REQUEST' });
+      return;
+    }
+    res.json(await integrationsService.getConflict(conflictId));
   }),
 );
 
@@ -164,8 +225,7 @@ integrationsAdminRouter.get(
 integrationsAdminRouter.post(
   '/integration-jobs/:jobId/retry',
   asyncHandler(async (req, res) => {
-    const out = await integrationsService.retryJob(req.params.jobId);
-    res.json(out);
+    res.json(await integrationsService.retryJob(req.params.jobId));
   }),
 );
 

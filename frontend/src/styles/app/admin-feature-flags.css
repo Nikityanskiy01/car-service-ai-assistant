@@ -1,0 +1,359 @@
+/* Админ: флаги функций */
+
+.feature-flags-studio {
+  gap: 12px;
+  width: 100%;
+  max-width: none;
+}
+
+.feature-flags-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px 24px;
+  width: 100%;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: 0.85rem;
+  box-sizing: border-box;
+}
+
+.feature-flags-stats-on {
+  color: var(--color-success, #16a34a);
+  font-weight: 600;
+}
+
+.feature-flags-grid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    'client-h internal-h'
+    'consult diagnosis'
+    'booking semantic';
+  gap: 8px 16px;
+  align-items: stretch;
+}
+
+.feature-flags-section-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.feature-flag-row {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.feature-flag-row-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.feature-flag-row-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.feature-flag-row-desc {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.feature-flag-row-key {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+
+.feature-flag-row-divider {
+  margin: auto 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  width: 100%;
+}
+
+.feature-flag-row-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.feature-flag-state-pill {
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+}
+
+.feature-flag-state-pill.is-on {
+  color: var(--color-success, #16a34a);
+  border-color: color-mix(in srgb, #22c55e 40%, var(--color-border));
+  background: color-mix(in srgb, #22c55e 10%, transparent);
+}
+
+.feature-flag-state-pill.is-off {
+  color: var(--color-text-secondary);
+}
+
+.feature-flag-source {
+  color: var(--color-text-secondary);
+}
+
+.feature-flag-server-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-text-secondary);
+}
+
+.feature-flag-info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  margin: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.feature-flag-info-btn:hover {
+  color: var(--color-text);
+  background: var(--color-surface-secondary);
+}
+
+.feature-flag-info-btn:focus-visible {
+  outline: 2px solid #f07832;
+  outline-offset: 2px;
+}
+
+.feature-flag-db-note {
+  color: var(--color-text-secondary);
+  font-style: italic;
+  width: 100%;
+}
+
+/* Компактный переключатель (без вложенной панели ProfileSwitch) */
+.feature-flag-switch {
+  flex-shrink: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 1px;
+}
+
+.feature-flag-switch.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.feature-flag-switch-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.feature-flag-switch-track {
+  display: inline-flex;
+  align-items: center;
+  width: 2.5rem;
+  height: 1.35rem;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--color-border);
+  transition: background 0.15s ease;
+}
+
+.feature-flag-switch-thumb {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
+  transition: transform 0.15s ease;
+}
+
+.feature-flag-switch-input:checked + .feature-flag-switch-track {
+  background: #f07832;
+}
+
+.feature-flag-switch-input:checked + .feature-flag-switch-track .feature-flag-switch-thumb {
+  transform: translateX(1.1rem);
+}
+
+.feature-flag-switch-input:focus-visible + .feature-flag-switch-track {
+  outline: 2px solid #f07832;
+  outline-offset: 2px;
+}
+
+.feature-flags-security-panel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 12px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.feature-flags-security-leading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.feature-flags-security-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+}
+
+.feature-flags-security-copy {
+  min-width: 0;
+}
+
+.feature-flags-security-title {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.feature-flags-security-text {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.feature-flags-security-status {
+  flex: 0 1 auto;
+  min-width: 0;
+  text-align: right;
+}
+
+.feature-flags-security-state {
+  margin: 0 0 4px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.feature-flags-security-state:last-child {
+  margin-bottom: 0;
+}
+
+.feature-flags-security-source {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  line-height: 1.35;
+}
+
+.feature-flags-footer-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.feature-flags-priority-note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-secondary);
+}
+
+.feature-flags-audit-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.feature-flags-studio .modal-confirm-text {
+  white-space: pre-line;
+}
+
+@media (max-width: 767px) {
+  .feature-flags-grid {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'client-h'
+      'consult'
+      'booking'
+      'internal-h'
+      'diagnosis'
+      'semantic';
+  }
+
+  .feature-flags-security-panel {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .feature-flags-security-status {
+    text-align: left;
+  }
+
+  .feature-flags-security-source {
+    justify-content: flex-start;
+  }
+}

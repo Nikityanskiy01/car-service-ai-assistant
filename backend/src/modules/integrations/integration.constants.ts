@@ -34,6 +34,14 @@ export const INTEGRATION_JOB_STATUS = [
   'CANCELLED',
 ];
 
+export const INTEGRATION_CONFLICT_STATUS = [
+  'OPEN',
+  'RESOLVED_LOCAL',
+  'RESOLVED_EXTERNAL',
+  'RESOLVED_MERGED',
+  'POSTPONED',
+];
+
 export const DEFAULT_CAPABILITIES = {
   pushCustomers: false,
   pullCustomers: false,

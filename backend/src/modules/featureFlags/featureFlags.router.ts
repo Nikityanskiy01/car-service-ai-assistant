@@ -6,6 +6,7 @@ import { asyncHandler } from '../../middleware/asyncHandler.js';
 import { validateBody } from '../../middleware/validate.js';
 import { sendProblem } from '../../lib/problem.js';
 import { apiMessages } from '../../config/apiMessages.js';
+import { getEnv } from '../../config/env.js';
 import { writeAdminAudit } from '../admin/admin.audit.js';
 import { isFeatureFlagKey } from './featureFlags.registry.js';
 import * as featureFlagsService from './featureFlags.service.js';
@@ -21,7 +22,14 @@ featureFlagsAdminRouter.use(requireRole('ADMINISTRATOR'));
 featureFlagsAdminRouter.get(
   '/',
   asyncHandler(async (_req, res) => {
-    res.json({ items: await featureFlagsService.listFeatureFlags() });
+    res.json({
+      items: await featureFlagsService.listFeatureFlags(),
+      staffSecurity: {
+        staff2faRequired: getEnv().STAFF_2FA_REQUIRED,
+        source: 'env' as const,
+        envKey: 'STAFF_2FA_REQUIRED',
+      },
+    });
   }),
 );
 

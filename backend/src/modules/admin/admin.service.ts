@@ -110,37 +110,46 @@ export async function listContentBlocks({ section }: any = {}) {
     include: {
       versions: {
         orderBy: { createdAt: 'desc' },
-        take: 5,
+        take: 50,
         include: { actor: { select: { id: true, fullName: true, email: true } } },
       },
     },
   });
 }
 
-export async function createContentBlock(actorId: any, { key, title, section, content }: any) {
+export async function createContentBlock(actorId: any, { key, title, section, content, isPublished }: any) {
   const cleanKey = String(key || '')
     .trim()
     .toLowerCase();
   if (!/^[a-z0-9._-]{3,100}$/.test(cleanKey)) {
     throw new AppError(400, 'Ключ блока должен содержать 3-100 символов: a-z, 0-9, ., _, -', 'BAD_REQUEST');
   }
-  const row = await prisma.siteContentBlock.create({
-    data: {
-      key: cleanKey,
-      title: String(title || '').trim(),
-      section: String(section || 'general').trim() || 'general',
-      content: String(content || '').trim(),
-      isPublished: false,
-      versions: {
-        create: {
-          content: String(content || '').trim(),
-          note: 'Первичная версия',
-          createdBy: actorId || null,
+  const publish = isPublished !== undefined ? Boolean(isPublished) : false;
+  let row;
+  try {
+    row = await prisma.siteContentBlock.create({
+      data: {
+        key: cleanKey,
+        title: String(title || '').trim(),
+        section: String(section || 'general').trim() || 'general',
+        content: String(content || '').trim(),
+        isPublished: publish,
+        versions: {
+          create: {
+            content: String(content || '').trim(),
+            note: publish ? 'Первичная версия' : 'Первичная версия (не опубликовано)',
+            createdBy: actorId || null,
+          },
         },
       },
-    },
-    include: { versions: { orderBy: { createdAt: 'desc' }, take: 5 } },
-  });
+      include: { versions: { orderBy: { createdAt: 'desc' }, take: 50 } },
+    });
+  } catch (e: any) {
+    if (e?.code === 'P2002') {
+      throw new AppError(409, 'Блок с таким ключом уже существует', 'CONFLICT');
+    }
+    throw e;
+  }
   await writeAdminAudit(actorId, 'CMS_BLOCK_CREATE', 'site_content_block', row.id, {
     key: row.key,
     section: row.section,
@@ -166,7 +175,7 @@ export async function patchContentBlock(blockId: any, actorId: any, data: any) {
       include: {
         versions: {
           orderBy: { createdAt: 'desc' },
-          take: 5,
+          take: 50,
           include: { actor: { select: { id: true, fullName: true, email: true } } },
         },
       },
@@ -231,7 +240,7 @@ export async function rollbackContentBlock(blockId: any, versionId: any, actorId
       include: {
         versions: {
           orderBy: { createdAt: 'desc' },
-          take: 5,
+          take: 50,
           include: { actor: { select: { id: true, fullName: true, email: true } } },
         },
       },

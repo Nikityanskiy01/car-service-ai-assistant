@@ -28,6 +28,12 @@
 @import './app/admin-ai-scenarios.css';
 @import './app/admin-ai-reference.css';
 @import './app/admin-ai-memory.css';
+@import './app/admin-site-cms.css';
+@import './app/admin-site-blocks.css';
+@import './app/admin-site-appearance.css';
+@import './app/admin-site-legal.css';
+@import './app/admin-feature-flags.css';
+@import './app/admin-integrations.css';
 @import './app/admin-tools.css';
 @import './app/client-cases.css';
 @import './app/client-cases-bookings.css';

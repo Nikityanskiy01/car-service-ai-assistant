@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isAllowedCmsImageUrl } from '../../lib/cmsImageUrl.js';
 
 const roleSchema = z.object({
   role: z.enum(['CLIENT', 'MANAGER', 'ADMINISTRATOR']),
@@ -79,6 +80,7 @@ const contentBlockCreateSchema = z.object({
   title: z.string().min(1).max(200),
   section: z.string().min(1).max(120).optional(),
   content: z.string().min(1),
+  isPublished: z.boolean().optional(),
 });
 
 const contentBlockPatchSchema = z
@@ -108,9 +110,10 @@ const cmsItemSchema = z.object({
       z.literal(''),
       z
         .string()
-        .url()
         .max(2000)
-        .refine((u) => /^https:/i.test(u), { message: 'imageUrl must be https://' }),
+        .refine((u) => isAllowedCmsImageUrl(u), {
+          message: 'imageUrl must be empty, https://, or a safe site path starting with /',
+        }),
     ])
     .optional(),
   problem: z.string().max(2000).optional(),

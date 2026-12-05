@@ -51,6 +51,14 @@ export const INTEGRATION_JOB_STATUS_LABELS: Record<string, string> = {
   CANCELLED: 'Отменена',
 };
 
+export const INTEGRATION_CONFLICT_STATUS_LABELS: Record<string, string> = {
+  OPEN: 'Открыт',
+  POSTPONED: 'Отложен',
+  RESOLVED_LOCAL: 'Локальное значение',
+  RESOLVED_EXTERNAL: 'Внешнее значение',
+  RESOLVED_MERGED: 'Слияние',
+};
+
 export const URGENCY_LABELS: Record<string, string> = {
   low: 'Не срочно',
   medium: 'Средняя срочность',

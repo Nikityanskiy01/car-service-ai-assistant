@@ -68,9 +68,21 @@ export type IntegrationConnection = {
   credentials: Array<{ key: string; maskedValue: string }>;
 };
 
+export type IntegrationAttempt = {
+  id: string;
+  startedAt: string;
+  completedAt: string | null;
+  success: boolean;
+  errorCode: string | null;
+  errorMessage: string | null;
+  httpStatus: number | null;
+  durationMs: number | null;
+};
+
 export type IntegrationJob = {
   id: string;
   connectionId: string;
+  connectionName?: string | null;
   eventType: string;
   entityType: string;
   entityId: string;
@@ -82,7 +94,33 @@ export type IntegrationJob = {
   lastErrorMessage: string | null;
   createdAt: string;
   updatedAt: string;
+  attempts?: IntegrationAttempt[];
 };
+
+export type IntegrationJobDetail = IntegrationJob & {
+  connectionProvider?: string | null;
+  externalEntityId?: string | null;
+  externalUrl?: string | null;
+  attempts: IntegrationAttempt[];
+};
+
+export type IntegrationJobsListResponse = {
+  items: IntegrationJob[];
+  total: number;
+  page: number;
+  pageSize: number;
+  summary: {
+    total: number;
+    byStatus: Record<IntegrationJobStatus, number>;
+  };
+};
+
+export type IntegrationConflictStatus =
+  | 'OPEN'
+  | 'POSTPONED'
+  | 'RESOLVED_LOCAL'
+  | 'RESOLVED_EXTERNAL'
+  | 'RESOLVED_MERGED';
 
 export type IntegrationConflict = {
   id: string;
@@ -90,11 +128,44 @@ export type IntegrationConflict = {
   connectionName?: string | null;
   entityType: string;
   entityId: string;
+  externalEntityId?: string | null;
   fieldName: string;
   localValue: string | null;
   externalValue: string | null;
-  status: string;
+  status: IntegrationConflictStatus;
+  resolutionNote?: string | null;
+  resolvedAt?: string | null;
   createdAt: string;
+  updatedAt?: string;
+};
+
+export type IntegrationConflictDetail = IntegrationConflict & {
+  connectionProvider?: string | null;
+};
+
+export type IntegrationConflictsListResponse = {
+  items: IntegrationConflict[];
+  total: number;
+  page: number;
+  pageSize: number;
+  summary: {
+    total: number;
+    byStatus: Record<IntegrationConflictStatus, number>;
+    connectionsWithOpen: number;
+  };
+};
+
+export type IntegrationConflictsQuery = {
+  connectionId?: string;
+  bucket?: 'open' | 'postponed' | 'resolved' | 'all';
+  status?: IntegrationConflictStatus;
+  entityType?: string;
+  field?: string;
+  q?: string;
+  createdFrom?: string;
+  createdTo?: string;
+  page?: number;
+  pageSize?: number;
 };
 
 export type RequestIntegrationStatus = {

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   BrainCircuit,
   CalendarDays,
@@ -18,6 +18,7 @@ import {
 import { useAuth } from '../../auth/AuthProvider';
 import { useI18n } from '../../i18n/I18nProvider';
 import { LocaleSwitcher } from '../layout/LocaleSwitcher';
+import { isDashboardNavItemActive } from '../../lib/dashboardNavActive';
 import { cn } from '../../lib/utils';
 import { Button } from './ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './ui/sheet';
@@ -59,7 +60,14 @@ export function ManagerBottomNav({
   const { t } = useI18n();
   const [moreOpen, setMoreOpen] = useState(false);
 
-  const moreRouteActive = MORE_LINKS.some((item) => location.pathname.startsWith(item.to));
+  const allManagerPaths = useMemo(
+    () => [...MAIN_TABS.map((item) => item.to), ...MORE_LINKS.map((item) => item.to)],
+    [],
+  );
+
+  const moreRouteActive = MORE_LINKS.some((item) =>
+    isDashboardNavItemActive(location.pathname, item.to, allManagerPaths),
+  );
   const moreBadgeCount = (badges.contacts || 0) + (badges['ai-quality'] || 0) + (badges.clients || 0);
   const moreBadge = formatBadge(moreBadgeCount);
 
@@ -77,39 +85,34 @@ export function ManagerBottomNav({
           {MAIN_TABS.map((item) => {
             const Icon = item.icon;
             const badge = formatBadge(badges[item.id]);
+            const isActive = isDashboardNavItemActive(location.pathname, item.to, allManagerPaths);
             return (
-              <NavLink
+              <Link
                 key={item.id}
                 to={item.to}
-                end={'end' in item ? item.end : false}
                 aria-label={t(item.label)}
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => setMoreOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    'relative flex min-h-11 min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] leading-none text-muted-foreground no-underline transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]',
-                    isActive && 'font-semibold text-primary',
-                  )
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    {isActive ? (
-                      <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-primary" aria-hidden />
-                    ) : null}
-                    <span className="relative inline-flex">
-                      <Icon size={20} strokeWidth={isActive ? 2.25 : 1.75} aria-hidden />
-                      {badge ? (
-                        <span className="absolute -top-1.5 -right-2.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-4 text-primary-foreground tabular-nums">
-                          {badge}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span data-tab-label="" className="max-w-full whitespace-nowrap text-center">
-                      {t(item.short)}
-                    </span>
-                  </>
+                className={cn(
+                  'relative flex min-h-11 min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] leading-none text-muted-foreground no-underline transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]',
+                  isActive && 'font-semibold text-primary',
                 )}
-              </NavLink>
+              >
+                {isActive ? (
+                  <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-primary" aria-hidden />
+                ) : null}
+                <span className="relative inline-flex">
+                  <Icon size={20} strokeWidth={isActive ? 2.25 : 1.75} aria-hidden />
+                  {badge ? (
+                    <span className="absolute -top-1.5 -right-2.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-4 text-primary-foreground tabular-nums">
+                      {badge}
+                    </span>
+                  ) : null}
+                </span>
+                <span data-tab-label="" className="max-w-full whitespace-nowrap text-center">
+                  {t(item.short)}
+                </span>
+              </Link>
             );
           })}
           <button
@@ -156,12 +159,13 @@ export function ManagerBottomNav({
             {MORE_LINKS.map((item) => {
               const Icon = item.icon;
               const badge = formatBadge(badges[item.id]);
-              const active = location.pathname.startsWith(item.to);
+              const active = isDashboardNavItemActive(location.pathname, item.to, allManagerPaths);
               return (
-                <NavLink
+                <Link
                   key={item.id}
                   to={item.to}
                   onClick={() => setMoreOpen(false)}
+                  aria-current={active ? 'page' : undefined}
                   className={cn(
                     'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-foreground no-underline transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.98]',
                     active && 'bg-primary/10 font-medium',
@@ -174,7 +178,7 @@ export function ManagerBottomNav({
                       {badge}
                     </span>
                   ) : null}
-                </NavLink>
+                </Link>
               );
             })}
             {onHelp ? (

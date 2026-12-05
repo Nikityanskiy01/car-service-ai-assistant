@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Car, PanelLeft } from 'lucide-react';
 import type { DashboardNavItem } from '../../config/dashboardNav';
 import { useProductConfig } from '../../config/ProductConfigProvider';
 import { useI18n } from '../../i18n/I18nProvider';
+import { collectDashboardNavPaths, isDashboardNavItemActive } from '../../lib/dashboardNavActive';
 
 type ManagerSidebarProps = {
   items: DashboardNavItem[];
@@ -15,9 +16,11 @@ type ManagerSidebarProps = {
 export function ManagerSidebar({ items, badges = {}, mobileOpen, onMobileClose }: ManagerSidebarProps) {
   const productConfig = useProductConfig();
   const { t } = useI18n();
+  const location = useLocation();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('managerSidebarCollapsed') === '1');
   const primary = items.filter((item) => item.group !== 'dashGroupMore');
   const secondary = items.filter((item) => item.group === 'dashGroupMore');
+  const allNavPaths = useMemo(() => collectDashboardNavPaths(items), [items]);
 
   function toggleCollapsed() {
     setCollapsed((value) => {
@@ -29,21 +32,22 @@ export function ManagerSidebar({ items, badges = {}, mobileOpen, onMobileClose }
   function renderLink(item: (typeof items)[number]) {
     const Icon = item.icon;
     const badge = badges[item.id] ?? item.badge;
+    const active = isDashboardNavItemActive(location.pathname, item.to, allNavPaths);
     return (
-      <NavLink
+      <Link
         key={item.id}
         to={item.to}
-        end={item.to === '/dashboard/manager'}
         onClick={onMobileClose}
         title={t(item.label)}
-        className={({ isActive }) => `dashboard-sidebar-link${isActive ? ' active' : ''}`}
+        className={`dashboard-sidebar-link${active ? ' active' : ''}`}
+        aria-current={active ? 'page' : undefined}
       >
         <span className="dashboard-sidebar-link-icon">
           <Icon size={18} aria-hidden />
         </span>
         <span className="dashboard-sidebar-label">{t(item.label)}</span>
         {badge ? <span className="dashboard-sidebar-badge">{badge > 99 ? '99+' : badge}</span> : null}
-      </NavLink>
+      </Link>
     );
   }
 

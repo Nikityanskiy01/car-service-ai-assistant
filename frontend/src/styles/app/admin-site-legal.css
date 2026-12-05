@@ -1,0 +1,178 @@
+/* Сайт и бренд: юридические реквизиты */
+
+.site-legal-studio {
+  gap: 16px;
+}
+
+.site-legal-demo-banner {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, #f07832 45%, var(--color-border));
+  background: color-mix(in srgb, #f07832 10%, var(--color-surface));
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--color-text-primary);
+}
+
+.site-legal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(240px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.site-legal-form-panel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 42rem;
+}
+
+.site-legal-form-panel .form-field {
+  margin: 0;
+}
+
+.site-legal-id-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.site-legal-field-hint-warn {
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+}
+
+.site-legal-cross-note {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+}
+
+.site-legal-docs {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 14px 16px;
+  min-width: 0;
+}
+
+.site-legal-docs-title {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.site-legal-docs-intro {
+  margin: 0 0 12px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.site-legal-docs-intro code {
+  font-size: 0.78rem;
+}
+
+.site-legal-docs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.site-legal-doc-card {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-secondary);
+  border: 1px solid var(--color-border);
+}
+
+.site-legal-doc-name {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.site-legal-doc-desc,
+.site-legal-doc-meta {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.site-legal-doc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.site-legal-docs-foot {
+  margin: 12px 0 0;
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.site-legal-savebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  max-width: 42rem;
+}
+
+.site-legal-save-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+.site-legal-save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 960px) {
+  .site-legal-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .site-legal-form-panel,
+  .site-legal-savebar {
+    max-width: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .site-legal-id-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .site-legal-save-actions {
+    width: 100%;
+  }
+
+  .site-legal-save-actions .btn {
+    flex: 1 1 auto;
+  }
+}

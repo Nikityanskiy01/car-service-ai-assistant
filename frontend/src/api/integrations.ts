@@ -3,8 +3,13 @@ import type {
   ConnectionTestResult,
   IntegrationCapabilities,
   IntegrationConflict,
+  IntegrationConflictDetail,
+  IntegrationConflictsListResponse,
+  IntegrationConflictsQuery,
   IntegrationConnection,
   IntegrationJob,
+  IntegrationJobDetail,
+  IntegrationJobsListResponse,
   IntegrationProvider,
   RequestIntegrationStatus,
 } from '../types/integration';
@@ -69,27 +74,95 @@ export function getIntegrationCapabilities(id: string) {
   return api<IntegrationCapabilities>(`/admin/integrations/${id}/capabilities`);
 }
 
-export function listIntegrationJobs(id: string, params?: { status?: string; page?: number; pageSize?: number }) {
+export type IntegrationJobsQuery = {
+  status?: string;
+  entityType?: string;
+  eventType?: string;
+  q?: string;
+  createdFrom?: string;
+  createdTo?: string;
+  page?: number;
+  pageSize?: number;
+  connectionId?: string;
+};
+
+function jobsQueryString(params?: IntegrationJobsQuery) {
   const search = new URLSearchParams();
   if (params?.status) search.set('status', params.status);
+  if (params?.entityType) search.set('entityType', params.entityType);
+  if (params?.eventType) search.set('eventType', params.eventType);
+  if (params?.q) search.set('q', params.q);
+  if (params?.createdFrom) search.set('createdFrom', params.createdFrom);
+  if (params?.createdTo) search.set('createdTo', params.createdTo);
   if (params?.page) search.set('page', String(params.page));
   if (params?.pageSize) search.set('pageSize', String(params.pageSize));
-  const qs = search.toString() ? `?${search}` : '';
-  return api<{ items: IntegrationJob[]; total: number; page: number; pageSize: number }>(
-    `/admin/integrations/${id}/jobs${qs}`,
-  );
+  if (params?.connectionId) search.set('connectionId', params.connectionId);
+  const qs = search.toString();
+  return qs ? `?${qs}` : '';
+}
+
+export function listAllIntegrationJobs(params?: IntegrationJobsQuery) {
+  return api<IntegrationJobsListResponse>(`/admin/integration-jobs${jobsQueryString(params)}`);
+}
+
+export function getIntegrationJob(jobId: string) {
+  return api<IntegrationJobDetail>(`/admin/integration-jobs/${jobId}`);
+}
+
+export function listIntegrationJobs(id: string, params?: Omit<IntegrationJobsQuery, 'connectionId'>) {
+  return api<IntegrationJobsListResponse>(`/admin/integrations/${id}/jobs${jobsQueryString(params)}`);
 }
 
 export function listIntegrationConflicts(id: string) {
   return api<IntegrationConflict[]>(`/admin/integrations/${id}/conflicts`);
 }
 
-export function listAllIntegrationConflicts() {
-  return api<IntegrationConflict[]>(`/admin/integration-conflicts`);
+export type IntegrationAuditEvent = {
+  id: string;
+  connectionId: string | null;
+  level: string;
+  action: string;
+  entityType: string | null;
+  entityId: string | null;
+  payloadJson: unknown;
+  createdAt: string;
+};
+
+export function listIntegrationAuditLogs(id: string) {
+  return api<IntegrationAuditEvent[]>(`/admin/integrations/${id}/logs`).then((rows) =>
+    rows.map((r) => ({
+      ...r,
+      createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date(r.createdAt as string).toISOString(),
+    })),
+  );
+}
+
+function conflictsQueryString(params?: IntegrationConflictsQuery) {
+  const search = new URLSearchParams();
+  if (params?.bucket) search.set('bucket', params.bucket);
+  if (params?.status) search.set('status', params.status);
+  if (params?.entityType) search.set('entityType', params.entityType);
+  if (params?.field) search.set('field', params.field);
+  if (params?.q) search.set('q', params.q);
+  if (params?.createdFrom) search.set('createdFrom', params.createdFrom);
+  if (params?.createdTo) search.set('createdTo', params.createdTo);
+  if (params?.page) search.set('page', String(params.page));
+  if (params?.pageSize) search.set('pageSize', String(params.pageSize));
+  if (params?.connectionId) search.set('connectionId', params.connectionId);
+  const qs = search.toString();
+  return qs ? `?${qs}` : '';
+}
+
+export function listAllIntegrationConflicts(params?: IntegrationConflictsQuery) {
+  return api<IntegrationConflictsListResponse>(`/admin/integration-conflicts${conflictsQueryString(params)}`);
+}
+
+export function getIntegrationConflict(conflictId: string) {
+  return api<IntegrationConflictDetail>(`/admin/integration-conflicts/${conflictId}`);
 }
 
 export function retryIntegrationJob(jobId: string) {
-  return api<IntegrationJob>(`/admin/integration-jobs/${jobId}/retry`, { method: 'POST', body: {} });
+  return api<IntegrationJobDetail>(`/admin/integration-jobs/${jobId}/retry`, { method: 'POST', body: {} });
 }
 
 export function cancelIntegrationJob(jobId: string) {

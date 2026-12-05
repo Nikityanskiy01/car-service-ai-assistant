@@ -50,7 +50,7 @@ function toCmsStorage(kind: any, payload: any) {
     problem: String(payload.problem || '').trim(),
     result: String(payload.result || '').trim(),
     term: String(payload.term || '').trim(),
-    published: payload.published !== false,
+    published: payload.published === undefined ? true : Boolean(payload.published),
     orderIndex: Number.isFinite(Number(payload.orderIndex)) ? Number(payload.orderIndex) : 0,
   });
   return { title, body };
@@ -77,7 +77,11 @@ export async function createCmsSiteItem(actorId: any, { kind, ...payload }: any)
   }
   const allKindRows = await listCmsSiteItems({ kind });
   const nextOrder = allKindRows.length ? Math.max(...allKindRows.map((x) => x!.orderIndex || 0)) + 1 : 1;
-  const storage = toCmsStorage(kind, { ...payload, orderIndex: nextOrder, published: true });
+  const published =
+    payload.published === undefined || payload.published === null
+      ? true
+      : Boolean(payload.published);
+  const storage = toCmsStorage(kind, { ...payload, orderIndex: nextOrder, published });
   const row = await referenceService.createReferenceMaterial({
     title: storage.title,
     body: storage.body,
@@ -131,12 +135,15 @@ export async function reorderCmsSiteItems(actorId: any, kind: any, ids: any) {
         orderIndex: u.orderIndex,
         published: u.row.published,
       });
-      return referenceService.updateReferenceMaterial(u.id, {
-        title: storage.title,
-        body: storage.body,
-        categoryId: null,
+      return prisma.referenceMaterial.update({
+        where: { id: u.id },
+        data: {
+          title: storage.title,
+          body: storage.body,
+          categoryId: null,
+        },
       });
-    }) as any,
+    }),
   );
   await writeAdminAudit(actorId, 'CMS_SITE_ITEM_REORDER', 'site_item', null, { kind, ids: cleanIds });
   return listCmsSiteItems({ kind });

@@ -1,8 +1,9 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { CalendarDays, ClipboardList, LayoutDashboard, MoreHorizontal } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { useI18n } from '../../i18n/I18nProvider';
+import { isDashboardNavItemActive } from '../../lib/dashboardNavActive';
 
 type Props = {
   unreadCases?: number;
@@ -21,10 +22,7 @@ export function ClientBottomNav({ unreadCases = 0 }: Props) {
   const { t } = useI18n();
   const [moreOpen, setMoreOpen] = useState(false);
 
-  function isActive(path: string, end = false) {
-    if (end) return location.pathname === path;
-    return location.pathname.startsWith(path);
-  }
+  const mainNavPaths = useMemo(() => MAIN_ITEMS.map((item) => item.to), []);
 
   return (
     <>
@@ -40,7 +38,7 @@ export function ClientBottomNav({ unreadCases = 0 }: Props) {
         {MAIN_ITEMS.map((item) => {
           const Icon = item.icon;
           const badge = item.id === 'cases' ? unreadCases : 0;
-          const active = isActive(item.to, 'end' in item ? item.end : false);
+          const active = isDashboardNavItemActive(location.pathname, item.to, mainNavPaths);
           return (
             <Link
               key={item.id}

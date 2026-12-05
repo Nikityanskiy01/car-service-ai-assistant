@@ -89,6 +89,7 @@ export function createSiteContentBlock(body: {
   title: string;
   section?: string;
   content: string;
+  isPublished?: boolean;
 }) {
   return api<SiteContentBlock>('/admin/site-content', { method: 'POST', body });
 }

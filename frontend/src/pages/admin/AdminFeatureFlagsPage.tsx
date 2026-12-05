@@ -1,112 +1,225 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Lock, RefreshCw, Shield } from 'lucide-react';
 import { listAdminFeatureFlags, patchAdminFeatureFlag } from '../../api/dashboard/featureFlags';
 import type { AdminFeatureFlag } from '../../api/schemas';
+import { FeatureFlagRow } from '../../components/admin/FeatureFlagRow';
 import { PageHeader } from '../../components/layout/dashboard/PageHeader';
-import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
-import { DataTable } from '../../components/ui/DataTable';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Loader } from '../../components/ui/Loader';
-import { useToast } from '../../components/ui/toastContext';
+import {
+  effectiveStateLabel,
+  FEATURE_FLAG_GRID_AREA,
+  FEATURE_FLAG_GRID_DOM_ORDER,
+  flagUiMeta,
+  FLAG_GROUP_LABEL,
+  isFlagEditable,
+} from '../../lib/featureFlagsUi';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { toast } from '../../lib/toast';
 
-type FlagRow = AdminFeatureFlag;
+type PendingToggle = {
+  row: AdminFeatureFlag;
+  nextEnabled: boolean;
+};
 
-const SOURCE_LABEL: Record<FlagRow['source'], string> = {
-  env: 'переменная окружения',
-  db: 'база',
-  default: 'значение по умолчанию',
+type StaffSecurityInfo = {
+  staff2faRequired: boolean;
+  source: 'env';
+  envKey: string;
 };
 
 export function AdminFeatureFlagsPage() {
-  usePageMeta({ title: 'Флаги функций', description: 'Включение публичных сценариев без пересборки.' });
-  const { success, error: toastError } = useToast();
+  usePageMeta({
+    title: 'Флаги функций',
+    description: 'Управление доступностью возможностей системы.',
+  });
+
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [items, setItems] = useState<FlagRow[]>([]);
+  const [items, setItems] = useState<AdminFeatureFlag[]>([]);
+  const [staffSecurity, setStaffSecurity] = useState<StaffSecurityInfo | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingToggle | null>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
       const data = await listAdminFeatureFlags();
       setItems(data.items);
+      setStaffSecurity(data.staffSecurity ?? null);
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : 'Ошибка загрузки');
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [load]);
 
-  async function toggle(row: FlagRow) {
-    if (row.envOverride !== null) return;
+  const stats = useMemo(() => {
+    const on = items.filter((i) => i.enabled).length;
+    return { total: items.length, on, off: items.length - on };
+  }, [items]);
+
+  const rowByKey = useMemo(() => new Map(items.map((row) => [row.key, row])), [items]);
+
+  async function applyToggle(row: AdminFeatureFlag, nextEnabled: boolean) {
+    if (!isFlagEditable(row)) return;
     setBusyKey(row.key);
     try {
-      const next = await patchAdminFeatureFlag(row.key, !row.dbEnabled);
-      setItems((prev) => prev.map((item) => (item.key === next.key ? next : item)));
-      success(next.dbEnabled ? 'Флаг включён' : 'Флаг выключен');
+      const view = await patchAdminFeatureFlag(row.key, nextEnabled);
+      setItems((prev) => prev.map((item) => (item.key === view.key ? view : item)));
+      if (view.enabled !== nextEnabled) {
+        toast.error(
+          'Значение сохранено в базе, но эффективное состояние по-прежнему задаётся серверной конфигурацией.',
+        );
+      } else {
+        toast.success(`«${flagUiMeta(row.key).title}»: ${effectiveStateLabel(view.enabled)}`);
+      }
     } catch (e) {
-      toastError(e instanceof Error ? e.message : 'Не удалось сохранить флаг');
+      toast.error(e instanceof Error ? e.message : 'Не удалось сохранить флаг');
     } finally {
       setBusyKey(null);
+      setPending(null);
     }
   }
 
-  if (loading && !items.length) return <Loader label="Загружаем флаги…" />;
-  if (loadError && !items.length) return <ErrorState message={loadError} onRetry={() => void load()} />;
+  function onRequestToggle(row: AdminFeatureFlag, nextEnabled: boolean) {
+    if (!isFlagEditable(row) || busyKey) return;
+    if (!nextEnabled && flagUiMeta(row.key).requiresConfirmToDisable) {
+      setPending({ row, nextEnabled });
+      return;
+    }
+    void applyToggle(row, nextEnabled);
+  }
+
+  if (loading && !items.length) {
+    return <Loader label="Загружаем флаги функций…" />;
+  }
+
+  if (loadError && !items.length) {
+    return <ErrorState message={loadError} onRetry={() => void load()} />;
+  }
+
+  const pendingMeta = pending ? flagUiMeta(pending.row.key) : null;
 
   return (
-    <div className="stack dashboard-page">
+    <div className="stack dashboard-page feature-flags-studio">
       <PageHeader
         title="Флаги функций"
-        description="Продуктовые переключатели. 2FA сотрудников задаётся только через STAFF_2FA_REQUIRED."
+        description="Управление доступностью возможностей системы."
         actions={
-          <Button variant="ghost" onClick={() => void load()}>
+          <Button type="button" variant="secondary" onClick={() => void load()} disabled={loading || Boolean(busyKey)}>
+            <RefreshCw size={16} aria-hidden />
             Обновить
           </Button>
         }
       />
 
-      <Alert kind="info">
-        Переменная FEATURE_* перекрывает базу. Mapped env вроде LLM_ENABLED=false только выключает флаг.
-      </Alert>
+      {loadError ? <ErrorState message={loadError} onRetry={() => void load()} /> : null}
 
-      <Card>
-        <DataTable
-          columns={[
-            { key: 'name', label: 'Флаг' },
-            { key: 'state', label: 'Сейчас' },
-            { key: 'source', label: 'Источник' },
-            { key: 'action', label: '' },
-          ]}
-          rows={items.map((row) => ({
-            name: (
-              <div>
-                <strong>{row.key}</strong>
-                <p className="muted-text">{row.description}</p>
-              </div>
-            ),
-            state: row.enabled ? 'Вкл' : 'Выкл',
-            source: SOURCE_LABEL[row.source],
-            action: (
-              <Button
-                variant="ghost"
-                disabled={busyKey === row.key || row.envOverride !== null}
-                onClick={() => void toggle(row)}
-                aria-pressed={row.dbEnabled}
-              >
-                {row.envOverride !== null ? 'Задано в env' : row.dbEnabled ? 'Выключить' : 'Включить'}
-              </Button>
-            ),
-          }))}
-        />
-      </Card>
+      {items.length ? (
+        <div className="feature-flags-stats" aria-label="Сводка по функциям">
+          <span>Всего: {stats.total}</span>
+          <span className="feature-flags-stats-on">Включено: {stats.on}</span>
+          <span>Выключено: {stats.off}</span>
+        </div>
+      ) : null}
+
+      <section className="feature-flags-grid" aria-label="Флаги функций">
+        <h2 id="ff-group-client" className="feature-flags-section-title" style={{ gridArea: 'client-h' }}>
+          {FLAG_GROUP_LABEL.client}
+        </h2>
+        <h2 id="ff-group-internal" className="feature-flags-section-title" style={{ gridArea: 'internal-h' }}>
+          {FLAG_GROUP_LABEL.internal}
+        </h2>
+
+        {FEATURE_FLAG_GRID_DOM_ORDER.map((key) => {
+          const row = rowByKey.get(key);
+          if (!row) return null;
+          const area = FEATURE_FLAG_GRID_AREA[key];
+          return (
+            <FeatureFlagRow
+              key={row.key}
+              row={row}
+              busy={busyKey === row.key}
+              gridArea={area}
+              onRequestToggle={onRequestToggle}
+            />
+          );
+        })}
+      </section>
+
+      <section className="feature-flags-security-panel" aria-labelledby="ff-staff-security-title">
+        <div className="feature-flags-security-leading">
+          <span className="feature-flags-security-icon" aria-hidden>
+            <Shield size={20} />
+          </span>
+          <div className="feature-flags-security-copy">
+            <h2 id="ff-staff-security-title" className="feature-flags-security-title">
+              Безопасность сотрудников
+            </h2>
+            <p className="feature-flags-security-text">
+              Обязательная 2FA для менеджера и администратора задаётся только через{' '}
+              <code>STAFF_2FA_REQUIRED</code>, не через флаги функций.
+            </p>
+          </div>
+        </div>
+        <div className="feature-flags-security-status">
+          {staffSecurity ? (
+            <>
+              <p className="feature-flags-security-state">
+                <strong>
+                  {staffSecurity.staff2faRequired
+                    ? '2FA обязательна для сотрудников'
+                    : '2FA не принудительна (демо/стенд)'}
+                </strong>
+              </p>
+              <p className="feature-flags-security-source">
+                <Lock size={14} aria-hidden />
+                Управляется сервером (<code>{staffSecurity.envKey}</code>)
+              </p>
+            </>
+          ) : (
+            <p className="feature-flags-security-state muted-text">
+              Текущее состояние недоступно — обновите backend или нажмите «Обновить».
+            </p>
+          )}
+        </div>
+      </section>
+
+      <div className="feature-flags-footer-notes">
+        <p className="feature-flags-priority-note" role="note">
+          <code>FEATURE_*</code> перекрывает БД; связанные env только выключают. Из кабинета включение не снимает
+          серверный запрет. Сохранённые флаги применяются в течение ~15 с (кеш backend).
+        </p>
+        <p className="feature-flags-audit-note">
+          Изменения пишутся в{' '}
+          <Link to="/dashboard/admin/security/audit?action=FEATURE_FLAG_PATCH">журнал действий</Link> (
+          <code>FEATURE_FLAG_PATCH</code>).
+        </p>
+      </div>
+
+      <ConfirmDialog
+        open={Boolean(pending)}
+        title={pendingMeta ? `Отключить «${pendingMeta.title}»?` : 'Подтверждение'}
+        text={
+          pending && pendingMeta
+            ? `${pendingMeta.consequencesOff}\n\nТекущее состояние: ${effectiveStateLabel(pending.row.enabled)} → ${effectiveStateLabel(pending.nextEnabled)}.`
+            : ''
+        }
+        confirmLabel="Отключить"
+        onCancel={() => setPending(null)}
+        onConfirm={() => {
+          if (pending) void applyToggle(pending.row, pending.nextEnabled);
+        }}
+      />
     </div>
   );
 }

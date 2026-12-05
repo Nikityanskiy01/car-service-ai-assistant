@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Car, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useI18n } from '../../../i18n/I18nProvider';
 import type { MessageKey } from '../../../i18n/messages';
 import type { DashboardNavItem } from '../../../config/dashboardNav';
 import { useProductConfig } from '../../../config/ProductConfigProvider';
+import { collectDashboardNavPaths, isDashboardNavItemActive } from '../../../lib/dashboardNavActive';
 import { STORAGE_KEYS } from '../../../lib/storageKeys';
 
 type SidebarProps = {
@@ -26,6 +27,7 @@ export function DashboardSidebar({
 }: SidebarProps) {
   const productConfig = useProductConfig();
   const { t } = useI18n();
+  const location = useLocation();
   const canCollapse = allowCollapse;
 
   const [collapsed, setCollapsed] = useState(() => {
@@ -46,12 +48,13 @@ export function DashboardSidebar({
   const renderItem = (item: DashboardNavItem) => {
     const Icon = item.icon;
     const badge = badges[item.id] ?? item.badge;
+    const active = isDashboardNavItemActive(location.pathname, item.to, allNavPaths);
     return (
-      <NavLink
+      <Link
         key={item.id}
         to={item.to}
-        end={item.to === '/dashboard/manager' || item.to === '/dashboard/admin' || item.to === '/dashboard/client'}
-        className={({ isActive }) => `dashboard-sidebar-link${isActive ? ' active' : ''}`}
+        className={`dashboard-sidebar-link${active ? ' active' : ''}`}
+        aria-current={active ? 'page' : undefined}
         onClick={onMobileClose}
         data-tooltip={collapsed ? t(item.label) : undefined}
         title={collapsed ? t(item.label) : undefined}
@@ -64,7 +67,7 @@ export function DashboardSidebar({
         {badge && !collapsed ? (
           <span className="dashboard-sidebar-badge">{badge > 99 ? '99+' : badge}</span>
         ) : null}
-      </NavLink>
+      </Link>
     );
   };
 
@@ -80,6 +83,8 @@ export function DashboardSidebar({
           }, {}),
         ).map(([title, groupItems]) => ({ title, items: groupItems }))
       : [{ title: '', items }];
+
+  const allNavPaths = useMemo(() => collectDashboardNavPaths(items, groups), [items, groups]);
 
   return (
     <>
